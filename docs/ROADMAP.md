@@ -12,7 +12,7 @@ The first milestone is a board you can export from a real year of play. A person
 | GT-02 follow-up | Implemented | [Annual count and year selection](#before-gt-03) passed 124 offline tests at `7a4ba6d`. Real metadata coverage remains unknown. |
 | GT-02 link import | Implemented | [Import a public Replay](REPLAY.md#import-from-a-shared-link) or use a saved HTML file. The reader verified one English 2026 streamed headline. All 204 offline tests passed at `fdfa91a`. |
 | GT-02 opening screen | Implemented | [Paste a link and choose Import games](../README.md#import-your-games). The app detects the year and checks it against the page. [All 206 offline tests passed](WORKFLOW.md#build-and-test). |
-| GT-03 save and reopen | Integrity fixes awaiting independent verification | [Review, save and reopen one year offline](../README.md#save-and-reopen-a-collection). All 241 offline tests passed. |
+| GT-03 save and reopen | Accepted at `cb6e0da` | [Review, save and reopen one year offline](../README.md#save-and-reopen-a-collection). Independent verification passed all 241 offline tests. |
 | GT-03 curation | Planned | Search, bulk changes, reordering and undo/redo remain for the next slice. |
 | GT-04 onward | Planned | Automatic names and artwork precede tier boards. |
 
@@ -112,3 +112,5 @@ No live Replay, metadata request, interactive native dialog or process-interrupt
 Review of `6acb919` found that opening WAL databases created extra files and saving a title with an unpaired surrogate silently changed the text. [SQLite v1](WORKFLOW.md#sqlite-v1) now accepts standalone rollback-format files only. Tests verify directory contents and unchanged bytes on normal reopen, rejection of unrelated and valid WAL databases, pending WAL data and existing companions. The editor identifies incomplete characters by row and disables saving until corrected. Multilingual text, combining marks and emoji round-trip exactly.
 
 All 30 storage and 11 offscreen WPF checks passed. Locked restore and single-worker rebuild succeeded with zero warnings or errors. The full suite passed 241 of 241 with no skips. Collection numbering remains Replay source order until the later curation slice.
+
+Independent review accepted `cb6e0da` after rebuilding without warnings and rerunning the 30 storage, 11 WPF and full 241 offline cases with no skips. A separate 130-row check kept all 12 edits through scrolling, filtering and reopening. Both WAL cases left directory contents and bytes unchanged. Existing companions were untouched. Five malformed titles were rejected and a 200-unit title with combining text and emoji survived exactly.
