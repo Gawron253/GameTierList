@@ -18,6 +18,82 @@ public sealed class ReplayWindowTests
     private const string SampleLink = "https://s.team/y26/example?l=english";
 
     [Fact]
+    public Task StartPageExplainsBothPathsAndKeepsTheCountOptional() => OnDispatcher(async () =>
+    {
+        using var fake = new PendingResponse();
+        var launches = new List<Uri>();
+        var window = new MainWindow(new ReplayImporter(() => fake, TimeSpan.FromSeconds(10)), launches.Add);
+        try
+        {
+            Assert.False(window.CountOptions.IsExpanded);
+            Assert.False(window.FileOptions.IsExpanded);
+            Assert.Equal(Visibility.Visible, window.Start.Visibility);
+            Assert.Equal(Visibility.Collapsed, window.Notice.Visibility);
+            Assert.Equal(Visibility.Collapsed, window.Results.Visibility);
+            await RenderAsync(window, "compact", 904, 530);
+
+            window.Import.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Assert.Contains("Paste a public link", window.Status.Text, StringComparison.Ordinal);
+            Assert.Empty(launches);
+            window.Link.Text = "https://store.steampowered.com/replay/";
+            window.Import.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Assert.Contains("full public link", window.Status.Text, StringComparison.Ordinal);
+            window.Link.Clear();
+            window.Browser.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Assert.Equal(new Uri("https://store.steampowered.com/replay/"), Assert.Single(launches));
+            window.FileOptions.IsExpanded = true;
+            window.FileYear.Text = "";
+            window.Choose.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Assert.Contains("saved Replay", window.Status.Text, StringComparison.Ordinal);
+            window.FileYear.Text = "2024";
+            window.Link.Text = SampleLink;
+            Assert.Equal(Visibility.Collapsed, window.Notice.Visibility);
+            window.Count.Text = "abc";
+            window.Import.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Assert.True(window.CountOptions.IsExpanded);
+            Assert.Contains("Games Played", window.Status.Text, StringComparison.Ordinal);
+            window.Count.Text = "2";
+            await RenderAsync(window, "options", 904, 530);
+            Assert.Empty(fake.Requests);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Fact]
+    public Task ChangedLinkSelectsItsOwnYearAndRejectsADifferentYearOnThePage() => OnDispatcher(async () =>
+    {
+        using var fake = new PendingResponse();
+        var window = new MainWindow(new ReplayImporter(() => fake, TimeSpan.FromSeconds(10)), _ => Assert.Fail());
+        try
+        {
+            const string earlierYear = "https://store.steampowered.com/replay/sample/2025";
+            window.FileYear.Text = "2026";
+            window.Link.Text = SampleLink;
+            Assert.Equal("Steam Replay 2026", window.DetectedYear.Text);
+            window.Link.Clear();
+            Assert.Empty(window.DetectedYear.Text);
+            window.Link.Text = earlierYear;
+            Assert.Equal("Steam Replay 2025", window.DetectedYear.Text);
+            Assert.Empty(fake.Requests);
+            fake.Response.SetResult(new HttpResponseMessage
+            {
+                Content = new StringContent(Page(), Encoding.UTF8, "text/html")
+            });
+            await ClickImport(window);
+            Assert.Equal([earlierYear], fake.Requests);
+            Assert.Contains("doesn't match the link", window.Status.Text, StringComparison.Ordinal);
+            Assert.Empty(window.Games.Items);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Fact]
     public Task OnlyAnExplicitImportStartsOneRequestAndMatchesTheFilePreview() => OnDispatcher(async () =>
     {
         var token = TestContext.Current.CancellationToken;
@@ -35,16 +111,19 @@ public sealed class ReplayWindowTests
                 </div><script>$RC("B:2","S:3")</script>
                 """ + Page();
             await File.WriteAllTextAsync(path, html, token);
-            window.Year.Text = "2024";
+            window.FileYear.Text = "";
             window.Link.Text = "https://s.team/";
             window.Link.Text = SampleLink;
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            Assert.Equal("2026", window.Year.Text);
+            Assert.Equal("Steam Replay 2026", window.DetectedYear.Text);
+            Assert.Empty(window.FileYear.Text);
+            Assert.False(window.FileOptions.IsExpanded);
+            await RenderAsync(window, "link", 904, 530);
             Assert.Empty(fake.Requests);
             var finished = ClickImport(window);
             await fake.Started.Task.WaitAsync(token);
             Assert.False(window.Import.IsEnabled);
-            Assert.False(window.Choose.IsEnabled);
+            Assert.False(window.FileOptions.IsEnabled);
             Assert.False(window.Browser.IsEnabled);
             Assert.Equal(Visibility.Visible, window.Cancel.Visibility);
             window.Import.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
@@ -59,12 +138,20 @@ public sealed class ReplayWindowTests
             Assert.True(window.Inputs.IsEnabled);
             Assert.Equal(Visibility.Collapsed, window.Cancel.Visibility);
             Assert.Equal<uint>([902, 17], VisibleIds(window));
-            Assert.Contains("Games Played matches the regular game count (2)", window.Status.Text, StringComparison.Ordinal);
+            Assert.Equal("The game count matches your Steam Replay (2).", window.Status.Text);
+            Assert.Equal(Visibility.Collapsed, window.Start.Visibility);
+            Assert.Equal(Visibility.Visible, window.Back.Visibility);
             var linkRows = window.Games.Items.Cast<MainWindow.PreviewRow>().ToArray();
             var linkSummary = (window.Heading.Text, window.Summary.Text, window.Status.Text);
             await window.PreviewFileAsync(path, 2026, null);
             Assert.Equal(linkRows, window.Games.Items.Cast<MainWindow.PreviewRow>());
             Assert.Equal(linkSummary, (window.Heading.Text, window.Summary.Text, window.Status.Text));
+            window.Back.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Assert.Equal(Visibility.Visible, window.Start.Visibility);
+            Assert.Equal(Visibility.Collapsed, window.Back.Visibility);
+            Assert.Equal(Visibility.Collapsed, window.Notice.Visibility);
+            Assert.Empty(window.Games.Items);
+            Assert.Equal(SampleLink, window.Link.Text);
             Assert.Equal([SampleLink], fake.Requests);
         }
         finally
@@ -85,10 +172,18 @@ public sealed class ReplayWindowTests
         try
         {
             window.Link.Text = SampleLink;
+            if (cancel)
+            {
+                window.FileOptions.IsExpanded = true;
+                await RenderAsync(window, "file", 904, 530);
+            }
             var finished = ClickImport(window);
             await fake.Started.Task.WaitAsync(TestContext.Current.CancellationToken);
             if (cancel)
+            {
+                Assert.False(window.Choose.IsEnabled);
                 window.Cancel.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            }
             else
                 fake.Response.SetResult(new HttpResponseMessage(HttpStatusCode.Forbidden) { ReasonPhrase = SampleLink });
             await finished;
@@ -106,8 +201,9 @@ public sealed class ReplayWindowTests
             }
             else
             {
-                Assert.Contains("Open in browser", window.Status.Text, StringComparison.Ordinal);
-                Assert.Contains("Choose HTML file", window.Status.Text, StringComparison.Ordinal);
+                Assert.Contains("Open Steam Replay", window.Status.Text, StringComparison.Ordinal);
+                Assert.Contains("Choose saved file", window.Status.Text, StringComparison.Ordinal);
+                Assert.True(window.FileOptions.IsExpanded);
                 await RenderAsync(window, "denied", 904, 530);
                 window.Browser.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
                 Assert.Equal(new Uri(SampleLink), Assert.Single(launches));
@@ -161,7 +257,6 @@ public sealed class ReplayWindowTests
         var path = Path.GetTempFileName();
         try
         {
-            window.Year.Text = "2026";
             await RenderAsync(window, "empty", 1044, 666);
             var token = TestContext.Current.CancellationToken;
             var page = Page();
@@ -204,7 +299,7 @@ public sealed class ReplayWindowTests
             Assert.Equal<uint>([902, 17], VisibleIds(window));
             await RenderAsync(window, "mismatch", 904, 530);
 
-            window.Year.Text = "2025";
+            window.FileYear.Text = "2025";
             Assert.Empty(window.Games.Items);
             await window.PreviewFileAsync(path, 2025, null);
             Assert.Contains("year could not be verified", window.Status.Text, StringComparison.Ordinal);
@@ -256,8 +351,22 @@ public sealed class ReplayWindowTests
             root.UpdateLayout();
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         }
-        Assert.True(window.Choose.TranslatePoint(new Point(0, window.Choose.ActualHeight), root).Y <= height);
-        Assert.True(window.Status.ActualHeight > 0);
+        if (window.Start.Visibility == Visibility.Visible)
+        {
+            List<FrameworkElement> controls = [window.Link, window.Import, window.Browser, window.FileOptions];
+            if (window.FileOptions.IsExpanded)
+                controls.AddRange([window.FileYear, window.Choose]);
+            if (window.CountOptions.IsExpanded)
+                controls.Add(window.Count);
+            foreach (var control in controls)
+            {
+                var bounds = control.TransformToAncestor(root).TransformBounds(new Rect(control.RenderSize));
+                Assert.True(bounds.Width > 0 && bounds.Height > 0 && new Rect(size).Contains(bounds),
+                    $"{control.Name} extends outside the {size} window at {bounds}.");
+            }
+        }
+        if (window.Notice.Visibility == Visibility.Visible)
+            Assert.True(window.Status.ActualHeight > 0);
         if (window.Results.Visibility == Visibility.Visible)
         {
             Assert.True(window.Games.ActualHeight > 100);

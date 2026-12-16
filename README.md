@@ -1,30 +1,34 @@
 # GameTierList
 
-Turn a Steam Replay into a collection of games, rank them on a tier board and export a PNG. The target is a portable Windows x64 app that keeps projects and artwork on your PC.
+See your year on Steam in one list. Import your [Steam Replay](https://store.steampowered.com/replay/) to see how many games you played, how many sessions you had and where your playtime went.
 
-**Project status** — GT-02 previews public Steam Replay links and saved HTML on Windows. The desktop app shows AppIDs, sessions and playtime share. Project saving and tier boards are still planned. See the [verification commands](docs/WORKFLOW.md#build-and-test) and [roadmap](docs/ROADMAP.md).
+**Windows preview** · Games appear by their Steam ID number. Names, cover art, saved collections and tier boards are planned. [Run the preview](#run-the-preview) if you’re starting from the source code.
 
-## Try the preview
+![GameTierList with a single field for your public Steam Replay link, an Import games button and an option to use a saved file](docs/images/import.png)
 
-1. Follow the [SDK setup and build](docs/WORKFLOW.md), then run `dotnet run --project src/GameTierList.Desktop --no-build`.
-2. Paste a public Steam Replay or `s.team` year link. Check the year and click **Import** once. Pasting sends nothing. Each import requests one Replay without signing in. Use **Cancel** to stop.
-3. For a private Replay or if the request fails, select **Open in browser**. Leave the link blank for your own Replay. When the full year is visible, press **Ctrl+S** and save **HTML only**. Check the year and select **Choose HTML file**. You can also start with an existing saved page.
-4. Review the counts and warnings. If the English Games Played headline cannot be verified, enter the displayed number and preview again. A manual comparison alone stays marked unverified. Turn demos and playtests on independently. The first column shows the original position, so hiding rows leaves gaps. A dash means the statistic is unavailable.
+## Import your games
 
-## The first complete workflow
+1. Select **Open Steam Replay** in GameTierList. In your browser, open the year you want and choose **Share** to copy a public Replay link.
+2. Paste the link into GameTierList. The app reads the year from the link and checks it against the page when you import.
+3. Select **Import games**. The list shows your play sessions and each game’s share of your total playtime. Turn on **Show demos** or **Show playtests** to include them.
 
-1. Import a year from Steam Replay. Review the game count, demos, playtests and missing details before saving anything.
-2. Choose games in a searchable cover grid. Fix a title or a missing cover, then put the collection in the order you want.
-3. Create a board. Drag games out of Unranked or use the keyboard. Rename, recolor and reorder tiers. Undo a move or reopen the saved project offline.
-4. Save the finished board as a PNG. Later, make independent boards for gameplay, story or visuals from the same collection.
+**Prefer to keep your Replay private?** Open it in your browser, press **Ctrl+S** and save the page as **HTML only**. In GameTierList, expand **Use a saved file**, check **File year** and select **Choose saved file**. You can leave the link blank.
 
-## Where to start
+### If the count looks wrong
 
-| If you want to… | Read |
-| --- | --- |
-| See what ships first and what comes next | [Milestones and priorities](docs/ROADMAP.md) |
-| Understand the parser or plan the page preview | [Replay data contract](docs/REPLAY.md) |
-| Set up the SDK, work on a change and verify it | [Development workflow](docs/WORKFLOW.md) |
-| Decide which parts of AnimeTierlist to port | [Source review and reuse plan](docs/REUSE.md) |
+Compare the game count with **Games Played** on the same year’s Replay. Demos and playtests are listed separately. If GameTierList can’t read the total, select **Back to import**, expand **Compare the game count** and enter it yourself. A manual match stays marked as unverified.
 
-GameTierList runs without an AnimeTierlist installation. It does not save Replay links or pages. Keep browser history and saved HTML private. The [shared-link decision](docs/REPLAY.md#import-from-a-shared-link) covers the access limits and the uncertainty around Valve's automation terms. Steam library imports and optional data providers come later.
+### What gets saved?
+
+Pasting a link sends nothing. **Import games** requests that Replay from Steam without signing you in. Saved files are read offline. GameTierList doesn’t save the link, page or game list. Your browser may keep a history and any files you save.
+
+## Run the preview
+
+There’s no packaged download yet. To run from source on Windows x64, install the .NET 10 SDK listed in [the setup guide](docs/WORKFLOW.md#local-setup). From the project folder, run these commands in PowerShell.
+
+```powershell
+dotnet restore GameTierList.slnx --locked-mode
+dotnet run --project src/GameTierList.Desktop --no-restore
+```
+
+[What’s coming next](docs/ROADMAP.md) · [Build and test](docs/WORKFLOW.md) · [How Replay import works](docs/REPLAY.md) · [Design notes](docs/REUSE.md)

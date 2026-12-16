@@ -27,12 +27,12 @@ git diff --check
 git diff --cached --check
 ```
 
-The GT-02 link import and streamed headline checks passed 204 synthetic cases with no skips. Use the [offscreen WPF checks](docs/WORKFLOW.md#offscreen-preview) for layout and preview behavior without taking over the desktop. Keep real Replay pages, share links, user identifiers, artwork, local projects and keys out of Git and test output.
+The GT-02 preview passed 206 synthetic cases with no skips. Use the [offscreen WPF checks](docs/WORKFLOW.md#offscreen-preview) for layout and preview behavior without taking over the desktop. Keep real Replay pages, share links, user identifiers, artwork, local projects and keys out of Git and test output.
 
 ## Boundaries
 
 - Under `src/GameTierList.*`, Core owns Replay classification, identity and ranking rules. Infrastructure handles external formats, assets and SQLite. Desktop owns WPF. Introduce Application for coordination when needed.
-- Follow the [shared-link decision](docs/REPLAY.md#import-from-a-shared-link). Only a click on Import may request one public Replay, with bounded validated redirects. No cookies, credentials, retries, crawling or automatic browser launch. Keep the shared HTML reader inert and offline. Test with fake HTTP only.
+- Follow the [shared-link decision](docs/REPLAY.md#import-from-a-shared-link). Only a click on **Import games** may request one public Replay, with bounded validated redirects. No cookies, credentials, retries, crawling or automatic browser launch. Keep the shared HTML reader inert and offline. Test with fake HTTP only.
 - One local game ID can have a Steam AppID. Keep play statistics on the source year. Titles, cover URLs and the order in which downloads finish never identify or reorder games.
 - Import the annual summary. Top games, monthly rows, achievements and store records can overlap it. Only a verified headline for the selected year can certify a saved-page count. Manual comparisons alone require review.
 - Keep source observations, collection choices and board placements independent. Preview refreshes. Record a save only after a successful commit.

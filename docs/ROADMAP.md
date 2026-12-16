@@ -10,10 +10,11 @@ The first milestone is a board you can export from a real year of play. A person
 | GT-01 | Complete | Claude and Neon accepted the offline parser. All 50 tests passed at `91b9086`. |
 | GT-02 | Saved HTML preview implemented | At `78fad8c`, 86 offline tests passed, including the offscreen WPF preview. One static English Replay was checked. |
 | GT-02 follow-up | Implemented | [Annual count and year selection](#before-gt-03) passed 124 offline tests at `7a4ba6d`. Real metadata coverage remains unknown. |
-| GT-02 link import | Implemented | [Paste a public Replay link and click Import](REPLAY.md#import-from-a-shared-link). Saved HTML remains available as a fallback. The reader verified one English 2026 streamed headline. All 204 offline tests passed at `fdfa91a`. |
+| GT-02 link import | Implemented | [Import a public Replay](REPLAY.md#import-from-a-shared-link) or use a saved HTML file. The reader verified one English 2026 streamed headline. All 204 offline tests passed at `fdfa91a`. |
+| GT-02 opening screen | Implemented | [Paste a link and choose Import games](../README.md#import-your-games). The app detects the year and checks it against the page. [All 206 offline tests passed](WORKFLOW.md#build-and-test). |
 | GT-03 onward | Planned | After GT-02, add SQLite v1 and explicit collection confirmation. |
 
-Implementation evidence refers to local branch `gt-01-replay-parser`. The review found cases outside the passing suite. The preview does not write to a project.
+The preview lists Steam game IDs, sessions and playtime shares. It does not save a collection yet. Real-page compatibility and title and cover availability still need the checks below.
 
 ## Before GT-03
 
@@ -89,3 +90,9 @@ The 49 importer cases passed using fake HTTP. All four offscreen WPF cases passe
 The public importer retrieved one authorized English Replay but missed its streamed annual headline. Four synthetic reader checks and the offscreen WPF status check reproduced the problem. [The updated reader](REPLAY.md#annual-count-and-review) matched the headline to the regular total on the same in-memory response with no manual count. The year, classifications, row contents and order stayed unchanged. No page was retained.
 
 All 101 page and link checks, 49 fake HTTP cases and four offscreen WPF cases passed. Locked restore, single-worker rebuild and the full offline suite passed with 204 tests and zero skips. Earlier real years, other languages and browser-specific saves remain unverified.
+
+### 2026-12-16 · GT-02 opening screen
+
+The [opening screen](images/import.png) asks for one public link. A read-only label shows the detected year. Only the saved-file option asks for a year. The results view has a way back to edit the inputs. The [README](../README.md) shows both import paths and explains how to check the count.
+
+Six offscreen WPF cases passed, including a link import with a blank file year and rejection of a 2026 response for a 2025 link. The checks used synthetic data at two window sizes. Locked restore, a single-worker rebuild and all 206 offline tests passed with no skips, warnings or errors. Native file selection and browser handoff were not exercised interactively.

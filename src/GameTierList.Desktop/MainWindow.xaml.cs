@@ -25,13 +25,12 @@ public partial class MainWindow : Window
         this.importer = importer;
         this.launchBrowser = launchBrowser;
         InitializeComponent();
-        Year.Text = DateTime.Today.Year.ToString(CultureInfo.InvariantCulture);
+        FileYear.Text = DateTime.Today.Year.ToString(CultureInfo.InvariantCulture);
     }
 
     private void LinkChanged(object sender, RoutedEventArgs e)
     {
-        if (ReplayLink.ImportYear(Link.Text.Trim()) is int year)
-            Year.Text = year.ToString(CultureInfo.InvariantCulture);
+        DetectedYear.Text = ReplayLink.ImportYear(Link.Text.Trim()) is int year ? $"Steam Replay {year}" : "";
         InputsChanged(sender, e);
     }
 
@@ -43,7 +42,7 @@ public partial class MainWindow : Window
         var uri = ReplayLink.ForBrowser(input.Length == 0 ? "https://store.steampowered.com/replay/" : input);
         if (uri == null)
         {
-            ShowMessage("Use an HTTPS Steam Store Replay or s.team year link. Leave the field blank for your own Replay.");
+            ShowMessage("Clear the link to open your own Steam Replay, or paste a Steam Replay sharing link.");
             return;
         }
 
@@ -51,7 +50,7 @@ public partial class MainWindow : Window
         {
             launchBrowser(uri);
             Link.Clear();
-            ShowMessage("When the Replay is visible, save the page as HTML only. Keep the saved file private.", false);
+            ShowMessage("In Steam Replay, choose Share to copy the public link or press Ctrl+S to save a private copy.", false);
         }
         catch (Win32Exception)
         {
@@ -59,22 +58,15 @@ public partial class MainWindow : Window
         }
     }
 
-    private bool TryGetInputs(out int year, out int? gamesPlayed)
+    private bool TryGetCount(out int? gamesPlayed)
     {
         gamesPlayed = null;
-        if (!int.TryParse(Year.Text, NumberStyles.None, CultureInfo.InvariantCulture, out year) ||
-            year is < 2022 or > 2099)
-        {
-            ShowMessage("Enter the four-digit Replay year, starting with 2022.");
-            Year.Focus();
-            return false;
-        }
-
         if (Count.Text.Length > 0)
         {
             if (!int.TryParse(Count.Text, NumberStyles.None, CultureInfo.InvariantCulture, out int count))
             {
-                ShowMessage("Enter a nonnegative whole number for Games Played or leave it blank.");
+                CountOptions.IsExpanded = true;
+                ShowMessage("Enter the number next to Games Played or leave it blank.");
                 Count.Focus();
                 return false;
             }
@@ -85,16 +77,35 @@ public partial class MainWindow : Window
 
     private async void ImportLink(object sender, RoutedEventArgs e)
     {
-        if (activeRead != null || !TryGetInputs(out int year, out int? gamesPlayed))
+        if (activeRead != null)
             return;
 
         string link = Link.Text.Trim();
+        if (ReplayLink.ImportYear(link) is not int year)
+        {
+            ShowMessage(link.Length == 0
+                ? "Paste a public link first. Choose Open Steam Replay to find yours."
+                : "Open your year in Steam Replay and choose Share. Paste the full public link here.");
+            Link.Focus();
+            return;
+        }
+        if (!TryGetCount(out int? gamesPlayed))
+            return;
         await RunPreviewAsync(token => importer.ImportAsync(link, year, gamesPlayed, token), fromLink: true);
     }
 
     private async void ChooseFile(object sender, RoutedEventArgs e)
     {
-        if (activeRead != null || !TryGetInputs(out int year, out int? gamesPlayed))
+        if (activeRead != null)
+            return;
+        if (!int.TryParse(FileYear.Text, NumberStyles.None, CultureInfo.InvariantCulture, out int year) ||
+            year is < 2022 or > 2099)
+        {
+            ShowMessage("Enter the four-digit year shown in the saved Replay, starting with 2022.");
+            FileYear.Focus();
+            return;
+        }
+        if (!TryGetCount(out int? gamesPlayed))
             return;
 
         var dialog = new OpenFileDialog
@@ -124,9 +135,9 @@ public partial class MainWindow : Window
         using var cancellation = new CancellationTokenSource();
         activeRead = cancellation;
         Inputs.IsEnabled = false;
+        ShowMessage(fromLink ? "Importing public Replay…" : "Reading the saved page…", false);
         Cancel.Visibility = Visibility.Visible;
         Cancel.Focus();
-        ShowMessage(fromLink ? "Importing public Replay…" : "Reading the saved page…", false);
         var token = cancellation.Token;
         try
         {
@@ -135,7 +146,13 @@ public partial class MainWindow : Window
             if (result is ReplayPreview ready)
                 ShowPreview(ready);
             else if (result is ReplayFailure failure)
-                ShowMessage(Explain(failure) + (fromLink ? " You can use Open in browser and then Choose HTML file." : ""));
+            {
+                if (failure.Error == ReplayError.CountConflict)
+                    CountOptions.IsExpanded = true;
+                if (fromLink && failure.Error == ReplayError.AccessRequired)
+                    FileOptions.IsExpanded = true;
+                ShowMessage(Explain(failure, fromLink));
+            }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -156,30 +173,32 @@ public partial class MainWindow : Window
     private void ShowPreview(ReplayPreview result)
     {
         preview = result;
+        Start.Visibility = Visibility.Collapsed;
+        PreviewHeader.Visibility = Back.Visibility = Visibility.Visible;
         Heading.Text = $"Steam Replay {result.Year}";
         Summary.Text = string.Join("   ·   ", Quantity(result.Regular.Length, "game"), Quantity(result.Demos.Length, "demo"),
             Quantity(result.Playtests.Length, "playtest"), $"{result.Unknown.Length} unclassified");
         var message = result.Comparison switch
         {
             CountComparison.Match when result.IsManualCountOnly =>
-                $"Unverified headline. Your entry ({result.GamesPlayed}) matches the list. Review the selected year's Games Played count.",
+                $"Your count ({result.GamesPlayed}) matches the list, but the total on Steam is unverified.",
             CountComparison.Mismatch when result.IsManualCountOnly =>
                 $"Count mismatch. You entered {result.GamesPlayed} for {result.Regular.Length} regular games. The headline is unverified.",
-            CountComparison.Match => $"Games Played matches the regular game count ({result.GamesPlayed}).",
+            CountComparison.Match => $"The game count matches your Steam Replay ({result.GamesPlayed}).",
             CountComparison.Mismatch => $"Count mismatch. Games Played shows {result.GamesPlayed}, but the annual list has {result.Regular.Length} regular games. Check the original Replay.",
-            _ => "Games Played unverified. Check the selected year's headline. Enter its count and preview again to compare manually."
+            _ => "Games Played is unverified. To compare it yourself, go back to import and enter the count shown on Steam."
         };
         if (result.IsEmpty)
             message += " The annual list is empty.";
         if (!result.Unknown.IsEmpty)
-            message += " Review the unclassified entries. Their flags are incomplete.";
-        SetNotice(message, !result.CanAcceptAutomatically);
-        Empty.Visibility = Visibility.Collapsed;
+            message += " Steam did not identify every entry as a game, demo or playtest.";
+        SetNotice(message, result.CanAcceptAutomatically ? Brushes.Honeydew : Brushes.PapayaWhip);
         Results.Visibility = Visibility.Visible;
         Demos.IsChecked = Playtests.IsChecked = false;
         Demos.IsEnabled = !result.Demos.IsEmpty;
         Playtests.IsEnabled = !result.Playtests.IsEmpty;
         RefreshRows();
+        Back.Focus();
     }
 
     private static string Quantity(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
@@ -206,33 +225,47 @@ public partial class MainWindow : Window
         )).ToArray();
     }
 
-    private void ShowMessage(string text, bool warning = true)
+    private void ShowImport()
     {
         preview = null;
         Games.ItemsSource = null;
-        Heading.Text = "Replay preview";
-        Summary.Text = "Import a public link or choose a saved page.";
-        Results.Visibility = Visibility.Collapsed;
-        Empty.Visibility = Visibility.Visible;
-        SetNotice(text, warning);
+        PreviewHeader.Visibility = Results.Visibility = Back.Visibility = Notice.Visibility = Visibility.Collapsed;
+        Start.Visibility = Visibility.Visible;
+        Status.Text = string.Empty;
     }
 
-    private void SetNotice(string text, bool warning)
+    private void BackToImport(object sender, RoutedEventArgs e)
     {
+        ShowImport();
+        Link.Focus();
+        Link.SelectAll();
+    }
+
+    private void ShowMessage(string text, bool warning = true)
+    {
+        ShowImport();
+        SetNotice(text, warning ? Brushes.PapayaWhip : Brushes.AliceBlue);
+    }
+
+    private void SetNotice(string text, Brush background)
+    {
+        Notice.Background = background;
+        Notice.Visibility = Visibility.Visible;
         Status.Text = text;
-        Notice.Background = warning ? Brushes.PapayaWhip : Brushes.Honeydew;
     }
 
-    private static string Explain(ReplayFailure failure) => failure.Error switch
+    private static string Explain(ReplayFailure failure, bool fromLink) => failure.Error switch
     {
-        ReplayError.InvalidLink => "Paste a public HTTPS Steam Replay link with a year or an s.team Replay short link.",
-        ReplayError.RedirectRejected => "Steam redirected outside the supported Replay route or exceeded the redirect limit.",
-        ReplayError.RateLimited => "Steam is limiting requests. Wait before trying again.",
-        ReplayError.ImportTimedOut => "The Replay request timed out.",
-        ReplayError.NetworkFailure => "The Replay could not be retrieved. Check the link and your connection.",
+        ReplayError.InvalidLink => "Choose Share on your Steam Replay and paste the public link for that year.",
+        ReplayError.RedirectRejected => "This link didn't lead to a supported Replay. Try a new link from Steam or choose a saved file.",
+        ReplayError.RateLimited => "Steam is limiting requests. Try again later or choose a saved file.",
+        ReplayError.ImportTimedOut => "Steam took too long to respond. Try again or choose a saved file.",
+        ReplayError.NetworkFailure => "Couldn’t load the Replay. Check the link and your connection, or choose a saved file.",
         ReplayError.PageTooLarge => "This page exceeds the size or nesting limit. Save the Replay as HTML only (up to 16 MiB).",
-        ReplayError.AccessRequired => "Replay unavailable. Sign in to Steam in your browser, check visibility and save the visible Replay.",
-        ReplayError.YearMismatch or ReplayError.InvalidYear => "The year could not be verified. Select the matching Replay year.",
+        ReplayError.AccessRequired => "This Replay may be private. Select Open Steam Replay, save the page, then select Choose saved file.",
+        ReplayError.YearMismatch or ReplayError.InvalidYear when fromLink =>
+            "The Replay year doesn't match the link. Copy a new link from the year you want on Steam.",
+        ReplayError.YearMismatch or ReplayError.InvalidYear => "The year could not be verified. Check the file year and choose the saved file again.",
         ReplayError.AmbiguousPage => "Found multiple Replay records. Save a single Replay page and try again.",
         ReplayError.CountConflict when failure.ConflictingCounts is { } counts =>
             $"Your entry ({counts.Entered}) conflicts with Games Played ({counts.Headline}). The annual list has {counts.Regular} regular games. Check the original Replay.",
@@ -243,8 +276,11 @@ public partial class MainWindow : Window
 
     private void InputsChanged(object sender, RoutedEventArgs e)
     {
-        if (preview != null)
-            ShowMessage("Import a link or choose a file to check the new values.", false);
+        if (preview != null || Notice.Visibility == Visibility.Visible)
+            ShowImport();
+        CountOptions.Header = Count.Text.Length == 0
+            ? "Compare the game count (optional)"
+            : $"Compare the game count ({Count.Text})";
     }
 
     private void FilterChanged(object sender, RoutedEventArgs e) => RefreshRows();

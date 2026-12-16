@@ -18,6 +18,8 @@ The setup check found SDK 10.0.404 in that location. No machine-wide PATH change
 
 ## One task at a time
 
+One T3 thread can handle consecutive milestones in the same worktree. A worktree is a separate folder with its own checked-out branch. Its original name does not limit the tasks you can do there. After a merge, bring the clean checkout up to date with `main` before starting the next branch. Use a second worktree for independent work that needs to happen at the same time.
+
 1. Read the [roadmap](ROADMAP.md) and check the active branch and working tree. Start from the first ready task within the requested scope. Use a short branch such as `gt-01-replay-parser` from up-to-date `main`. A T3 worktree can supply that branch automatically.
 2. Write the expected result before implementing. For a parser, compare exact ordered IDs. For a saved edit, close and reopen a real temporary database. For UI work, exercise the visible result with keyboard and mouse.
 3. Build the smallest working change. Keep host-specific behavior inside the appropriate adapter. Keep tests offline, with hand-built fixtures and temporary storage. Separate opt-in live evidence from repeatable checks.
@@ -52,7 +54,7 @@ git diff --check
 git diff --cached --check
 ```
 
-On 2026-12-16, SDK 10.0.404 on Windows x64 passed 9 preview, 41 rejection, 101 page and browser link, 49 public import and 4 offscreen WPF cases. Locked restore and the single-worker rebuild passed with zero warnings and errors. The full offline suite passed 204 of 204 with no skips. The isolated builds avoid earlier worker access errors writing intermediate files.
+On 2026-12-16, SDK 10.0.404 on Windows x64 passed 9 preview, 41 rejection, 101 page and browser link, 49 public import and 6 offscreen WPF cases. Locked restore and the single-worker rebuild passed with zero warnings and errors. The full offline suite passed 206 of 206 with no skips. The isolated builds avoid earlier worker access errors writing intermediate files.
 
 The [public import tests](../tests/GameTierList.Infrastructure.Tests/ReplayImporterTests.cs) use an injected HTTP handler. Keep assertions on the exact sequence of GETs, including zero requests for invalid input and no requests after denial, cancellation or an invalid redirect. Check both declared and streaming body limits. Compare ordered rows by field against the saved reader. Do not put live links in test cases or logs.
 
@@ -60,7 +62,7 @@ Record the number of tests actually executed and any skips. When configuring Win
 
 ### Offscreen preview
 
-The [desktop tests](../tests/GameTierList.Desktop.Tests/ReplayWindowTests.cs) build the actual window on a WPF dispatcher without showing it. They read a temporary synthetic page, check visible AppIDs and warnings, and verify layout at two sizes. A fake transport and browser action exercise paste, Import, duplicate clicks, cancellation and explicit fallback. To inspect just the app content, run this after the desktop test project builds.
+The [desktop tests](../tests/GameTierList.Desktop.Tests/ReplayWindowTests.cs) build the actual window on a WPF dispatcher without showing it. They read a temporary synthetic page, check visible AppIDs and warnings, and verify layout at two sizes. A fake transport and browser action exercise paste, year detection, **Import games**, duplicate clicks, cancellation and explicit fallback. To inspect just the app content, run this after the desktop test project builds.
 
 ```powershell
 $env:GTL_PREVIEW_IMAGES = Join-Path $PWD 'artifacts\gt02-preview'
@@ -68,7 +70,9 @@ dotnet test --project tests/GameTierList.Desktop.Tests --no-build
 Remove-Item Env:GTL_PREVIEW_IMAGES
 ```
 
-Inspect `empty.png`, `importing.png`, `denied.png`, `preview.png`, `manual.png` and `mismatch.png` in the ignored output directory. This uses WPF rendering without screen capture or desktop input. It does not exercise live Steam access, browser launch, browser save behavior, native file selection, physical keyboard or mouse input. For an interactive run after building, use `dotnet run --project src/GameTierList.Desktop --no-build`.
+Inspect the initial screen (`empty.png`, `compact.png`), inputs (`link.png`, `file.png`, `options.png`), requests (`importing.png`, `denied.png`) and results (`preview.png`, `manual.png`, `mismatch.png`) in the ignored output directory. When the opening screen changes, refresh the [README image](images/import.png) with the verified `empty.png` render.
+
+This uses WPF rendering without screen capture or desktop input. It does not exercise live Steam access, browser launch, browser save behavior, native file selection, physical keyboard or mouse input. For an interactive run after building, use `dotnet run --project src/GameTierList.Desktop --no-build`.
 
 ## Data flow and recovery
 
