@@ -8,8 +8,9 @@ The first milestone is a board you can export from a real year of play. A person
 | --- | --- | --- |
 | Repository and design | Prepared | [Workflow](WORKFLOW.md), [source review](REUSE.md) and [Replay contract](REPLAY.md) |
 | GT-01 | Complete | [Offline parser checks](WORKFLOW.md#build-and-test) passed 50 of 50 synthetic cases. |
-| GT-02 | Next | [Saved-page extraction and preview](REPLAY.md#gt-02--connect-the-preview-to-a-real-page) remain unverified. |
-| GT-03 onward | Planned | Start from the preceding working milestone. |
+| GT-02 | Implemented for saved HTML | [One authorized static page](REPLAY.md#local-evidence), [offscreen WPF checks](WORKFLOW.md#offscreen-preview) and 86 passing offline tests. Browser handoff only for links. |
+| GT-03 | Next | Local collection and persistence. |
+| GT-04 onward | Planned | Start from the preceding working milestone. |
 
 ## Basics first
 
@@ -48,3 +49,9 @@ Append a short entry per finished task with the ID, implementation location, che
 [ReplayParser](../src/GameTierList.Infrastructure/ReplayParser.cs) reads only the selected annual array. The [Core preview](../src/GameTierList.Core/Replay.cs) preserves order, flags and optional statistics. The [synthetic tests](../tests/GameTierList.Infrastructure.Tests/) verified regular IDs `[902, 17]`, demo `[45]` and playtest `[68]` in the small example, plus 12 regular games despite a misleading top ten and overlapping monthly rows.
 
 Both focused groups passed (9 preview, 41 rejection). Locked restore passed, the build had zero warnings and errors, and the full offline suite passed 50 of 50 with no skips. GT-02 still needs saved-page extraction, an access assessment for links, a WPF preview and comparison with an authorized sample.
+
+### 2026-12-16 · GT-02
+
+[Desktop](../src/GameTierList.Desktop/) previews [saved annual data](../src/GameTierList.Infrastructure/SavedReplayPage.cs) with count warnings and optional demos and playtests. One authorized static page matched the independent comparison beyond the top ten. Focused page and link tests passed 35 of 35. The offscreen WPF case passed at normal and compact sizes. Locked restore and the single-worker rebuild passed with zero warnings and errors. The full offline suite passed 86 of 86 with no skips.
+
+Direct downloads remain disabled under the [access decision](REPLAY.md#gt-02-access-decision). Browser save behavior and native dialog interaction still need a manual check. GT-03 adds explicit confirmation, local game identity and durable collection edits.

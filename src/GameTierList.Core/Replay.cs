@@ -19,7 +19,13 @@ public enum ReplayError
     InvalidFlag,
     InvalidPlaytime,
     InvalidSessions,
-    InvalidGamesPlayed
+    InvalidGamesPlayed,
+    PageTooLarge,
+    AccessRequired,
+    UnsupportedPage,
+    AmbiguousPage,
+    CountConflict,
+    YearMismatch
 }
 
 public sealed record ReplayGame(

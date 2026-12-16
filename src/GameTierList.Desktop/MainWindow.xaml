@@ -1,0 +1,161 @@
+<Window x:Class="GameTierList.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="GameTierList — Steam Replay" Width="1060" Height="706" MinWidth="920" MinHeight="570"
+        WindowStartupLocation="CenterScreen" Background="#F4F6FA" Foreground="#19283C"
+        FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True" Closed="WindowClosed">
+    <Window.Resources>
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="#25374D"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#53667D"/>
+            <Setter Property="CaretBrush" Value="White"/>
+            <Setter Property="Padding" Value="9,7"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="Label">
+            <Setter Property="Padding" Value="0,0,0,6"/>
+            <Setter Property="Foreground" Value="#F2F6FB"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="#324964"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="5"
+                                BorderThickness="2" BorderBrush="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" RecognizesAccessKey="True"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.7"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.55"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#BFCFE0"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="LineHeight" Value="21"/>
+        </Style>
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#E7EDF5"/>
+            <Setter Property="Foreground" Value="#415571"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="10,9"/>
+        </Style>
+        <Style TargetType="DataGridCell">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridCell">
+                        <Border Background="{TemplateBinding Background}" Padding="10,8">
+                            <ContentPresenter/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Grid Background="#F4F6FA">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="314"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <ScrollViewer Background="#142238" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="24,18">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
+                    <Path Fill="#68E4CC" Data="M0,0 H29 V6 H0Z M0,10 H22 V16 H0Z M0,20 H15 V26 H0Z"
+                          VerticalAlignment="Center" Margin="0,2,12,0"/>
+                    <TextBlock Text="GameTierList" Foreground="White" FontSize="24" FontWeight="Bold"/>
+                </StackPanel>
+                <StackPanel x:Name="Inputs">
+                    <TextBlock Text="1   Save your Replay" Foreground="White" FontSize="18" FontWeight="SemiBold"/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,14"
+                               Text="Open the link, then press Ctrl+S in your browser and choose HTML only."/>
+                    <Label Target="{Binding ElementName=Link}" Content="Replay _link (optional)"/>
+                    <TextBox x:Name="Link" MaxLength="2048" IsUndoEnabled="False"/>
+                    <Button Content="Open in _browser" Margin="0,10,0,0" Click="OpenBrowser"/>
+                    <Border Background="#35475D" Height="1" Margin="0,16"/>
+                    <TextBlock Text="2   Preview saved HTML" Foreground="White" FontSize="18" FontWeight="SemiBold"/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,14"
+                               Text="Enter the count if Games Played is missing or in another language."/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="76"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <Label Target="{Binding ElementName=Year}" Content="_Year"/>
+                            <TextBox x:Name="Year" MaxLength="4" TextChanged="InputsChanged"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <Label Target="{Binding ElementName=Count}" Content="_Games Played (optional)"/>
+                            <TextBox x:Name="Count" MaxLength="10" TextChanged="InputsChanged"/>
+                        </StackPanel>
+                    </Grid>
+                    <Button x:Name="Choose" Content="_Choose HTML file…" Margin="0,12,0,0" Background="#68E4CC" Foreground="#10273A"
+                            Click="ChooseFile" IsDefault="True"/>
+                </StackPanel>
+                <Button x:Name="Cancel" Content="Cancel preview" Visibility="Collapsed" Margin="0,10,0,0" Click="CancelRead"/>
+            </StackPanel>
+        </ScrollViewer>
+        <Grid Grid.Column="1" Margin="28">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBlock x:Name="Heading" Text="Replay preview" FontSize="27" FontWeight="SemiBold"/>
+            <TextBlock x:Name="Summary" Grid.Row="1" FontSize="16" TextWrapping="Wrap" Margin="0,7,0,16"
+                       Foreground="#425772" Text="Select a saved page to check your year."/>
+            <Border x:Name="Notice" Grid.Row="2" Background="#E2ECFA" Padding="14,12" CornerRadius="6">
+                <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                           Text="The preview shows every annual entry, including games without a title or cover."/>
+            </Border>
+            <StackPanel x:Name="Empty" Grid.Row="3" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Path HorizontalAlignment="Center" Stroke="#7794B2" StrokeThickness="2" StrokeLineJoin="Round"
+                      Data="M0,0 H28 L42,14 V54 H0 Z M28,0 V14 H42 M9,23 H33 M9,31 H33 M9,39 H24"/>
+                <TextBlock Text="No Replay loaded" Margin="0,15,0,0" FontSize="18" FontWeight="SemiBold" Foreground="#526780"/>
+            </StackPanel>
+            <DockPanel x:Name="Results" Grid.Row="3" Visibility="Collapsed" Margin="0,18,0,0">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Top" Margin="0,0,0,12">
+                    <CheckBox x:Name="Demos" Content="Show _demos" Margin="0,0,20,0" Click="FilterChanged"/>
+                    <CheckBox x:Name="Playtests" Content="Show _playtests" Click="FilterChanged"/>
+                </StackPanel>
+                <DataGrid x:Name="Games" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                          CanUserSortColumns="False" CanUserReorderColumns="False" CanUserResizeRows="False"
+                          Background="White" AlternatingRowBackground="#F6F9FC" GridLinesVisibility="None"
+                          BorderThickness="0" SelectionMode="Single" AutomationProperties.Name="Annual games">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="#" Binding="{Binding Position}" Width="56" MinWidth="56"/>
+                        <DataGridTextColumn Header="Steam AppID" Binding="{Binding AppId}" Width="*" MinWidth="115"/>
+                        <DataGridTextColumn Header="Type" Binding="{Binding Kind}" Width="*" MinWidth="110"/>
+                        <DataGridTextColumn Header="Sessions" Binding="{Binding Sessions}" Width="*" MinWidth="95"/>
+                        <DataGridTextColumn Header="Playtime share" Binding="{Binding Share}" Width="*" MinWidth="120"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+            <TextBlock Grid.Row="4" Margin="0,16,0,0" Foreground="#526780" FontSize="13" TextWrapping="Wrap"
+                       Text="Preview only. The file stays on this PC and no project changes are saved."/>
+        </Grid>
+    </Grid>
+</Window>

@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="AngleSharp" />
     <ProjectReference Include="../GameTierList.Core/GameTierList.Core.csproj" />
   </ItemGroup>
 </Project>

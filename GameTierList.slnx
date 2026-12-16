@@ -1,9 +1,11 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/GameTierList.Core/GameTierList.Core.csproj" />
+    <Project Path="src/GameTierList.Desktop/GameTierList.Desktop.csproj" />
     <Project Path="src/GameTierList.Infrastructure/GameTierList.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/GameTierList.Desktop.Tests/GameTierList.Desktop.Tests.csproj" />
     <Project Path="tests/GameTierList.Infrastructure.Tests/GameTierList.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>

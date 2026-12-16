@@ -2,7 +2,14 @@
 
 Turn a Steam Replay into a collection of games, rank them on a tier board and export a PNG. The target is a portable Windows x64 app that keeps projects and artwork on your PC.
 
-**Project status** — GT-01 parses decoded annual Replay JSON offline. All 50 synthetic tests passed. Saved pages, links and the desktop preview are still planned. See the [verification commands](docs/WORKFLOW.md#build-and-test) and [roadmap](docs/ROADMAP.md).
+**Project status** — GT-02 previews a saved Steam Replay on Windows. The desktop app shows AppIDs, sessions and playtime share. Project saving and tier boards are still planned. See the [verification commands](docs/WORKFLOW.md#build-and-test) and [roadmap](docs/ROADMAP.md).
+
+## Try the preview
+
+1. Follow the [SDK setup and build](docs/WORKFLOW.md), then run `dotnet run --project src/GameTierList.Desktop --no-build`.
+2. Paste a Steam Replay or `s.team` year link and select **Open in browser**. Leave it blank for your own Replay. Check that the full year is visible, then use **Ctrl+S** and save **HTML only**. Keep the saved page private.
+3. Check the year and select **Choose HTML file**. The app reads the English Games Played heading when available. For other languages or missing counts, type the displayed number before choosing the file.
+4. Review the counts and warnings. Turn demos and playtests on independently. The first column shows the original position, so hiding rows leaves gaps. A dash means the statistic is unavailable.
 
 ## The first complete workflow
 
@@ -20,4 +27,4 @@ Turn a Steam Replay into a collection of games, rank them on a tier board and ex
 | Set up the SDK, work on a change and verify it | [Development workflow](docs/WORKFLOW.md) |
 | Decide which parts of AnimeTierlist to port | [Source review and reuse plan](docs/REUSE.md) |
 
-GameTierList has its own repository and file format. It will run without an AnimeTierlist installation. An import from a saved page is the fallback if direct Replay access is unavailable. Steam library imports and optional data providers come later.
+GameTierList runs without an AnimeTierlist installation. The app opens links in the default browser and reads only the selected HTML file. Steam library imports and optional data providers come later.

@@ -7,9 +7,6 @@ public static class ReplayParser
 {
     public static ReplayResult Parse(string annualJson, int? gamesPlayed = null)
     {
-        if (gamesPlayed < 0)
-            return new ReplayFailure(ReplayError.InvalidGamesPlayed);
-
         JsonDocument document;
         try
         {
@@ -24,11 +21,14 @@ public static class ReplayParser
         }
 
         using (document)
-            return ParseAnnualObject(document.RootElement, gamesPlayed);
+            return ParseAnnualObject(document.RootElement, document.RootElement, gamesPlayed);
     }
 
-    private static ReplayResult ParseAnnualObject(JsonElement root, int? gamesPlayed)
+    internal static ReplayResult ParseAnnualObject(JsonElement root, JsonElement playtimeStats, int? gamesPlayed,
+        int? expectedYear = null, CancellationToken cancellationToken = default)
     {
+        if (gamesPlayed < 0)
+            return new ReplayFailure(ReplayError.InvalidGamesPlayed);
         if (root.ValueKind != JsonValueKind.Object)
             return new ReplayFailure(ReplayError.InvalidRoot);
 
@@ -36,7 +36,10 @@ public static class ReplayParser
             !yearField.TryGetInt32(out int year) || year is < 1 or > 9999)
             return new ReplayFailure(ReplayError.InvalidYear);
 
-        if (!root.TryGetProperty("game_summary", out var summary))
+        if (expectedYear.HasValue && year != expectedYear)
+            return new ReplayFailure(ReplayError.YearMismatch);
+
+        if (!playtimeStats.TryGetProperty("game_summary", out var summary))
             return new ReplayFailure(ReplayError.MissingSummary);
         if (summary.ValueKind != JsonValueKind.Array)
             return new ReplayFailure(ReplayError.InvalidSummary);
@@ -45,6 +48,7 @@ public static class ReplayParser
         var seen = new HashSet<uint>();
         foreach (var row in summary.EnumerateArray())
         {
+            cancellationToken.ThrowIfCancellationRequested();
             int ordinal = rows.Count;
             if (row.ValueKind != JsonValueKind.Object)
                 return new ReplayFailure(ReplayError.InvalidRow, ordinal);
