@@ -21,8 +21,11 @@ public partial class MainWindow : Window
         Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose()) { }
 
     internal MainWindow(ReplayImporter importer, Action<Uri> launchBrowser, CollectionStore? store = null,
-        Func<string?>? savePath = null, Func<string?>? openPath = null, Func<bool>? confirmDiscard = null)
+        Func<string?>? savePath = null, Func<string?>? openPath = null, Func<bool>? confirmDiscard = null,
+        Func<string?>? chooseFolder = null, Func<string?>? chooseCover = null)
     {
+        this.chooseFolder = chooseFolder ?? ChooseSteamFolder;
+        this.chooseCover = chooseCover ?? ChooseCoverFile;
         this.importer = importer;
         this.launchBrowser = launchBrowser;
         this.store = store ?? new CollectionStore();
@@ -179,6 +182,7 @@ public partial class MainWindow : Window
 
     private void ShowPreview(ReplayPreview result, CollectionSnapshot? saved = null)
     {
+        portraitNames = result.PortraitNames;
         durable = saved;
         OpenCollection.Visibility = Visibility.Collapsed;
         Start.Visibility = Visibility.Collapsed;
@@ -212,6 +216,7 @@ public partial class MainWindow : Window
 
     private void ShowImport()
     {
+        ResetDetails();
         durable = baseline = null;
         editor = null;
         issue = null;

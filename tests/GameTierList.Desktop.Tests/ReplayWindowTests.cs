@@ -570,7 +570,7 @@ public sealed partial class ReplayWindowTests
         var content = column.GetCellContent(window.Games.Items[index]);
         Assert.NotNull(content);
         var child = VisualTreeHelper.GetChild(content, 0);
-        if (child is StackPanel panel) return Assert.Single(panel.Children.OfType<T>());
+        if (child is Panel panel) return Assert.Single(panel.Children.OfType<T>());
         return Assert.IsType<T>(child);
     }
 
@@ -639,7 +639,7 @@ public sealed partial class ReplayWindowTests
                 window.CountReview, window.Feedback, window.FindIssue, window.Search, window.ClearSearch,
                 window.MatchCount, window.Demos, window.Playtests, window.ResetView, window.ManualOrder];
             if (window.ReviewOptions.Visibility == Visibility.Visible)
-                controls.AddRange([window.GamesOnly, window.IncludeMatches, window.SkipMatches, window.MoveUp, window.MoveDown, window.UndoEdit, window.RedoEdit]);
+                controls.AddRange([window.FindDetails, window.RemoveCover, window.GamesOnly, window.IncludeMatches, window.SkipMatches, window.MoveUp, window.MoveDown, window.UndoEdit, window.RedoEdit]);
             foreach (var control in controls.Where(control => control.Visibility == Visibility.Visible))
             {
                 var bounds = control.TransformToAncestor(root).TransformBounds(new Rect(control.RenderSize));

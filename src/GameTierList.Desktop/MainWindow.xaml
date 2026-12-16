@@ -1,6 +1,7 @@
 <Window x:Class="GameTierList.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:GameTierList.Desktop"
         Title="GameTierList — Steam Replay" Width="1060" Height="706" MinWidth="920" MinHeight="570"
         WindowStartupLocation="CenterScreen" Background="#111318" Foreground="#F0F3F8"
         FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True" Closing="WindowClosing" Closed="WindowClosed"
@@ -10,14 +11,42 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/GameTierList.Desktop;component/Themes/Workspace.xaml"/>
             </ResourceDictionary.MergedDictionaries>
+            <local:CoverConverter x:Key="CoverImage"/>
+            <DataTemplate x:Key="CoverPreview">
+                <Grid Width="24" Height="36" Background="{StaticResource Raised}">
+                    <TextBlock Text="+" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Foreground="{StaticResource Accent}" FontSize="17"/>
+                    <Image Source="{Binding Cover, Converter={StaticResource CoverImage}}" Stretch="Uniform"
+                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Grid>
+            </DataTemplate>
             <DataTemplate x:Key="EditableTitle">
-                <TextBox Height="28" Padding="5,1" MaxLength="200" IsUndoEnabled="False"
-                         BorderBrush="{StaticResource Line}" LostKeyboardFocus="TitleFocusLost"
-                         AutomationProperties.Name="{Binding AppId, StringFormat=Title for Steam App {0}}"
-                         Text="{Binding Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"/>
+                <DockPanel>
+                    <Button Padding="1" Margin="0,0,8,0" Click="PickCoverClick" Content="{Binding}" ContentTemplate="{StaticResource CoverPreview}"
+                            AutomationProperties.Name="{Binding AppId, StringFormat=Choose cover for Steam App {0}}">
+                        <Button.ToolTip>
+                            <StackPanel>
+                                <Image Source="{Binding Cover, Converter={StaticResource CoverImage}}" MaxWidth="154" MaxHeight="231"/>
+                                <TextBlock Text="Choose a PNG or JPEG cover…" Margin="3"/>
+                            </StackPanel>
+                        </Button.ToolTip>
+                    </Button>
+                    <TextBox Height="28" Padding="5,1" MaxLength="200" IsUndoEnabled="False"
+                             BorderBrush="{StaticResource Line}" LostKeyboardFocus="TitleFocusLost"
+                             AutomationProperties.Name="{Binding AppId, StringFormat=Title for Steam App {0}}"
+                             Text="{Binding Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"/>
+                </DockPanel>
             </DataTemplate>
             <DataTemplate x:Key="SavedTitle">
-                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
+                <DockPanel>
+                    <Image Width="24" Height="36" Source="{Binding Cover, Converter={StaticResource CoverImage}}" Margin="0,0,10,0"
+                           RenderOptions.BitmapScalingMode="HighQuality">
+                        <Image.ToolTip>
+                            <Image Width="160" Source="{Binding Cover, Converter={StaticResource CoverImage}}"/>
+                        </Image.ToolTip>
+                    </Image>
+                    <TextBlock VerticalAlignment="Center" Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
+                </DockPanel>
             </DataTemplate>
         </ResourceDictionary>
     </Window.Resources>
@@ -30,6 +59,15 @@
             <DockPanel>
                 <Button x:Name="Back" DockPanel.Dock="Right" VerticalAlignment="Center" Visibility="Collapsed"
                         Style="{StaticResource Quiet}" Content="←  _Back to import" Click="BackToImport"/>
+                <StackPanel x:Name="DetailTools" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
+                            Visibility="Collapsed" IsEnabled="{Binding IsEnabled, ElementName=ReviewOptions}">
+                    <TextBlock x:Name="DetailStatus" Style="{StaticResource Subtle}" VerticalAlignment="Center" Margin="0,0,8,0"
+                               AutomationProperties.LiveSetting="Polite" MaxWidth="270"/>
+                    <Button x:Name="RemoveCover" Content="Remove cover" Click="RemoveCoverClick"
+                            Style="{StaticResource Quiet}" Margin="0,0,6,0" Visibility="Collapsed"/>
+                    <Button x:Name="FindDetails" Content="Find names &amp; covers…" Click="FindDetailsClick" Margin="0,0,12,0"
+                            ToolTip="Choose a local Steam folder. Fill missing details for the whole year, including hidden rows. No downloads."/>
+                </StackPanel>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Path Fill="{StaticResource Accent}" Data="M0,0 H22 V4 H0Z M0,7 H16 V11 H0Z M0,14 H10 V18 H0Z" Margin="0,2,10,0"/>
                     <TextBlock Text="GameTierList" FontSize="16" FontWeight="SemiBold"/>
@@ -170,7 +208,7 @@
                     <DataGrid x:Name="Games" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                               CanUserSortColumns="False" CanUserReorderColumns="False" CanUserResizeRows="False" CanUserResizeColumns="False"
                               Background="{StaticResource PanelBrush}" RowBackground="{StaticResource PanelBrush}" AlternatingRowBackground="#1C2029"
-                              GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Line}" RowHeight="37"
+                              GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Line}" RowHeight="49"
                               BorderBrush="{StaticResource Line}" BorderThickness="1" SelectionMode="Single" AutomationProperties.Name="Annual games"
                               IsSynchronizedWithCurrentItem="False" SelectionChanged="RowSelected" SourceUpdated="ReviewUpdated">
                         <DataGrid.Columns>

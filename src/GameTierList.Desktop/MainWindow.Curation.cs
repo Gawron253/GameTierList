@@ -66,6 +66,7 @@ public partial class MainWindow
             canInclude |= row.Included == false;
             canSkip |= row.Included == true;
         }
+        UpdateDetailStatus();
         GamesOnly.IsChecked = editor?.GamesOnly == true;
         BulkScope.Text = editor?.GamesOnly == true ? "Game matches" : "Classified matches";
         MatchCount.Text = $"{matches} of {rows.Length}";
@@ -81,6 +82,8 @@ public partial class MainWindow
 
     private void UpdateMoveButtons()
     {
+        RemoveCover.Visibility = editor != null && Games.SelectedItem is PreviewRow { Cover: not null }
+            ? Visibility.Visible : Visibility.Collapsed;
         int position = Games.SelectedIndex;
         bool movable = sortedColumn == null && editor != null && Games.SelectedItem is PreviewRow row && Matches(Filter, row);
         MoveUp.IsEnabled = movable && position > 0;

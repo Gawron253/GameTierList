@@ -31,6 +31,7 @@ public partial class MainWindow
         public string Kind => Source.Kind.ToString();
         public string Sessions => Source.TotalSessions?.ToString(CultureInfo.CurrentCulture) ?? "—";
         public string Share => Source.TotalPlaytimePercentageX100 is int share ? $"{share / 100m:F2}%" : "—";
+        public Cover? Cover { get; } = entry.Cover;
         public string Title { get; set; } = entry.Title;
         public bool? Included { get; } = entry.Included;
         public bool CanToggle { get; } = !gamesOnly || entry.Observation.Kind == GameKind.Game;
@@ -43,6 +44,7 @@ public partial class MainWindow
     {
         baseline = source;
         editor = new CollectionEditor(source);
+        DetailTools.Visibility = Visibility.Visible;
         ModeLabel.Text = "Review";
         ChoiceColumn.Visibility = TitleColumn.Visibility = Visibility.Visible;
         TitleColumn.CellTemplate = (DataTemplate)Resources["EditableTitle"];
@@ -94,6 +96,7 @@ public partial class MainWindow
         editor = null;
         OpenCollection.Visibility = Start.Visibility = Visibility.Collapsed;
         PreviewHeader.Visibility = Results.Visibility = Back.Visibility = Visibility.Visible;
+        ResetDetails();
         ModeLabel.Text = "Collection";
         Heading.Text = $"{saved.Year} collection";
         ChoiceColumn.Visibility = Visibility.Collapsed;
@@ -195,7 +198,7 @@ public partial class MainWindow
         }
         catch (Exception ex) when (IsFileError(ex))
         {
-            ShowMessage("Could not open this collection. Choose a readable GameTierList v1 file.");
+            ShowMessage("Could not open this collection. Choose a readable GameTierList file.");
         }
         finally
         {
