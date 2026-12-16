@@ -6,6 +6,10 @@ Use the [AnimeTierlist source at 4c7bf58](https://github.com/Gawron253/AnimeTier
 
 Paths below are relative to `src/AnimeTierlist.<layer>/` in the pinned tree. Tests live under `tests/AnimeTierlist.<layer>.Tests/`.
 
+## GT-03 desktop reference
+
+The GT-03 review and opening screen use the visual conventions of the pinned `4c7bf58` Desktop `MainWindow.xaml`, `Views/CollectionView.xaml`, `Views/ProjectPickerView.xaml` and `Themes/` tokens, typography and controls. The compact app bar, two cards, Segoe UI hierarchy, dark surfaces, blue accent, clearable search and choice checkboxes are implemented in [GameTierList XAML](../src/GameTierList.Desktop/MainWindow.xaml) and [local styles](../src/GameTierList.Desktop/Themes/Workspace.xaml). The table, Steam-specific filters and history are independent implementations. No upstream source files, images or assemblies are required.
+
 ## Port candidates
 
 | When | Reference | What carries across and what to verify |

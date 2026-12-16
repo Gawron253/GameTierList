@@ -17,7 +17,7 @@ dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filte
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ReplayParserFailureTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.SavedReplayPageTests --filter-class GameTierList.Infrastructure.Tests.ReplayLinkTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ReplayImporterTests
-dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.CollectionStoreTests
+dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.CollectionStoreTests --filter-class GameTierList.Infrastructure.Tests.CollectionEditorTests
 dotnet build tests/GameTierList.Desktop.Tests --no-restore --disable-build-servers -m:1
 dotnet test --project tests/GameTierList.Desktop.Tests --no-build
 
@@ -28,7 +28,7 @@ git diff --check
 git diff --cached --check
 ```
 
-The GT-03 collection integrity follow-up passed 241 offline cases with no skips. Use the [offscreen WPF checks](docs/WORKFLOW.md#offscreen-preview) for layout and preview behavior without taking over the desktop. Keep real Replay pages, share links, user identifiers, artwork, local projects and keys out of Git and test output.
+The GT-03 curation checks passed 260 offline cases with no skips. Use the [offscreen WPF checks](docs/WORKFLOW.md#offscreen-preview) for layout and preview behavior without taking over the desktop. Keep real Replay pages, share links, user identifiers, artwork, local projects and keys out of Git and test output.
 
 ## Boundaries
 

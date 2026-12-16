@@ -2,9 +2,9 @@
 
 See your year on Steam in one list. Import your [Steam Replay](https://store.steampowered.com/replay/) to see how many games you played, how many sessions you had and where your playtime went.
 
-**Windows preview** · Review your games, edit their titles and save a local collection you can reopen offline. Automatic names, artwork and tier boards are planned. [Run the preview](#run-the-preview) if you’re starting from the source code.
+**Windows preview** · Find, select and arrange games, then save a collection you can reopen offline. Automatic names, artwork and tier boards are planned. [Run the preview](#run-the-preview) if you’re starting from the source code.
 
-![GameTierList with a single field for your public Steam Replay link, an Import games button and an option to use a saved file](docs/images/import.png)
+![GameTierList with Steam Replay import and Open collection side by side](docs/images/import.png)
 
 ## Import your games
 
@@ -16,7 +16,7 @@ See your year on Steam in one list. Import your [Steam Replay](https://store.ste
 
 ## Save and reopen a collection
 
-1. Regular games start on **Include**. To add a demo or playtest, show that group and change **Skip** to **Include** on the row. Hiding a group keeps its choices. Decide whether to include or skip each unclassified entry.
+1. Checked games are included. Click a checkbox or press **Space** on a selected row. Regular games start checked. Show **Demos** or **Playtests** to add them. An amber dash needs a decision. Check it to include the entry or select **Skip**. **Show issue** reveals a hidden problem.
 2. Replace any placeholder such as `Steam App 902` with a name you recognize. Include at least one entry. If the total differs from Steam or cannot be verified, check the list and tick the review box before saving.
 3. Select **Save collection** and choose a new `.gamerank` file. Wait for the saved message. If saving fails, retry with a different name or folder, or discard the changes.
 4. On the opening screen select **Open collection**. You can reopen the file without Steam, a link or the original HTML. **Edit a copy** shows the skipped rows again. Save changes under a new name to keep the original intact.
@@ -24,6 +24,17 @@ See your year on Steam in one list. Import your [Steam Replay](https://store.ste
 If the editor flags an incomplete character, retype it in the indicated row. Multilingual titles and emoji are supported.
 
 Open a standalone `.gamerank` file saved by GameTierList. If a database tool has it open, close that tool first. Files in SQLite WAL mode or with companion files are unsupported. Keep any companions with the original because they may contain pending changes.
+
+### Find and arrange games
+
+![A synthetic review with title search, active column filters and a sort by sessions](docs/images/curation.png)
+
+- **Find** by current title or Steam AppID with **Ctrl+F**. Use **×** or **Esc** in the search box to clear the text. The **Show** checkboxes and column filters narrow the list together. For sessions and playtime share, try `>=10`, `<2.5%` or `?` for missing values. These controls also work after reopening a collection.
+- **Include** and **Skip** apply to the displayed number of matching, editable classified entries, including rows beyond the screen. Hidden rows and unclassified entries keep their choices.
+- **Games only** changes what you save across the entire list, including hidden rows. It skips non-games and keeps your regular game choices. Untick it before saving to restore previous non-game choices. Pending entries still need a decision. To include one, turn off **Games only** first.
+- **Sort** by clicking a column name. Click again to reverse, then again to return to manual order. **Manual order** keeps the filters. **Reset view** also clears every filter and shows all types.
+- **Move up** or **Move down** swaps the selected row with its nearest visible neighbor in manual order. You can also use **Ctrl+↑** or **Ctrl+↓**. Hidden rows stay in place. The **#** column shows manual positions, numbered consecutively for included games when reopened. Hover over the number for the original Replay position.
+- **Undo** and **Redo** (**Ctrl+Z** and **Ctrl+Y**) cover selections, title edits, moves and group actions. Each bulk action takes one step. Search, filters and sorting stay separate from saved order and edit history. Saving keeps your choices and resets the history.
 
 ### If the count looks wrong
 
@@ -35,7 +46,7 @@ Pasting a link sends nothing. **Import games** requests that Replay from Steam w
 
 ## Run the preview
 
-There’s no packaged download yet. To run from source on Windows x64, install the .NET 10 SDK listed in [the setup guide](docs/WORKFLOW.md#local-setup). From the project folder, run these commands in PowerShell.
+There’s no public release yet. To run from source on Windows x64, install the .NET 10 SDK listed in [the setup guide](docs/WORKFLOW.md#local-setup). From the project folder, run these commands in PowerShell.
 
 ```powershell
 dotnet restore GameTierList.slnx --locked-mode

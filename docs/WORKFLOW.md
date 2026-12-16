@@ -40,7 +40,7 @@ dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filte
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ReplayParserFailureTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.SavedReplayPageTests --filter-class GameTierList.Infrastructure.Tests.ReplayLinkTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ReplayImporterTests
-dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.CollectionStoreTests
+dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.CollectionStoreTests --filter-class GameTierList.Infrastructure.Tests.CollectionEditorTests
 dotnet build tests/GameTierList.Desktop.Tests --no-restore --disable-build-servers -m:1
 dotnet test --project tests/GameTierList.Desktop.Tests --no-build
 ```
@@ -55,7 +55,7 @@ git diff --check
 git diff --cached --check
 ```
 
-On 2026-12-16, SDK 10.0.404 on Windows x64 passed 9 preview, 41 rejection, 101 page and browser link, 49 public import, 30 collection storage and 11 offscreen WPF cases. Locked restore and the single-worker rebuild passed with zero warnings and errors. The full offline suite passed 241 of 241 with no skips. The isolated builds avoid earlier worker access errors writing intermediate files.
+On 2026-12-16, SDK 10.0.404 on Windows x64 passed 9 preview, 41 rejection, 101 page and browser link, 49 public import, 30 collection storage, 8 collection editor and 22 offscreen WPF cases. Locked restore and the single-worker rebuild passed with zero warnings and errors. The full offline suite passed 260 of 260 with no skips. The isolated builds avoid earlier worker access errors writing intermediate files.
 
 The [public import tests](../tests/GameTierList.Infrastructure.Tests/ReplayImporterTests.cs) use an injected HTTP handler. Keep assertions on the exact sequence of GETs, including zero requests for invalid input and no requests after denial, cancellation or an invalid redirect. Check both declared and streaming body limits. Compare ordered rows by field against the saved reader. Do not put live links in test cases or logs.
 
@@ -75,9 +75,13 @@ Inspect the initial screen (`empty.png`, `compact.png`), inputs (`link.png`, `fi
 
 Inspect the collection flow at both sizes in `review-904.png`, `choices-904.png`, `collection-904.png`, `edit-904.png`, `failed-904.png`, `copy-904.png` and their `1044` counterparts. These checks operate the grid controls and buttons and inject file paths and discard responses. They use WPF rendering without screen capture or desktop input. They do not exercise live Steam access, browser launch, browser save behavior, native dialogs, physical keyboard or mouse input. For an interactive run after building, use `dotnet run --project src/GameTierList.Desktop --no-build`.
 
+For curation alone run `dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Curation*'`. The 11 cases in [curation](../tests/GameTierList.Desktop.Tests/CollectionCurationTests.cs) and [table controls](../tests/GameTierList.Desktop.Tests/CollectionTableTests.cs) exercise a virtualized 130-row list, manual and sorted views, filtered moves, pending decisions, Games only, keyboard commands, failure recovery and ordered SQLite comparisons. Inspect `filtered-904.png`, `pending-904.png`, `sorted-904.png` and their `1044` counterparts. Refresh the [curation image](images/curation.png) from the verified `sorted-1044.png`. Header tests hit-test the rendered WPF visuals offscreen. They do not simulate OS-level keyboard or pointer input.
+
 ### SQLite v1
 
 The [review](../src/GameTierList.Desktop/MainWindow.Collection.cs) holds changes in memory. Regular games start included. Demos and playtests start skipped. Every unknown row needs an explicit choice. Manual-only, missing and mismatched totals require acknowledgement. At least one row must be included. Titles default to `Steam App <AppID>`. Only overrides are stored.
+
+[CollectionEditor](../src/GameTierList.Core/CollectionEditor.cs) keeps manual order, choices and title overrides in memory. Its undo history includes IDs of previously included non-games while Games only is active. The checkbox changes choices globally. Pending decisions and count acknowledgement remain separate. [View filters](../src/GameTierList.Core/CollectionFilter.cs) constrain bulk edits and moves. Sorting is confined to the desktop view. The v1 schema stores the resulting decisions and manual order, including skipped rows. View settings, the Games only restoration list and undo history end with the editing session.
 
 [CollectionStore](../src/GameTierList.Infrastructure/Data/CollectionStore.cs) writes a new sibling file with pooling off and foreign keys enabled. All [v1 tables](../src/GameTierList.Infrastructure/Data/Schema.cs) and rows commit together. After closing the connection, a non-replacing rename publishes the file. Cancellation before publication and ordinary failures remove the staging file. A late cancellation after publication leaves a saved file. A hard process interruption may leave an unpublished `.gtl-tmp` file. No automatic cleanup of unrelated files is attempted.
 

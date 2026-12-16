@@ -13,7 +13,7 @@ The first milestone is a board you can export from a real year of play. A person
 | GT-02 link import | Implemented | [Import a public Replay](REPLAY.md#import-from-a-shared-link) or use a saved HTML file. The reader verified one English 2026 streamed headline. All 204 offline tests passed at `fdfa91a`. |
 | GT-02 opening screen | Implemented | [Paste a link and choose Import games](../README.md#import-your-games). The app detects the year and checks it against the page. [All 206 offline tests passed](WORKFLOW.md#build-and-test). |
 | GT-03 save and reopen | Accepted at `cb6e0da` | [Review, save and reopen one year offline](../README.md#save-and-reopen-a-collection). Independent verification passed all 241 offline tests. |
-| GT-03 curation | Planned | Search, bulk changes, reordering and undo/redo remain for the next slice. |
+| GT-03 curation | Implemented locally at `a86b921` | [Find and arrange games](../README.md#find-and-arrange-games), review inclusion and save manual order. [All 260 offline cases passed](WORKFLOW.md#build-and-test). |
 | GT-04 onward | Planned | Automatic names and artwork precede tier boards. |
 
 The preview shows editable placeholder titles, Steam game IDs, sessions and playtime shares. Saving is explicit. Real-page compatibility and title and cover availability still need the checks below.
@@ -105,12 +105,24 @@ The clean base at `63b0bda` passed 206 tests. The first collection slice adds [r
 
 All 21 storage cases and 10 offscreen desktop cases passed, alongside the 200 existing parser, page and transport cases. The desktop checks used 904 × 530 and 1044 × 666 content areas and temporary files. They covered review, close and reopen, cancelled saves, errors, retry, discard, copying and going back. Locked restore and the single-worker rebuild passed with zero warnings or errors. All 231 offline tests passed without skips.
 
-No live Replay, metadata request, interactive native dialog or process-interruption test was used for this slice. The [device field mapping](REPLAY.md#gt-03-annual-observations) has schema and synthetic evidence only. Real metadata coverage, earlier layouts, localized counts and browser save variants retain their [documented limits](REPLAY.md#follow-up-compatibility-and-metadata). Search, bulk edits, reordering and undo/redo are outstanding GT-03 work.
+No live Replay, metadata request, interactive native dialog or process-interruption test was used for this slice. The [device field mapping](REPLAY.md#gt-03-annual-observations) has schema and synthetic evidence only. Real metadata coverage, earlier layouts, localized counts and browser save variants retain their [documented limits](REPLAY.md#follow-up-compatibility-and-metadata). Search, bulk edits, reordering and undo/redo followed in the curation slice.
 
 ### 2026-12-16 · GT-03 collection integrity
 
 Review of `6acb919` found that opening WAL databases created extra files and saving a title with an unpaired surrogate silently changed the text. [SQLite v1](WORKFLOW.md#sqlite-v1) now accepts standalone rollback-format files only. Tests verify directory contents and unchanged bytes on normal reopen, rejection of unrelated and valid WAL databases, pending WAL data and existing companions. The editor identifies incomplete characters by row and disables saving until corrected. Multilingual text, combining marks and emoji round-trip exactly.
 
-All 30 storage and 11 offscreen WPF checks passed. Locked restore and single-worker rebuild succeeded with zero warnings or errors. The full suite passed 241 of 241 with no skips. Collection numbering remains Replay source order until the later curation slice.
+All 30 storage and 11 offscreen WPF checks passed. Locked restore and single-worker rebuild succeeded with zero warnings or errors. The full suite passed 241 of 241 with no skips. At that revision collection numbering still followed Replay source order.
 
 Independent review accepted `cb6e0da` after rebuilding without warnings and rerunning the 30 storage, 11 WPF and full 241 offline cases with no skips. A separate 130-row check kept all 12 edits through scrolling, filtering and reopening. Both WAL cases left directory contents and bytes unchanged. Existing companions were untouched. Five malformed titles were rejected and a 200-unit title with combining text and emoji survived exactly.
+
+### 2026-12-16 · GT-03 curation
+
+Starting from the clean accepted `cb6e0da`, `f476028` and `cedf5fb` added a collection editor, scoped bulk actions, filtered moves, search, undo/redo and tests. The follow-up at `1b8bc60` and `a86b921` added reversible **Games only**, single-click checkboxes and Space, column filters, numeric sorts and the compact dark opening and review screens. The [desktop reference](REUSE.md#gt-03-desktop-reference) stays read-only and the build is independent.
+
+A pending row needs an individual inclusion or skip decision. Games only affects the entire collection and leaves unresolved rows pending. Clearing it restores previous non-game selections by ID during review. Search and column filters narrow the editable group. A move swaps adjacent visible slots in manual order. A sort suspends moves and leaves that order intact. Saving records the current choices and manual order, including skipped rows. The saved view numbers included games consecutively. Replay source positions remain available in the number tooltip.
+
+Direct checks passed 38 storage and editor cases and 22 offscreen WPF cases, including 11 curation cases. The 904 × 530 and 1044 × 666 renders include active sorts and filters, pending choices, hidden errors and retry. The 130-row tests exercised duplicate titles, virtualized rows, 12 Unicode edits, bulk scope, Games only, history and SQLite comparisons of ordered IDs, observations and choices. Both the locked restore and single-worker rebuild succeeded, with zero warnings and errors. The full offline suite passed 260 of 260 with no skips.
+
+These checks used synthetic data, injected file paths and fake HTTP. Physical input, native dialogs, display scaling and a clean machine without an SDK remain unverified. The earlier real-page and metadata limits still apply. No new Steam or metadata requests were made. Automatic names, artwork and boards remain future work.
+
+A separate local win-x64 test build from `a86b921` includes the .NET 10.0.15 desktop runtime. All 407 ZIP entries matched their source files by SHA-256. A self-contained test host using the packaged DLLs passed the 22 offscreen WPF cases. Both README screenshots matched the corresponding test renders byte for byte. This was a local test build only.
