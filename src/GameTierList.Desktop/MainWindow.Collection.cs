@@ -32,6 +32,8 @@ public partial class MainWindow
         public string Sessions => Source.TotalSessions?.ToString(CultureInfo.CurrentCulture) ?? "—";
         public string Share => Source.TotalPlaytimePercentageX100 is int share ? $"{share / 100m:F2}%" : "—";
         public Cover? Cover { get; } = entry.Cover;
+        public string? CoverCredit { get; } = entry.Cover?.SteamGridId is long id ? string.Create(CultureInfo.InvariantCulture,
+            $"SteamGridDB · Grid #{id}\nCredit: https://www.steamgriddb.com/grid/{id}") : null;
         public string Title { get; set; } = entry.Title;
         public bool? Included { get; } = entry.Included;
         public bool CanToggle { get; } = !gamesOnly || entry.Observation.Kind == GameKind.Game;
@@ -212,8 +214,10 @@ public partial class MainWindow
 
     private void SetBusy(bool busy)
     {
-        Inputs.IsEnabled = OpenCollection.IsEnabled = Results.IsEnabled = Back.IsEnabled = !busy;
-        Cancel.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        Results.IsEnabled = Back.IsEnabled = !busy && !LookupOpen;
+        Inputs.IsEnabled = OpenCollection.IsEnabled = !busy;
+        // The lookup panel covers the workspace and has its own cancel button.
+        Cancel.Visibility = busy && !LookupOpen ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void WindowClosing(object? sender, CancelEventArgs e)

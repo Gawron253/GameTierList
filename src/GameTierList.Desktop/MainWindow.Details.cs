@@ -35,6 +35,7 @@ public partial class MainWindow
 
     private void ResetDetails()
     {
+        HideLookup();
         portraitNames = ImmutableDictionary<uint, string>.Empty;
         DetailTools.Visibility = Visibility.Collapsed;
         DetailStatus.Text = "";
@@ -43,19 +44,23 @@ public partial class MainWindow
     private void UpdateDetailStatus()
     {
         if (editor == null) return;
-        int names = editor.Entries.Count(e => e.TitleOverride != null || e.SourceTitle != null);
-        int images = editor.Entries.Count(e => e.Cover != null);
+        var (names, images) = CountDetails(editor.Entries);
         DetailStatus.Text = $"{Quantity(names, "name")}  ·  {Quantity(images, "cover")}";
     }
+
+    private static (int Names, int Covers) CountDetails(IReadOnlyList<CollectionEntry> entries) =>
+        (entries.Count(e => e.TitleOverride != null || e.SourceTitle != null), entries.Count(e => e.Cover != null));
 
     private void RemoveCoverClick(object sender, RoutedEventArgs e)
     {
         if (Games.SelectedItem is PreviewRow row) ApplyEdit(current => current.SetCover(row.GameId, null));
     }
 
-    private async void FindDetailsClick(object sender, RoutedEventArgs e)
+    private async void SteamFolderClick(object sender, RoutedEventArgs e)
     {
-        if (!CanEdit || chooseFolder() is not { } folder) return;
+        if (!LookupOpen || activeOperation != null || chooseFolder() is not { } folder) return;
+        HideLookup();
+        if (!CanEdit) return;
         var source = editor!.Entries;
         var portraits = portraitNames;
         await ReadDetailsAsync(token =>

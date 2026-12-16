@@ -140,14 +140,14 @@ public sealed partial class ReplayWindowTests
             await window.PreviewFileAsync(path, 2026, null);
             Check(window.CountReview);
             window.Search.Text = "902";
-            var pending = ClickAndWait(window, window.FindDetails);
+            var pending = ReadSteamFolder(window);
             Assert.False(window.Back.IsEnabled);
             Assert.False(window.SaveCollection.IsEnabled);
             Click(window.Cancel);
             await pending;
             Assert.False(window.UndoEdit.IsEnabled);
             Assert.Null(Row(window, 0).Cover);
-            await ClickAndWait(window, window.FindDetails);
+            await ReadSteamFolder(window);
             Assert.Equal("Skyline", Row(window, 0).Title);
             Click(window.ResetView);
             Assert.Equal<uint>([902, 45, 17, 68], VisibleIds(window));
@@ -180,7 +180,7 @@ public sealed partial class ReplayWindowTests
             Assert.Same(selected, Row(window, 2).Cover);
             await File.WriteAllBytesAsync(Cached(17), Artwork(255, jpeg: true), token);
             await File.WriteAllBytesAsync(Cached(68), Artwork(30, jpeg: true), token);
-            await ClickAndWait(window, window.FindDetails);
+            await ReadSteamFolder(window);
             Assert.Same(selected, Row(window, 2).Cover);
             Assert.NotNull(Row(window, 3).Cover);
             Assert.False(File.Exists(copy));

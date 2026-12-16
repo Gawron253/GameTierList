@@ -22,8 +22,9 @@ public partial class MainWindow : Window
 
     internal MainWindow(ReplayImporter importer, Action<Uri> launchBrowser, CollectionStore? store = null,
         Func<string?>? savePath = null, Func<string?>? openPath = null, Func<bool>? confirmDiscard = null,
-        Func<string?>? chooseFolder = null, Func<string?>? chooseCover = null)
+        Func<string?>? chooseFolder = null, Func<string?>? chooseCover = null, IOnlineDetails? online = null)
     {
+        this.online = online ?? new OnlineDetails(CoverImages.DecodeOnline);
         this.chooseFolder = chooseFolder ?? ChooseSteamFolder;
         this.chooseCover = chooseCover ?? ChooseCoverFile;
         this.importer = importer;
@@ -249,17 +250,19 @@ public partial class MainWindow : Window
 
     private void SetNotice(string text, NoticeKind kind)
     {
-        var (surface, ink) = kind switch
-        {
-            NoticeKind.Success => ("SuccessSurface", "SuccessText"),
-            NoticeKind.Warning => ("WarningSurface", "WarningText"),
-            _ => ("AccentSurface", "Accent")
-        };
+        var (surface, ink) = NoticeColors(kind);
         Notice.Background = (Brush)Resources[surface];
         Status.Foreground = (Brush)Resources[ink];
         Notice.Visibility = Visibility.Visible;
         Status.Text = text;
     }
+
+    private static (string Surface, string Ink) NoticeColors(NoticeKind kind) => kind switch
+    {
+        NoticeKind.Success => ("SuccessSurface", "SuccessText"),
+        NoticeKind.Warning => ("WarningSurface", "WarningText"),
+        _ => ("AccentSurface", "Accent")
+    };
 
     private static string Explain(ReplayFailure failure, bool fromLink) => failure.Error switch
     {
@@ -291,5 +294,9 @@ public partial class MainWindow : Window
     }
 
     private void CancelOperation(object sender, RoutedEventArgs e) => activeOperation?.Cancel();
-    private void WindowClosed(object? sender, EventArgs e) => activeOperation?.Cancel();
+    private void WindowClosed(object? sender, EventArgs e)
+    {
+        activeOperation?.Cancel();
+        ApiKey.Clear();
+    }
 }

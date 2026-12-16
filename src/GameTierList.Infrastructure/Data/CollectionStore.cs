@@ -165,11 +165,20 @@ public sealed class CollectionStore
         command.Parameters.Clear();
         command.CommandText = Schema.AddDetails;
         command.ExecuteNonQuery();
-        command.CommandText = "INSERT INTO details VALUES ($id, $title, $rgb, $checksum)";
+        bool credited = collection.Entries.Any(e => e.Cover?.SteamGridId != null);
+        if (credited)
+        {
+            command.CommandText = Schema.AddCredits;
+            command.ExecuteNonQuery();
+        }
+        command.CommandText = credited
+            ? "INSERT INTO details VALUES ($id, $title, $rgb, $checksum, $grid)"
+            : "INSERT INTO details VALUES ($id, $title, $rgb, $checksum)";
         var id = command.Parameters.Add("$id", SqliteType.Text);
         var title = command.Parameters.Add("$title", SqliteType.Text);
         var rgb = command.Parameters.Add("$rgb", SqliteType.Blob);
         var checksum = command.Parameters.Add("$checksum", SqliteType.Blob);
+        var grid = credited ? command.Parameters.Add("$grid", SqliteType.Integer) : null;
         command.Prepare();
         foreach (var entry in collection.Entries)
         {
@@ -178,6 +187,7 @@ public sealed class CollectionStore
             id.Value = entry.GameId.ToString("N");
             title.Value = (object?)entry.SourceTitle ?? DBNull.Value;
             rgb.Value = entry.Cover is { } cover ? cover.Pixels.ToArray() : DBNull.Value;
+            if (grid != null) grid.Value = (object?)entry.Cover?.SteamGridId ?? DBNull.Value;
             checksum.Value = entry.Cover is { } image ? image.Checksum.ToArray() : DBNull.Value;
             command.ExecuteNonQuery();
         }
@@ -214,7 +224,7 @@ public sealed class CollectionStore
         }
 
         long version = Scalar("PRAGMA user_version");
-        bool hasDetails = version == Schema.DetailsVersion;
+        bool hasDetails = version is Schema.DetailsVersion or Schema.CreditVersion;
         if (Scalar("PRAGMA application_id") != Schema.ApplicationId || (!hasDetails && version != Schema.Version) ||
             Scalar("SELECT count(*) FROM sqlite_schema WHERE type IN ('view','trigger') OR sql LIKE 'CREATE VIRTUAL%'") != 0 ||
             Scalar("SELECT count(*) FROM pragma_table_list WHERE schema='main' AND type='table' AND strict=1") != (hasDetails ? 6 : 5) ||
@@ -260,7 +270,7 @@ public sealed class CollectionStore
             entries.Add(new(id, row, Flag(reader, 11), reader.IsDBNull(12) ? null : reader.GetString(12)));
         }
         reader.Close();
-        if (hasDetails) ReadDetails(command, entries, token);
+        if (hasDetails) ReadDetails(command, entries, version == Schema.CreditVersion, token);
         if (entries.Count != count || HasCompanion(source)) throw new InvalidDataException();
         var result = new CollectionSnapshot(year, gamesPlayed, manual, reviewed, [.. entries]);
         result.ValidateForSave();
@@ -268,7 +278,7 @@ public sealed class CollectionStore
         return result;
     }
 
-    private static void ReadDetails(SqliteCommand command, List<CollectionEntry> entries, CancellationToken token)
+    private static void ReadDetails(SqliteCommand command, List<CollectionEntry> entries, bool credited, CancellationToken token)
     {
         var indices = new Dictionary<Guid, int>();
         for (int i = 0; i < entries.Count; i++)
@@ -277,10 +287,11 @@ public sealed class CollectionStore
         command.Parameters.Clear();
         // Keep damaged or oversized cache blobs out of managed memory. A bad
         // thumbnail may be replaced without losing the underlying game.
-        command.CommandText = """
+        command.CommandText = $"""
             SELECT game_id, source_title,
                 CASE WHEN typeof(rgb)='blob' AND length(rgb)=$bytes THEN rgb END,
-                CASE WHEN typeof(checksum)='blob' AND length(checksum)=32 THEN checksum END
+                CASE WHEN typeof(checksum)='blob' AND length(checksum)=32 THEN checksum END,
+                {(credited ? "steam_grid_id" : "NULL")}
             FROM details
             """;
         command.Parameters.AddWithValue("$bytes", Cover.ByteCount);
@@ -292,11 +303,17 @@ public sealed class CollectionStore
             if (reader.GetValue(0) is not string key || !Guid.TryParseExact(key, "N", out var id) ||
                 !indices.Remove(id, out int index) || reader.GetValue(1) is not (DBNull or string))
                 throw new InvalidDataException();
+            long? gridId = reader.GetValue(4) switch
+            {
+                DBNull => null,
+                long value and > 0 => value,
+                _ => throw new InvalidDataException()
+            };
             Cover? cover = null;
             if (reader.GetValue(2) is byte[] pixels && reader.GetValue(3) is byte[] digest)
             {
                 if (++images > Cover.MaxPerCollection) throw new InvalidDataException();
-                var candidate = new Cover(pixels);
+                var candidate = new Cover(pixels, gridId);
                 if (candidate.Checksum.SequenceEqual(digest)) cover = candidate;
             }
             entries[index] = entries[index] with

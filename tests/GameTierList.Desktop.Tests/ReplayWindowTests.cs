@@ -648,6 +648,19 @@ public sealed partial class ReplayWindowTests
             }
         }
 
+        if (window.LookupPanel.Visibility == Visibility.Visible)
+        {
+            List<FrameworkElement> controls = [window.UseSteamGrid, window.UseWikidata, window.OpenKeyPage, window.ApiKey, window.LookupScope,
+                window.NamesNote, window.LookupStatus, window.LookupProgressBar, window.SteamFolder, window.CloseLookup, window.StartLookup];
+            foreach (var control in controls.Where(Shown))
+            {
+                var bounds = control.TransformToAncestor(root).TransformBounds(new Rect(control.RenderSize));
+                Assert.True(bounds.Width > 0 && bounds.Height > 0 && new Rect(size).Contains(bounds),
+                    $"{control.Name} extends outside the {size} window at {bounds}.");
+            }
+            Assert.Equal(0, window.LookupScroll.ScrollableHeight);
+        }
+
         if (Environment.GetEnvironmentVariable("GTL_PREVIEW_IMAGES") is not { Length: > 0 } directory)
             return;
 
@@ -658,6 +671,14 @@ public sealed partial class ReplayWindowTests
         Directory.CreateDirectory(directory);
         using var output = File.Create(Path.Combine(directory, name + ".png"));
         encoder.Save(output);
+    }
+
+    // IsVisible stays false without a presentation source, so check each ancestor.
+    private static bool Shown(FrameworkElement control)
+    {
+        for (DependencyObject? item = control; item != null; item = VisualTreeHelper.GetParent(item))
+            if (item is UIElement { Visibility: not Visibility.Visible }) return false;
+        return true;
     }
 
     private static Task OnDispatcher(Func<Task> test)

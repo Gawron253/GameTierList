@@ -6,6 +6,15 @@ internal static class Schema
     internal const int Version = 1;
 
     internal const int DetailsVersion = 2;
+    internal const int CreditVersion = 3;
+
+    // Keep v2 unchanged for files without provider artwork. Older readers must
+    // decline a credited collection rather than drop its provenance on copy.
+    internal static readonly string AddCredits = FormattableString.Invariant($"""
+        PRAGMA user_version = {CreditVersion};
+        ALTER TABLE details ADD COLUMN steam_grid_id INTEGER
+            CHECK (steam_grid_id IS NULL OR (steam_grid_id > 0 AND rgb IS NOT NULL AND checksum IS NOT NULL));
+        """);
 
     internal static readonly string AddDetails = FormattableString.Invariant($"""
         PRAGMA user_version = {DetailsVersion};

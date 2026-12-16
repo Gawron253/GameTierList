@@ -10,17 +10,23 @@ using GameTierList.Core;
 
 namespace GameTierList.Desktop;
 
-// Decode only explicitly selected local files on a worker. Preflight dimensions
+// Decode selected files and requested portraits on a worker. Preflight dimensions
 // before WIC allocates a frame. Store a center crop without EXIF, paths or URLs.
 internal static class CoverImages
 {
-    internal static Cover Decode(byte[] bytes)
+    internal static Cover Decode(byte[] bytes) => Decode(bytes, online: false);
+    internal static Cover DecodeOnline(byte[] bytes) => Decode(bytes, online: true);
+
+    private static Cover Decode(byte[] bytes, bool online)
     {
         if (bytes.Length is < 24 or > 8 * 1024 * 1024) throw new InvalidDataException();
         ReadOnlySpan<byte> signature = [137, 80, 78, 71, 13, 10, 26, 10];
         bool png = bytes.AsSpan(0, 8).SequenceEqual(signature);
         var (width, height) = png ? CheckPng(bytes) : CheckJpeg(bytes);
         if (width is < 1 or > 8192 || height is < 1 or > 8192 || (long)width * height > 16_000_000)
+            throw new InvalidDataException();
+        // Inspect the payload independently of the catalog metadata.
+        if (online && (width != 600 || height != 900))
             throw new InvalidDataException();
         try
         {

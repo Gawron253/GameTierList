@@ -15,16 +15,20 @@ public sealed class Cover : IEquatable<Cover>
     private readonly byte[] pixels;
     private readonly byte[] checksum;
 
-    public Cover(ReadOnlySpan<byte> rgb)
+    public long? SteamGridId { get; }
+
+    public Cover(ReadOnlySpan<byte> rgb, long? steamGridId = null)
     {
-        if (rgb.Length != ByteCount) throw new InvalidDataException();
+        if (rgb.Length != ByteCount || steamGridId is <= 0) throw new InvalidDataException();
+        SteamGridId = steamGridId;
         pixels = rgb.ToArray();
         checksum = SHA256.HashData(pixels);
     }
 
     public ReadOnlySpan<byte> Pixels => pixels;
     public ReadOnlySpan<byte> Checksum => checksum;
-    public bool Equals(Cover? other) => other != null && (ReferenceEquals(this, other) || Checksum.SequenceEqual(other.Checksum));
+    public bool Equals(Cover? other) => other != null && (ReferenceEquals(this, other) ||
+        (SteamGridId == other.SteamGridId && Checksum.SequenceEqual(other.Checksum)));
     public override bool Equals(object? obj) => Equals(obj as Cover);
-    public override int GetHashCode() => BitConverter.ToInt32(checksum);
+    public override int GetHashCode() => HashCode.Combine(SteamGridId, BitConverter.ToInt32(checksum));
 }

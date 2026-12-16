@@ -20,6 +20,13 @@
                            RenderOptions.BitmapScalingMode="HighQuality"/>
                 </Grid>
             </DataTemplate>
+            <Style x:Key="CoverCredit" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="11"/>
+                <Setter Property="Margin" Value="3"/>
+                <Style.Triggers>
+                    <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+                </Style.Triggers>
+            </Style>
             <DataTemplate x:Key="EditableTitle">
                 <DockPanel>
                     <Button Padding="1" Margin="0,0,8,0" Click="PickCoverClick" Content="{Binding}" ContentTemplate="{StaticResource CoverPreview}"
@@ -27,6 +34,7 @@
                         <Button.ToolTip>
                             <StackPanel>
                                 <Image Source="{Binding Cover, Converter={StaticResource CoverImage}}" MaxWidth="154" MaxHeight="231"/>
+                                <TextBlock Text="{Binding CoverCredit}" Style="{StaticResource CoverCredit}"/>
                                 <TextBlock Text="Choose a PNG or JPEG cover…" Margin="3"/>
                             </StackPanel>
                         </Button.ToolTip>
@@ -42,7 +50,10 @@
                     <Image Width="24" Height="36" Source="{Binding Cover, Converter={StaticResource CoverImage}}" Margin="0,0,10,0"
                            RenderOptions.BitmapScalingMode="HighQuality">
                         <Image.ToolTip>
-                            <Image Width="160" Source="{Binding Cover, Converter={StaticResource CoverImage}}"/>
+                            <StackPanel>
+                                <Image Width="160" Source="{Binding Cover, Converter={StaticResource CoverImage}}"/>
+                                <TextBlock Text="{Binding CoverCredit}" Style="{StaticResource CoverCredit}"/>
+                            </StackPanel>
                         </Image.ToolTip>
                     </Image>
                     <TextBlock VerticalAlignment="Center" Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
@@ -66,7 +77,7 @@
                     <Button x:Name="RemoveCover" Content="Remove cover" Click="RemoveCoverClick"
                             Style="{StaticResource Quiet}" Margin="0,0,6,0" Visibility="Collapsed"/>
                     <Button x:Name="FindDetails" Content="Find names &amp; covers…" Click="FindDetailsClick" Margin="0,0,12,0"
-                            ToolTip="Choose a local Steam folder. Fill missing details for the whole year, including hidden rows. No downloads."/>
+                            ToolTip="Fill missing names and covers online or from a local Steam folder. Nothing is sent until you start a lookup."/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Path Fill="{StaticResource Accent}" Data="M0,0 H22 V4 H0Z M0,7 H16 V11 H0Z M0,14 H10 V18 H0Z" Margin="0,2,10,0"/>
@@ -266,6 +277,148 @@
                     </TextBlock>
                 </Grid>
             </DockPanel>
+        </Grid>
+        <!-- Covers the disabled workspace. Nothing here runs until a button is chosen. -->
+        <Grid x:Name="LookupPanel" Grid.RowSpan="2" Visibility="Collapsed" Background="#D90B0D12"
+              KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
+            <Grid.Resources>
+                <Style x:Key="Source" TargetType="RadioButton">
+                    <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+                    <Setter Property="Background" Value="{StaticResource Raised}"/>
+                    <Setter Property="BorderBrush" Value="#495267"/>
+                    <Setter Property="Cursor" Value="Hand"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="RadioButton">
+                                <Border x:Name="Frame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="1" CornerRadius="7" Padding="12,9">
+                                    <DockPanel>
+                                        <Border Width="16" Height="16" CornerRadius="8" BorderBrush="#8796B3" BorderThickness="1"
+                                                Background="{StaticResource Input}" VerticalAlignment="Top" Margin="0,1,10,0">
+                                            <Ellipse x:Name="Dot" Width="8" Height="8" Fill="{StaticResource Accent}" Visibility="Hidden"/>
+                                        </Border>
+                                        <ContentPresenter/>
+                                    </DockPanel>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter TargetName="Frame" Property="Background" Value="{StaticResource AccentSurface}"/>
+                                        <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                        <Setter TargetName="Dot" Property="Visibility" Value="Visible"/>
+                                    </Trigger>
+                                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="White"/></Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+                <Style TargetType="PasswordBox">
+                    <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+                    <Setter Property="CaretBrush" Value="{StaticResource Accent}"/>
+                    <Setter Property="Height" Value="32"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="PasswordBox">
+                                <Border x:Name="Frame" CornerRadius="5" Padding="7,3" Background="{StaticResource Input}"
+                                        BorderBrush="{StaticResource Outline}" BorderThickness="1">
+                                    <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+                                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#8CC8FF"/></Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+                <Style TargetType="ProgressBar">
+                    <Setter Property="Height" Value="6"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ProgressBar">
+                                <Grid>
+                                    <Border x:Name="PART_Track" Background="{StaticResource Line}" CornerRadius="3"/>
+                                    <Border x:Name="PART_Indicator" Background="{StaticResource Accent}" CornerRadius="3" HorizontalAlignment="Left"/>
+                                </Grid>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Grid.Resources>
+            <Border Style="{StaticResource Card}" Width="660" VerticalAlignment="Top" Margin="16,38,16,16" Padding="22,18"
+                    BorderBrush="#495267" AutomationProperties.Name="Find names and covers">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+                        <Button x:Name="StartLookup" DockPanel.Dock="Right" Style="{StaticResource Primary}" IsDefault="True"
+                                Margin="8,0,0,0" Click="StartLookupClick"/>
+                        <Button x:Name="CloseLookup" DockPanel.Dock="Right" IsCancel="True" Content="Close" Click="CloseLookupClick"/>
+                        <Button x:Name="SteamFolder" Style="{StaticResource Quiet}" HorizontalAlignment="Left" Margin="-6,0,0,0" FontWeight="Normal"
+                                Foreground="{StaticResource Secondary}" FontSize="12"
+                                Content="Use a local Steam folder offline…" Click="SteamFolderClick"
+                                ToolTip="Optional. Choose a folder containing steamapps or appcache. Reads names and covers already on this PC. No downloads."/>
+                    </DockPanel>
+                    <StackPanel x:Name="LookupProgressPanel" DockPanel.Dock="Bottom" Margin="0,14,0,0" Visibility="Collapsed">
+                        <TextBlock x:Name="LookupProgressText" Style="{StaticResource Subtle}" Margin="0,0,0,6" AutomationProperties.LiveSetting="Polite"/>
+                        <ProgressBar x:Name="LookupProgressBar" AutomationProperties.Name="Lookup progress"/>
+                    </StackPanel>
+                    <Border x:Name="LookupNotice" DockPanel.Dock="Bottom" CornerRadius="6" Padding="12,8" Margin="0,14,0,0" Visibility="Collapsed">
+                        <TextBlock x:Name="LookupStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                    </Border>
+                    <ScrollViewer x:Name="LookupScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <StackPanel x:Name="LookupSetup">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Style.Triggers>
+                                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Text="Find names &amp; covers" FontSize="18" FontWeight="SemiBold"/>
+                            <TextBlock Style="{StaticResource Subtle}" Margin="0,3,0,14"
+                                       Text="Your edits stay intact. Undo reverses this lookup. Save the collection to keep the results."/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <RadioButton x:Name="UseSteamGrid" GroupName="DetailsSource" Style="{StaticResource Source}" IsChecked="True"
+                                             Checked="ProviderChanged" AutomationProperties.Name="SteamGridDB. Names and covers. Needs your API key.">
+                                    <StackPanel>
+                                        <TextBlock Text="SteamGridDB" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Names and covers · your API key" Style="{StaticResource Subtle}"/>
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="UseWikidata" Grid.Column="2" GroupName="DetailsSource" Style="{StaticResource Source}"
+                                             Checked="ProviderChanged" AutomationProperties.Name="Wikidata. Names only, in English. No key. Some games are missing.">
+                                    <StackPanel>
+                                        <TextBlock Text="Wikidata" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Names only · no key · English, partial" Style="{StaticResource Subtle}"/>
+                                    </StackPanel>
+                                </RadioButton>
+                            </Grid>
+                            <StackPanel x:Name="KeySetup" Margin="0,14,0,0">
+                                <DockPanel>
+                                    <Button x:Name="OpenKeyPage" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="Open _preferences" Margin="10,0,-6,0"
+                                            VerticalAlignment="Top" Click="OpenKeyPageClick" ToolTip="Opens steamgriddb.com in your browser."/>
+                                    <TextBlock Style="{StaticResource Subtle}" VerticalAlignment="Center">
+                                        <Run Foreground="{StaticResource Ink}" FontWeight="SemiBold">First time?</Run>
+                                        Sign in to SteamGridDB. In <Bold>Preferences</Bold>, choose <Bold>API</Bold> and generate a key.</TextBlock>
+                                </DockPanel>
+                                <Label Target="{Binding ElementName=ApiKey}" Content="SteamGridDB _API key" Margin="0,8,0,0"/>
+                                <PasswordBox x:Name="ApiKey" MaxLength="256" AutomationProperties.Name="SteamGridDB API key"/>
+                                <TextBlock Style="{StaticResource Subtle}" Margin="0,5,0,0" Text="Key kept until this window closes. Keep downloaded art private and check SteamGridDB’s terms."/>
+                            </StackPanel>
+                            <TextBlock x:Name="NamesNote" Style="{StaticResource Subtle}" Margin="0,14,0,0" Visibility="Collapsed"
+                                       Text="Community-edited English names, free to use under CC0. Some games have no match and keep their Steam App number. Add covers yourself with + in the list."/>
+                            <Border Background="{StaticResource Raised}" CornerRadius="6" Padding="12,9" Margin="0,14,0,0">
+                                <TextBlock x:Name="LookupScope" Style="{StaticResource Subtle}"/>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
         </Grid>
     </Grid>
 </Window>
