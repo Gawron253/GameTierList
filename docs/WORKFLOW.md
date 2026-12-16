@@ -28,7 +28,7 @@ One T3 thread can handle consecutive milestones in the same worktree. A worktree
 
 ## Build and test
 
-The solution targets .NET 10 with nullable reference types and warnings as errors. [Central package versions](../Directory.Packages.props) pin AngleSharp and xUnit v3, which runs on Microsoft.Testing.Platform. Each project has a tracked lock file. The tests use synthetic HTML and JSON and require no Steam access. The Desktop projects require Windows and the .NET 10 Windows Desktop runtime.
+The solution targets .NET 10 with nullable reference types and warnings as errors. [Central package versions](../Directory.Packages.props) pin AngleSharp, Microsoft.Data.Sqlite and xUnit v3. Tests run on Microsoft.Testing.Platform. Each project has a tracked lock file. The tests use synthetic HTML and JSON, fake HTTP and temporary SQLite files. The Desktop projects require Windows and the .NET 10 Windows Desktop runtime.
 
 For intentional dependency changes run `dotnet restore GameTierList.slnx --force-evaluate` once and inspect the lock files. A fresh checkout needs the locked restore below before using `--no-restore`. Package restore may need NuGet access.
 
@@ -40,6 +40,7 @@ dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filte
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ReplayParserFailureTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.SavedReplayPageTests --filter-class GameTierList.Infrastructure.Tests.ReplayLinkTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ReplayImporterTests
+dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.CollectionStoreTests
 dotnet build tests/GameTierList.Desktop.Tests --no-restore --disable-build-servers -m:1
 dotnet test --project tests/GameTierList.Desktop.Tests --no-build
 ```
@@ -54,7 +55,7 @@ git diff --check
 git diff --cached --check
 ```
 
-On 2026-12-16, SDK 10.0.404 on Windows x64 passed 9 preview, 41 rejection, 101 page and browser link, 49 public import and 6 offscreen WPF cases. Locked restore and the single-worker rebuild passed with zero warnings and errors. The full offline suite passed 206 of 206 with no skips. The isolated builds avoid earlier worker access errors writing intermediate files.
+On 2026-12-16, SDK 10.0.404 on Windows x64 passed 9 preview, 41 rejection, 101 page and browser link, 49 public import, 21 collection storage and 10 offscreen WPF cases. Locked restore and the single-worker rebuild passed with zero warnings and errors. The full offline suite passed 231 of 231 with no skips. The isolated builds avoid earlier worker access errors writing intermediate files.
 
 The [public import tests](../tests/GameTierList.Infrastructure.Tests/ReplayImporterTests.cs) use an injected HTTP handler. Keep assertions on the exact sequence of GETs, including zero requests for invalid input and no requests after denial, cancellation or an invalid redirect. Check both declared and streaming body limits. Compare ordered rows by field against the saved reader. Do not put live links in test cases or logs.
 
@@ -65,14 +66,24 @@ Record the number of tests actually executed and any skips. When configuring Win
 The [desktop tests](../tests/GameTierList.Desktop.Tests/ReplayWindowTests.cs) build the actual window on a WPF dispatcher without showing it. They read a temporary synthetic page, check visible AppIDs and warnings, and verify layout at two sizes. A fake transport and browser action exercise paste, year detection, **Import games**, duplicate clicks, cancellation and explicit fallback. To inspect just the app content, run this after the desktop test project builds.
 
 ```powershell
-$env:GTL_PREVIEW_IMAGES = Join-Path $PWD 'artifacts\gt02-preview'
+$env:GTL_PREVIEW_IMAGES = Join-Path $PWD 'artifacts\gt03-preview'
 dotnet test --project tests/GameTierList.Desktop.Tests --no-build
 Remove-Item Env:GTL_PREVIEW_IMAGES
 ```
 
 Inspect the initial screen (`empty.png`, `compact.png`), inputs (`link.png`, `file.png`, `options.png`), requests (`importing.png`, `denied.png`) and results (`preview.png`, `manual.png`, `mismatch.png`) in the ignored output directory. When the opening screen changes, refresh the [README image](images/import.png) with the verified `empty.png` render.
 
-This uses WPF rendering without screen capture or desktop input. It does not exercise live Steam access, browser launch, browser save behavior, native file selection, physical keyboard or mouse input. For an interactive run after building, use `dotnet run --project src/GameTierList.Desktop --no-build`.
+Inspect the collection flow at both sizes in `review-904.png`, `choices-904.png`, `collection-904.png`, `edit-904.png`, `failed-904.png`, `copy-904.png` and their `1044` counterparts. These checks operate the grid controls and buttons and inject file paths and discard responses. They use WPF rendering without screen capture or desktop input. They do not exercise live Steam access, browser launch, browser save behavior, native dialogs, physical keyboard or mouse input. For an interactive run after building, use `dotnet run --project src/GameTierList.Desktop --no-build`.
+
+### SQLite v1
+
+The [review](../src/GameTierList.Desktop/MainWindow.Collection.cs) holds changes in memory. Regular games start included. Demos and playtests start skipped. Every unknown row needs an explicit choice. Manual-only, missing and mismatched totals require acknowledgement. At least one row must be included. Titles default to `Steam App <AppID>`. Only overrides are stored.
+
+[CollectionStore](../src/GameTierList.Infrastructure/Data/CollectionStore.cs) writes a new sibling file with pooling off and foreign keys enabled. All [v1 tables](../src/GameTierList.Infrastructure/Data/Schema.cs) and rows commit together. After closing the connection, a non-replacing rename publishes the file. Cancellation before publication and ordinary failures remove the staging file. A late cancellation after publication leaves a saved file. A hard process interruption may leave an unpublished `.gtl-tmp` file. No automatic cleanup of unrelated files is attempted.
+
+Open uses a read-only transaction and checks the application ID, format version, row counts, positions and review rules. One project holds one year. Local IDs link annual observations to ordered choices, including skipped rows. The original source ordinal stays independent of collection position. Editing a reopened file creates a copy. Failed saves freeze the draft until retry or discard. Discard restores the last saved collection or returns a new import to the welcome screen.
+
+The [storage tests](../tests/GameTierList.Infrastructure.Tests/CollectionStoreTests.cs) use temporary files, close and reopen connections and compare ordered fields directly. They exercise failed inserts, cancellation on either side of commit, a competing writer and invalid projects. Run `git ls-files -- src/GameTierList.Infrastructure/Data` after staging to verify both storage sources are tracked. The root `/data/` folder stays ignored.
 
 ## Data flow and recovery
 

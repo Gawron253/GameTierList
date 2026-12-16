@@ -17,6 +17,7 @@ dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filte
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ReplayParserFailureTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.SavedReplayPageTests --filter-class GameTierList.Infrastructure.Tests.ReplayLinkTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ReplayImporterTests
+dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.CollectionStoreTests
 dotnet build tests/GameTierList.Desktop.Tests --no-restore --disable-build-servers -m:1
 dotnet test --project tests/GameTierList.Desktop.Tests --no-build
 
@@ -27,7 +28,7 @@ git diff --check
 git diff --cached --check
 ```
 
-The GT-02 preview passed 206 synthetic cases with no skips. Use the [offscreen WPF checks](docs/WORKFLOW.md#offscreen-preview) for layout and preview behavior without taking over the desktop. Keep real Replay pages, share links, user identifiers, artwork, local projects and keys out of Git and test output.
+The first GT-03 collection slice passed 231 offline cases with no skips. Use the [offscreen WPF checks](docs/WORKFLOW.md#offscreen-preview) for layout and preview behavior without taking over the desktop. Keep real Replay pages, share links, user identifiers, artwork, local projects and keys out of Git and test output.
 
 ## Boundaries
 
@@ -35,5 +36,5 @@ The GT-02 preview passed 206 synthetic cases with no skips. Use the [offscreen W
 - Follow the [shared-link decision](docs/REPLAY.md#import-from-a-shared-link). Only a click on **Import games** may request one public Replay, with bounded validated redirects. No cookies, credentials, retries, crawling or automatic browser launch. Keep the shared HTML reader inert and offline. Test with fake HTTP only.
 - One local game ID can have a Steam AppID. Keep play statistics on the source year. Titles, cover URLs and the order in which downloads finish never identify or reorder games.
 - Import the annual summary. Top games, monthly rows, achievements and store records can overlap it. Only a verified headline for the selected year can certify a saved-page count. Manual comparisons alone require review.
-- Keep source observations, collection choices and board placements independent. Preview refreshes. Record a save only after a successful commit.
+- Keep source observations, collection choices and board placements independent. [SQLite v1](docs/WORKFLOW.md#sqlite-v1) opens read-only and saves to a new file. Report success only after commit and publication.
 - Use AnimeTierlist as a read-only reference. Keep this checkout independently buildable. No LiveChart dependencies or anime project migrations.

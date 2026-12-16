@@ -12,9 +12,11 @@ The first milestone is a board you can export from a real year of play. A person
 | GT-02 follow-up | Implemented | [Annual count and year selection](#before-gt-03) passed 124 offline tests at `7a4ba6d`. Real metadata coverage remains unknown. |
 | GT-02 link import | Implemented | [Import a public Replay](REPLAY.md#import-from-a-shared-link) or use a saved HTML file. The reader verified one English 2026 streamed headline. All 204 offline tests passed at `fdfa91a`. |
 | GT-02 opening screen | Implemented | [Paste a link and choose Import games](../README.md#import-your-games). The app detects the year and checks it against the page. [All 206 offline tests passed](WORKFLOW.md#build-and-test). |
-| GT-03 onward | Planned | After GT-02, add SQLite v1 and explicit collection confirmation. |
+| GT-03 save and reopen | Implemented, awaiting independent review | [Review, save and reopen one year offline](../README.md#save-and-reopen-a-collection). All 231 offline tests passed. |
+| GT-03 curation | Planned | Search, bulk changes, reordering and undo/redo remain for the next slice. |
+| GT-04 onward | Planned | Automatic names and artwork precede tier boards. |
 
-The preview lists Steam game IDs, sessions and playtime shares. It does not save a collection yet. Real-page compatibility and title and cover availability still need the checks below.
+The preview shows editable placeholder titles, Steam game IDs, sessions and playtime shares. Saving is explicit. Real-page compatibility and title and cover availability still need the checks below.
 
 ## Before GT-03
 
@@ -96,3 +98,11 @@ All 101 page and link checks, 49 fake HTTP cases and four offscreen WPF cases pa
 The [opening screen](images/import.png) asks for one public link. A read-only label shows the detected year. Only the saved-file option asks for a year. The results view has a way back to edit the inputs. The [README](../README.md) shows both import paths and explains how to check the count.
 
 Six offscreen WPF cases passed, including a link import with a blank file year and rejection of a 2026 response for a 2025 link. The checks used synthetic data at two window sizes. Locked restore, a single-worker rebuild and all 206 offline tests passed with no skips, warnings or errors. Native file selection and browser handoff were not exercised interactively.
+
+### 2026-12-16 · GT-03 save and reopen
+
+The clean base at `63b0bda` passed 206 tests. The first collection slice adds [review decisions](../src/GameTierList.Core/CollectionSnapshot.cs) and a [new-file SQLite v1 save](WORKFLOW.md#sqlite-v1). Regular games default to included. Unknown rows require decisions. A missing, mismatched or manual-only total requires an explicit review. Source flags, positions and yearly statistics remain independent of edited titles and ordered choices. Opening a collection needs only its local file. Edits save to a new copy with the same game IDs.
+
+All 21 storage cases and 10 offscreen desktop cases passed, alongside the 200 existing parser, page and transport cases. The desktop checks used 904 × 530 and 1044 × 666 content areas and temporary files. They covered review, close and reopen, cancelled saves, errors, retry, discard, copying and going back. Locked restore and the single-worker rebuild passed with zero warnings or errors. All 231 offline tests passed without skips.
+
+No live Replay, metadata request, interactive native dialog or process-interruption test was used for this slice. The [device field mapping](REPLAY.md#gt-03-annual-observations) has schema and synthetic evidence only. Real metadata coverage, earlier layouts, localized counts and browser save variants retain their [documented limits](REPLAY.md#follow-up-compatibility-and-metadata). Search, bulk edits, reordering and undo/redo are outstanding GT-03 work.

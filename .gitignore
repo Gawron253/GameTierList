@@ -12,7 +12,9 @@ artifacts/
 *.binlog
 
 # Local projects, input captures and credentials
-data/
+/data/
+*.gamerank-*
+*.gtl-tmp*
 *.sqlite*
 *.gamerank
 *.log

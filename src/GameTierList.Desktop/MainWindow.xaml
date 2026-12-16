@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="GameTierList — Steam Replay" Width="1060" Height="706" MinWidth="920" MinHeight="570"
         WindowStartupLocation="CenterScreen" Background="#F3F6FA" Foreground="#162940"
-        FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True" Closed="WindowClosed"
+        FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True" Closing="WindowClosing" Closed="WindowClosed"
         FocusManager.FocusedElement="{Binding ElementName=Link}">
     <Window.Resources>
         <Style TargetType="TextBox">
@@ -102,9 +102,12 @@
                     <Path Fill="#64E4CD" Data="M0,0 H27 V5 H0Z M0,9 H20 V14 H0Z M0,18 H13 V23 H0Z" Margin="0,2,11,0"/>
                     <TextBlock Text="GameTierList" Foreground="White" FontSize="21" FontWeight="SemiBold"/>
                     <Border Background="#273D56" CornerRadius="5" Margin="12,0,0,0" Padding="8,3" VerticalAlignment="Center">
-                        <TextBlock Text="Preview" Foreground="#D7E6F5" FontSize="12" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="ModeLabel" Text="Preview" Foreground="#D7E6F5" FontSize="12" FontWeight="SemiBold"/>
                     </Border>
                 </StackPanel>
+                <Button x:Name="OpenCollection" DockPanel.Dock="Right" VerticalAlignment="Center"
+                        Foreground="White" Background="#253D57" BorderBrush="#627E97"
+                        Content="Open _collection…" Click="OpenCollectionClick"/>
                 <Button x:Name="Back" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed"
                         Foreground="White" Background="#253D57" BorderBrush="#627E97"
                         Content="←  _Back to import" Click="BackToImport"/>
@@ -122,7 +125,7 @@
             </StackPanel>
             <Border x:Name="Notice" Grid.Row="1" Visibility="Collapsed" Margin="0,10,0,0" Padding="14,10" CornerRadius="7">
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" x:Name="Cancel" Content="_Cancel" Visibility="Collapsed" Margin="10,0,0,0" Click="CancelRead"/>
+                    <Button DockPanel.Dock="Right" x:Name="Cancel" Content="_Cancel" Visibility="Collapsed" Margin="10,0,0,0" Click="CancelOperation"/>
                     <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" VerticalAlignment="Center"/>
                 </DockPanel>
             </Border>
@@ -132,7 +135,7 @@
                     <Grid Margin="0,0,0,14">
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="Import your Steam Replay" FontSize="31" FontWeight="SemiBold"/>
-                            <TextBlock Text="Check your game count and see how you split your playtime."
+                            <TextBlock Text="Review your games and save a collection on this PC."
                                        Foreground="#4A6079" Margin="0,6,0,0" FontSize="16"/>
                         </StackPanel>
                         <Canvas Width="122" Height="84" HorizontalAlignment="Right" IsHitTestVisible="False">
@@ -230,21 +233,50 @@
                 </StackPanel>
             </ScrollViewer>
             <DockPanel x:Name="Results" Grid.Row="2" Visibility="Collapsed" Margin="0,18,0,0">
-                <TextBlock DockPanel.Dock="Bottom" Margin="0,10,0,0" Foreground="#4A6079" Text="Each number identifies a game on Steam. This preview does not save your link or game list."/>
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Top" Margin="0,0,0,12">
+                <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                    <Button DockPanel.Dock="Right" x:Name="SaveCollection" Content="_Save collection…" Click="SaveCollectionClick"
+                            Background="#007966" BorderBrush="#007966" Foreground="White" Margin="12,0,0,0"/>
+                    <Button DockPanel.Dock="Right" x:Name="EditCopy" Content="_Edit a copy" Click="EditCopyClick" Visibility="Collapsed"/>
+                    <Button DockPanel.Dock="Right" x:Name="Discard" Content="_Discard changes" Click="DiscardClick" Visibility="Collapsed"/>
+                    <TextBlock x:Name="Feedback" TextWrapping="Wrap" Foreground="#344F69" VerticalAlignment="Center"
+                               Margin="0,0,10,0" AutomationProperties.LiveSetting="Polite"/>
+                </DockPanel>
+                <StackPanel x:Name="ReviewOptions" Orientation="Horizontal" DockPanel.Dock="Top" Margin="0,0,0,12">
                     <CheckBox x:Name="Demos" Content="Show _demos" Margin="0,0,20,0" Click="FilterChanged"/>
                     <CheckBox x:Name="Playtests" Content="Show _playtests" Click="FilterChanged"/>
+                    <CheckBox x:Name="CountReview" Margin="24,0,0,0" Content="I reviewed the count and want to save this list"
+                              Click="CountReviewChanged" Visibility="Collapsed"/>
                 </StackPanel>
                 <DataGrid x:Name="Games" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                           CanUserSortColumns="False" CanUserReorderColumns="False" CanUserResizeRows="False"
                           Background="White" AlternatingRowBackground="#F6F9FC" GridLinesVisibility="None"
-                          BorderThickness="0" SelectionMode="Single" AutomationProperties.Name="Annual games">
+                          BorderThickness="0" SelectionMode="Single" AutomationProperties.Name="Annual games"
+                          SourceUpdated="ReviewUpdated">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="#" Binding="{Binding Position}" Width="56" MinWidth="56"/>
-                        <DataGridTextColumn Header="Steam game ID" Binding="{Binding AppId}" Width="*" MinWidth="145"/>
-                        <DataGridTextColumn Header="Type" Binding="{Binding Kind}" Width="*" MinWidth="110"/>
-                        <DataGridTextColumn Header="Sessions" Binding="{Binding Sessions}" Width="*" MinWidth="95"/>
-                        <DataGridTextColumn Header="Playtime share" Binding="{Binding Share}" Width="*" MinWidth="120"/>
+                        <DataGridTemplateColumn x:Name="ChoiceColumn" Header="Collection" Width="128">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <ComboBox ItemsSource="{Binding Choices}" Height="32" Padding="6,3"
+                                              AutomationProperties.Name="{Binding AppId, StringFormat=Collection choice for Steam App {0}}"
+                                              SelectedItem="{Binding Choice, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn x:Name="TitleColumn" Header="Title" Width="*" MinWidth="170">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBox Height="32" Padding="6,2" FontSize="14" MaxLength="200"
+                                             AutomationProperties.Name="{Binding AppId, StringFormat=Title for Steam App {0}}"
+                                             Text="{Binding Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn x:Name="SavedTitleColumn" Header="Title" Binding="{Binding Title}" Width="*" Visibility="Collapsed"/>
+                        <DataGridTextColumn Header="Steam ID" Binding="{Binding AppId}" Width="111"/>
+                        <DataGridTextColumn Header="Type" Binding="{Binding Kind}" Width="115"/>
+                        <DataGridTextColumn Header="Sessions" Binding="{Binding Sessions}" Width="103"/>
+                        <DataGridTextColumn Header="Playtime share" Binding="{Binding Share}" Width="132"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </DockPanel>

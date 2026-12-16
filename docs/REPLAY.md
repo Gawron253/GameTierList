@@ -83,7 +83,11 @@ Steam can send the annual section later in the same response. [ReplayStream](../
 
 - A missing, ambiguous or unreadable headline cannot verify a count. A manual number can still be compared with the list. Even a match stays visibly unverified and blocks automatic acceptance.
 - The headline counts regular entries only. If a manual entry conflicts with it, the warning shows the entered, headline and regular counts. Check the original year, correct the entry or resave the page. A different regular total requires review.
-- Rows with incomplete flags stay visible and unclassified, even when demos and playtests are hidden. Review their classification explicitly before any future import. The preview has no project writer.
+- Rows with incomplete flags stay visible and unclassified, even when demos and playtests are hidden. Choose Include or Skip for each such entry. The original classification stays unknown. Mismatched and unverifiable counts require a separate acknowledgement before [saving a collection](../README.md#save-and-reopen-a-collection).
+
+### GT-03 annual observations
+
+The [public field definitions](https://github.com/SteamDatabase/Protobufs/blob/master/webui/service_salefeature.proto#L45-L63) identify `played_controller`, `played_vr` and `played_deck` as optional booleans on [annual game summaries](https://github.com/SteamDatabase/Protobufs/blob/master/webui/service_salefeature.proto#L332-L345). The reader stores these exact flags per game and year. Null or missing means unknown. A supplied false stays false. These fields do not provide device-specific durations. The reader does not infer them from aggregate device sessions, rankings or monthly rows. The flags are stored for later use and are not displayed yet. Mapping is checked against the schema and synthetic fixtures. Field presence on real pages remains unverified.
 
 ### Local evidence
 
