@@ -7,8 +7,9 @@ The first milestone is a board you can export from a real year of play. A person
 | Work | State | Evidence |
 | --- | --- | --- |
 | Repository and design | Prepared | [Workflow](WORKFLOW.md), [source review](REUSE.md) and [Replay contract](REPLAY.md) |
-| GT-01 | Ready | First implementation task. No automated results yet. |
-| GT-02 onward | Planned | Start from the preceding working milestone. |
+| GT-01 | Complete | [Offline parser checks](WORKFLOW.md#build-and-test) passed 50 of 50 synthetic cases. |
+| GT-02 | Next | [Saved-page extraction and preview](REPLAY.md#gt-02--connect-the-preview-to-a-real-page) remain unverified. |
+| GT-03 onward | Planned | Start from the preceding working milestone. |
 
 ## Basics first
 
@@ -41,3 +42,9 @@ The order puts more uses for a single Replay first. Library and cross-store work
 ## Progress log
 
 Append a short entry per finished task with the ID, implementation location, checks run, result, remaining limits and next task. Keep the table above current. Record a blocked source integration separately from the features that work offline.
+
+### 2026-12-16 · GT-01
+
+[ReplayParser](../src/GameTierList.Infrastructure/ReplayParser.cs) reads only the selected annual array. The [Core preview](../src/GameTierList.Core/Replay.cs) preserves order, flags and optional statistics. The [synthetic tests](../tests/GameTierList.Infrastructure.Tests/) verified regular IDs `[902, 17]`, demo `[45]` and playtest `[68]` in the small example, plus 12 regular games despite a misleading top ten and overlapping monthly rows.
+
+Both focused groups passed (9 preview, 41 rejection). Locked restore passed, the build had zero warnings and errors, and the full offline suite passed 50 of 50 with no skips. GT-02 still needs saved-page extraction, an access assessment for links, a WPF preview and comparison with an authorized sample.

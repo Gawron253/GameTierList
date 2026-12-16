@@ -26,9 +26,18 @@ The setup check found SDK 10.0.404 in that location. No machine-wide PATH change
 
 ## Build and test
 
-The planning baseline contains an SDK pin only. **GT-01 will create the solution.** The following commands are the intended checks, to be verified and updated during GT-01. Use central package pins, nullable reference types, warnings as errors, package lock files and xUnit v3 with Microsoft.Testing.Platform.
+The solution targets .NET 10 with nullable reference types and warnings as errors. [Central package versions](../Directory.Packages.props) pin xUnit v3, which runs on Microsoft.Testing.Platform. Each project has a tracked lock file. The tests use inline synthetic JSON and require no Steam access.
 
-For initial package resolution or intentional dependency changes run `dotnet restore GameTierList.slnx --force-evaluate` once and inspect the lock files. For a normal checkout use these steps, stopping on failure.
+For intentional dependency changes run `dotnet restore GameTierList.slnx --force-evaluate` once and inspect the lock files. A fresh checkout needs the locked restore below before using `--no-restore`. Package restore may need NuGet access.
+
+Run the relevant focused group first. The first command checks previews and the second checks rejection categories.
+
+```powershell
+dotnet test --project tests/GameTierList.Infrastructure.Tests --no-restore --filter-class GameTierList.Infrastructure.Tests.ReplayParserTests
+dotnet test --project tests/GameTierList.Infrastructure.Tests --no-restore --filter-class GameTierList.Infrastructure.Tests.ReplayParserFailureTests
+```
+
+Run the full checks from the repository root, stopping on failure. Repeat the staged diff check after staging the change.
 
 ```powershell
 dotnet restore GameTierList.slnx --locked-mode
@@ -38,7 +47,9 @@ git diff --check
 git diff --cached --check
 ```
 
-Record the number of tests actually executed and any skips. A successful build alone says nothing about the Replay cases. When configuring Windows CI, mirror the locked commands with read-only repository permissions and no provider secrets. Add packaging after GT-06. No hosted jobs or release triggers are configured at bootstrap.
+On 2026-12-16, SDK 10.0.404 on Windows x64 passed 9 preview and 41 rejection cases separately. Locked restore succeeded, the build reported zero warnings and errors, and the complete offline run passed 50 of 50 with no skips. This covers the decoded object only. No real page or link was tested.
+
+Record the number of tests actually executed and any skips. When configuring Windows CI, mirror the locked commands with read-only repository permissions and no provider secrets. Add packaging after GT-06. No hosted jobs or release triggers are configured.
 
 ## Data flow and recovery
 

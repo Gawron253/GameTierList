@@ -9,11 +9,24 @@ Use [the roadmap](docs/ROADMAP.md) for order and status, [the workflow](docs/WOR
 
 ## Checks
 
-At bootstrap the only SDK check is `dotnet --version` from the repository root, with the SDK path from the workflow. No solution exists yet. GT-01 should replace this paragraph with the verified focused and full checks. Use synthetic fixtures in the default suite. Keep real Replay pages, user identifiers, artwork, local projects and keys out of Git and test output.
+Use the [session-local SDK setup](docs/WORKFLOW.md#local-setup) at the repository root. Start a fresh checkout with `dotnet restore GameTierList.slnx --locked-mode`. Run the relevant focused tests, then the full checks.
+
+```powershell
+dotnet test --project tests/GameTierList.Infrastructure.Tests --no-restore --filter-class GameTierList.Infrastructure.Tests.ReplayParserTests
+dotnet test --project tests/GameTierList.Infrastructure.Tests --no-restore --filter-class GameTierList.Infrastructure.Tests.ReplayParserFailureTests
+
+dotnet restore GameTierList.slnx --locked-mode
+dotnet build GameTierList.slnx --no-restore
+dotnet test --solution GameTierList.slnx --no-build
+git diff --check
+git diff --cached --check
+```
+
+GT-01 passed 9 preview cases and 41 rejection cases, 50 total with no skips. Use synthetic fixtures in the default suite. Keep real Replay pages, user identifiers, artwork, local projects and keys out of Git and test output.
 
 ## Boundaries
 
-- Planned under `src/GameTierList.*` — Core owns identity and ranking rules. Application coordinates operations. Infrastructure handles external formats, assets and SQLite. Desktop owns WPF. Introduce each when needed.
+- Under `src/GameTierList.*`, Core owns Replay classification, identity and ranking rules. Infrastructure handles external formats, assets and SQLite. Introduce Application for coordination and Desktop for WPF when needed.
 - One local game ID can have a Steam AppID. Keep play statistics on the source year. Titles, cover URLs and the order in which downloads finish never identify or reorder games.
 - Import the annual summary. Top games, monthly rows, achievements and store records can overlap it. Never silently accept a partial year.
 - Keep source observations, collection choices and board placements independent. Preview refreshes. Record a save only after a successful commit.

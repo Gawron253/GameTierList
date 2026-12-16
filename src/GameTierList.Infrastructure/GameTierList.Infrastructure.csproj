@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../GameTierList.Core/GameTierList.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -2,7 +2,7 @@
 
 Turn a Steam Replay into a collection of games, rank them on a tier board and export a PNG. The target is a portable Windows x64 app that keeps projects and artwork on your PC.
 
-**Project status** — Planning baseline. The app is not built yet. The [roadmap](docs/ROADMAP.md) tracks implementation and evidence.
+**Project status** — GT-01 parses decoded annual Replay JSON offline. All 50 synthetic tests passed. Saved pages, links and the desktop preview are still planned. See the [verification commands](docs/WORKFLOW.md#build-and-test) and [roadmap](docs/ROADMAP.md).
 
 ## The first complete workflow
 
@@ -16,7 +16,7 @@ Turn a Steam Replay into a collection of games, rank them on a tier board and ex
 | If you want to… | Read |
 | --- | --- |
 | See what ships first and what comes next | [Milestones and priorities](docs/ROADMAP.md) |
-| Implement the first task or understand the import | [GT-01 and the Replay data contract](docs/REPLAY.md) |
+| Understand the parser or plan the page preview | [Replay data contract](docs/REPLAY.md) |
 | Set up the SDK, work on a change and verify it | [Development workflow](docs/WORKFLOW.md) |
 | Decide which parts of AnimeTierlist to port | [Source review and reuse plan](docs/REUSE.md) |
 

@@ -16,6 +16,14 @@ This was a one-page observation. The embedded format is subject to change. It do
 4. Keep source order within each group. Compare the count of regular rows with an independently supplied Games Played value when available. A mismatch blocks automatic acceptance. An unavailable comparison must remain visible. Missing artwork or titles must never remove a row.
 5. Add small synthetic fixtures and run the [checks](WORKFLOW.md). Update the guide, workflow and roadmap to reflect actual commands, test results and outstanding work. Leave GT-02 for the next task.
 
+### Implemented parser boundary
+
+Call [`ReplayParser.Parse(annualJson, gamesPlayed)`](../src/GameTierList.Infrastructure/ReplayParser.cs) with a decoded object and an optional independent nonnegative count. The [result](../src/GameTierList.Core/Replay.cs) is a `ReplayPreview` or a `ReplayFailure` with an error category and, for row validation errors, a zero-based source ordinal. A failure exposes no partial collection.
+
+- Use exact JSON keys and integer numbers. The accepted year range is 1–9999. AppIDs are positive unsigned 32-bit integers. Sessions range from 0 to 2,147,483,647 and playtime share from 0 to 10,000. Duplicate object keys anywhere in the input count as malformed JSON. Repeated annual AppIDs fail even if their flags agree.
+- Missing or null stats and flags stay unknown. If either flag is unknown the row goes in `Unknown`. With both flags known, playtest takes precedence. Titles and artwork are outside this model.
+- A missing array produces `MissingSummary`. An empty array yields an empty preview. Only a nonempty preview with fully classified rows and a matching independent regular count can pass automatically. The comparison remains visible as `Match`, `Mismatch` or `Unavailable`. No project writes occur.
+
 ### Example test input
 
 This is an invented, reduced object for the parser boundary. The outer HTML and the exact nesting in each supported page version need their own tests in GT-02.
