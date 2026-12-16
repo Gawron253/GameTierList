@@ -7,12 +7,14 @@ public enum ProjectStatus { Saved, Saving, Failed }
 public sealed record CollectionItem(Guid Id, string Name, CollectionSnapshot Snapshot);
 public sealed record ProjectState(long Revision, ImmutableArray<CollectionItem> Collections)
 {
+    public ImmutableArray<RankingBoard> Boards { get; init; } = [];
+    public RankingBoard Board(Guid id) => Boards.Single(b => b.Id == id);
     public CollectionItem Get(Guid id) => Collections.Single(c => c.Id == id);
 }
 
 // Each working revision is immutable. One writer owns the queue head until the
 // transaction finishes, including while a retry or a close is pending.
-public sealed class ProjectSession
+public sealed partial class ProjectSession
 {
     private readonly object gate = new();
     private readonly ProjectDatabase database;
@@ -78,7 +80,11 @@ public sealed class ProjectSession
         return items.RemoveAt(index).Insert(index + direction, item);
     });
 
-    public void Delete(Guid id) => Change(items => items.Remove(current.Get(id)));
+    public void Delete(Guid id) => Change(items =>
+    {
+        if (current.Boards.Any(b => b.CollectionId == id)) throw new InvalidOperationException("Collection has boards.");
+        return items.Remove(current.Get(id));
+    });
 
     public void Edit(Guid id, CollectionSnapshot snapshot) => Change(items =>
     {
@@ -93,14 +99,17 @@ public sealed class ProjectSession
         return items.Replace(item, item with { Snapshot = snapshot });
     });
 
-    private void Change(Func<ImmutableArray<CollectionItem>, ImmutableArray<CollectionItem>> change)
+    private void Change(Func<ImmutableArray<CollectionItem>, ImmutableArray<CollectionItem>> change) =>
+        ChangeState(state => state with { Collections = change(state.Collections) });
+
+    private void ChangeState(Func<ProjectState, ProjectState> change)
     {
         lock (gate)
         {
             if (closing != null || failed || closed) throw new InvalidOperationException();
-            var items = change(current.Collections);
-            if (items == current.Collections) return;
-            current = new(checked(current.Revision + 1), items);
+            var next = change(current);
+            if (next == current) return;
+            current = next with { Revision = checked(current.Revision + 1) };
             pending.Enqueue(current);
             if (pending.Count == 1) writer = DrainAsync();
         }
@@ -162,6 +171,7 @@ public sealed class ProjectSession
             if (!failed || closed || closing != null) throw new InvalidOperationException();
             current = committed;
             pending.Clear();
+            history.Clear();
             failed = false;
         }
         Changed?.Invoke();

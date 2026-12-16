@@ -91,7 +91,7 @@ public sealed class Projects(string dataRoot)
     }
 }
 
-internal sealed class ProjectDatabase(string path)
+internal sealed partial class ProjectDatabase(string path)
 {
     private const int AppId = 0x4754504A;
     private static readonly JsonSerializerOptions Options = new()
@@ -152,7 +152,8 @@ internal sealed class ProjectDatabase(string path)
             command.CommandText = sql;
             return command.ExecuteScalar() is long number ? number : throw new InvalidDataException();
         }
-        if (Scalar("PRAGMA application_id") != AppId || Scalar("PRAGMA user_version") != 1 ||
+        long version = Scalar("PRAGMA user_version");
+        if (Scalar("PRAGMA application_id") != AppId || version is not (1 or 2) ||
             Scalar("SELECT count(*) FROM sqlite_schema WHERE type IN ('trigger','view') OR sql LIKE 'CREATE VIRTUAL%'") != 0 ||
             Scalar("SELECT count(*) FROM pragma_foreign_key_check") != 0)
             throw new InvalidDataException();
@@ -197,8 +198,10 @@ internal sealed class ProjectDatabase(string path)
             }
             collections[i] = item with { Snapshot = item.Snapshot with { Entries = entries.ToImmutable() } };
         }
+        var state = new ProjectState(revision, collections.ToImmutable());
+        if (version == 2) state = state with { Boards = ReadBoards(command, state) };
         transaction.Commit();
-        return new(revision, collections.ToImmutable());
+        return state;
     }
 
     internal void Save(ProjectState before, ProjectState after, Action<long>? beforeCommit)
@@ -250,6 +253,7 @@ internal sealed class ProjectDatabase(string path)
             foreach (var removed in images.Keys)
                 Execute("DELETE FROM covers WHERE collection_id=$id AND game_id=$game", ("$id", id), ("$game", removed.ToString("N")));
         }
+        if (before.Boards != after.Boards) WriteBoards(command, before, after, Execute);
         foreach (var removed in previous.Keys)
             Execute("DELETE FROM collections WHERE id=$id", ("$id", removed.ToString("N")));
         beforeCommit?.Invoke(after.Revision);
