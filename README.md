@@ -2,7 +2,7 @@
 
 See your year on Steam in one list. Import your [Steam Replay](https://store.steampowered.com/replay/) to see how many games you played, how many sessions you had and where your playtime went.
 
-**Windows preview** · Find, select and arrange games, then save a collection you can reopen offline. Automatic names, artwork and tier boards are planned. [Run the preview](#run-the-preview) if you’re starting from the source code.
+**Windows preview** · Find, select and arrange games, then save a collection you can reopen offline. Use names from the Replay, look up missing details in a local Steam folder or choose your own covers. Tier boards are next. [Run the preview](#run-the-preview) if you’re starting from the source code.
 
 ![GameTierList with Steam Replay import and Open collection side by side](docs/images/import.png)
 
@@ -25,6 +25,17 @@ If the editor flags an incomplete character, retype it in the indicated row. Mul
 
 Open a standalone `.gamerank` file saved by GameTierList. If a database tool has it open, close that tool first. Files in SQLite WAL mode or with companion files are unsupported. Keep any companions with the original because they may contain pending changes.
 
+### Find names and covers
+
+GameTierList uses matching names from supported Replay records. Some games may still appear as `Steam App <AppID>`. You can edit any title.
+
+1. In review or **Edit a copy**, choose **Find names & covers…**. Select the local Steam folder that contains `steamapps` or `appcache`. You can repeat this for another Steam library.
+2. The lookup fills missing details across the year, including hidden and skipped rows. It keeps existing images and manual titles. **Undo** reverses the lookup in one step. No additional downloads are made.
+3. Click **+** beside a title or click its cover to pick a local PNG or JPEG up to 8 MiB. Hover to see a larger preview. To clear a cover, select its row and choose **Remove cover**. Missing images never prevent saving.
+4. Save to a new file. Covers are center-cropped to 200 × 300 pixels. Up to 800 covers can be included. The original images stay untouched.
+
+**Compatibility** · This build reads GT-03 files. A new collection with imported names or covers uses format v2 and needs GT-04 or newer to reopen. Keep your original if you still use the older app.
+
 ### Find and arrange games
 
 ![A synthetic review with title search, active column filters and a sort by sessions](docs/images/curation.png)
@@ -42,7 +53,7 @@ Compare the game count with **Games Played** on the same year’s Replay. Demos 
 
 ### What gets saved?
 
-Pasting a link sends nothing. **Import games** requests that Replay from Steam without signing you in. Saved files are read offline. Only an explicit save creates a collection. The file contains your annual game history, including skipped rows, available statistics, count review, choices and edited titles. Treat it as private. GameTierList leaves out the Replay link, profile and HTML. Your browser may keep its own history and files.
+Pasting a link sends nothing. **Import games** requests that Replay from Steam without signing you in. Saved files are read offline. Only an explicit save creates a collection. The file contains your annual game history, including skipped rows, available statistics, count review, choices, imported names, title edits and cover thumbnails. Treat it as private. GameTierList leaves out the Replay link, profile, HTML, original image files and source paths. Your browser may keep its own history and files.
 
 ## Run the preview
 

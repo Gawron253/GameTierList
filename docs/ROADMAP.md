@@ -14,9 +14,10 @@ The first milestone is a board you can export from a real year of play. A person
 | GT-02 opening screen | Implemented | [Paste a link and choose Import games](../README.md#import-your-games). The app detects the year and checks it against the page. [All 206 offline tests passed](WORKFLOW.md#build-and-test). |
 | GT-03 save and reopen | Accepted at `cb6e0da` | [Review, save and reopen one year offline](../README.md#save-and-reopen-a-collection). Independent verification passed all 241 offline tests. |
 | GT-03 curation | Implemented locally at `a86b921` | [Find and arrange games](../README.md#find-and-arrange-games), review inclusion and save manual order. [All 260 offline cases passed](WORKFLOW.md#build-and-test). |
-| GT-04 onward | Planned | Automatic names and artwork precede tier boards. |
+| GT-04 | Implemented locally at `5e4ad0c` | [Recognize games and choose covers](../README.md#find-names-and-covers). All 272 offline tests passed. Real coverage remains unverified. |
+| GT-05 onward | Planned | Ranking on tier boards is next. |
 
-The preview shows editable placeholder titles, Steam game IDs, sessions and playtime shares. Saving is explicit. Real-page compatibility and title and cover availability still need the checks below.
+The preview uses matching embedded names or editable placeholders and offers a local Steam folder lookup and cover picker. Saving is explicit. The [compatibility limits](REPLAY.md#follow-up-compatibility-and-metadata) still apply.
 
 ## Before GT-03
 
@@ -126,3 +127,13 @@ Direct checks passed 38 storage and editor cases and 22 offscreen WPF cases, inc
 These checks used synthetic data, injected file paths and fake HTTP. Physical input, native dialogs, display scaling and a clean machine without an SDK remain unverified. The earlier real-page and metadata limits still apply. No new Steam or metadata requests were made. Automatic names, artwork and boards remain future work.
 
 A separate local win-x64 test build from `a86b921` includes the .NET 10.0.15 desktop runtime. All 407 ZIP entries matched their source files by SHA-256. A self-contained test host using the packaged DLLs passed the 22 offscreen WPF cases. Both README screenshots matched the corresponding test renders byte for byte. This was a local test build only.
+
+### 2026-12-16 · GT-04 game details
+
+From the clean GT-03 tip `7311a77`, `ecd8f89` added [annual AppID joins and local Steam lookup](REPLAY.md#gt-04--game-details) and [v2 project storage](WORKFLOW.md#sqlite-v2-and-local-images). `5e4ad0c` added the picker, thumbnail display, cancellation and undoable edits. The existing public import still retrieves only one Replay. Reverse-order results are tested with synthetic records. There is no artwork downloader.
+
+A synthetic Replay containing four annual apps produced two unambiguous names and two eligible portrait references. These figures describe the test fixture only. Folder tests separately covered direct, legacy and hashed cache layouts, missing or corrupt images, conflicting names, duplicate titles, cancellation, retry, failed save and preservation of the old file. The editor keeps user overrides and skipped games. Tests compared IDs, choices, order and pixels on reopen after deleting the source files. A separate 130-row check followed the displayed pixels through scrolling and sorting.
+
+Focused checks passed 46 infrastructure cases for storage, editing and metadata and 26 desktop cases, including four image cases. Both 904 × 530 and 1044 × 666 content areas were rendered offscreen. Locked restore and the single-worker rebuild succeeded with zero warnings and errors. The full offline suite passed 272 of 272 with zero skips. A separate self-contained Windows x64 test host passed all 26 desktop cases using the packaged DLLs. Both README renders matched by SHA-256, as did all 407 files in the local test ZIP. The previous GT-03 archive hash was unchanged.
+
+No live Steam traffic, personal Replay, actual Steam library, physical input or native dialogs were used. Real Steam cache layouts and metadata coverage need verification. GT-03 can still open v1 files. Keep the original when saving a v2 copy. GT-05 has not started.

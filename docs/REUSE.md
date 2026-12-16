@@ -10,6 +10,10 @@ Paths below are relative to `src/AnimeTierlist.<layer>/` in the pinned tree. Tes
 
 The GT-03 review and opening screen use the visual conventions of the pinned `4c7bf58` Desktop `MainWindow.xaml`, `Views/CollectionView.xaml`, `Views/ProjectPickerView.xaml` and `Themes/` tokens, typography and controls. The compact app bar, two cards, Segoe UI hierarchy, dark surfaces, blue accent, clearable search and choice checkboxes are implemented in [GameTierList XAML](../src/GameTierList.Desktop/MainWindow.xaml) and [local styles](../src/GameTierList.Desktop/Themes/Workspace.xaml). The table, Steam-specific filters and history are independent implementations. No upstream source files, images or assemblies are required.
 
+## GT-04 image handling
+
+The desktop and storage code are independent implementations. The reusable ideas here are bounded decoding, a content checksum and immutable thumbnails. GameTierList stores normalized 2:3 pixels in the collection instead of requiring a directory of original artwork. It uses WPF imaging and existing SQLite dependencies. It does not port an external cache, image downloader or provider client. See [local images](WORKFLOW.md#sqlite-v2-and-local-images).
+
 ## Port candidates
 
 | When | Reference | What carries across and what to verify |
