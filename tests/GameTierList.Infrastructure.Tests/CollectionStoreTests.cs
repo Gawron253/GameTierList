@@ -113,9 +113,112 @@ public sealed class CollectionStoreTests : IDisposable
     }
 
     [Fact]
+    public void UnicodeTitlesRoundTripWithoutReplacementOrNormalization()
+    {
+        const string title = "Żółw 雪 Καλημέρα e\u0301 🎮";
+        var source = Reviewed();
+        var edited = source with { Entries = source.Entries.SetItem(0, source.Entries[0] with { TitleOverride = title }) };
+        Assert.True(CollectionSnapshot.IsValidTitle(title));
+        new CollectionStore().SaveNew(PathName, edited, Token);
+        Assert.Equal(title, CollectionStore.Open(PathName, Token).Entries[0].TitleOverride);
+    }
+
+    [Theory]
+    [InlineData(0xD800)]
+    [InlineData(0xDC00)]
+    public void LoneSurrogateCannotBePublished(int codeUnit)
+    {
+        var title = "Ancient Tales " + (char)codeUnit;
+        var source = Reviewed();
+        var edited = source with { Entries = source.Entries.SetItem(0, source.Entries[0] with { TitleOverride = title }) };
+        Assert.Throws<InvalidDataException>(() => new CollectionStore().SaveNew(PathName, edited, Token));
+        Assert.False(CollectionSnapshot.IsValidTitle(title));
+        Assert.Empty(folder.GetFileSystemInfos());
+    }
+
+    private Dictionary<string, byte[]> DirectoryContents() =>
+        folder.GetFiles().ToDictionary(file => file.Name, file => File.ReadAllBytes(file.FullName));
+
+    private void AssertUnchanged(Dictionary<string, byte[]> original)
+    {
+        Assert.Equal(original.Keys.Order(), folder.GetFileSystemInfos().Select(item => item.Name).Order());
+        foreach (var (name, bytes) in original)
+            Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(folder.FullName, name)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CleanlyClosedWalFileIsRejectedWithoutCreatingCompanions(bool project)
+    {
+        if (project)
+            new CollectionStore().SaveNew(PathName, Reviewed(), Token);
+        using (var db = new SqliteConnection($"Data Source={PathName};Pooling=False"))
+        {
+            db.Open();
+            using var command = db.CreateCommand();
+            command.CommandText = "PRAGMA journal_mode=WAL";
+            Assert.Equal("wal", command.ExecuteScalar());
+            if (!project)
+            {
+                command.CommandText = "CREATE TABLE unrelated(id INTEGER PRIMARY KEY); INSERT INTO unrelated VALUES(1)";
+                command.ExecuteNonQuery();
+            }
+        }
+
+        var original = DirectoryContents();
+        Assert.Single(original);
+        var error = Record.Exception(() => CollectionStore.Open(PathName, Token));
+        AssertUnchanged(original);
+        Assert.IsType<InvalidDataException>(error);
+    }
+
+    [Theory]
+    [InlineData("-wal")]
+    [InlineData("-shm")]
+    [InlineData("-journal")]
+    public void CompanionPreventsReadingStaleCollectionAndIsNeverModified(string suffix)
+    {
+        new CollectionStore().SaveNew(PathName, Reviewed(), Token);
+        File.WriteAllBytes(PathName + suffix, [1, 2, 3, 4]);
+        var original = DirectoryContents();
+        var error = Record.Exception(() => CollectionStore.Open(PathName, Token));
+        AssertUnchanged(original);
+        Assert.IsType<InvalidDataException>(error);
+    }
+
+    [Fact]
+    public void CommittedUpdateStillInWalCannotYieldTheOlderMainFile()
+    {
+        string source = Path.Combine(folder.FullName, "source.gamerank");
+        new CollectionStore().SaveNew(source, Reviewed(), Token);
+        using (var db = new SqliteConnection($"Data Source={source};Pooling=False"))
+        {
+            db.Open();
+            using var command = db.CreateCommand();
+            command.CommandText = "PRAGMA journal_mode=WAL";
+            Assert.Equal("wal", command.ExecuteScalar());
+            command.CommandText = "PRAGMA wal_autocheckpoint=0";
+            command.ExecuteNonQuery();
+            File.Copy(source, PathName);
+            command.CommandText = "UPDATE choices SET title_override='Latest title' WHERE position=0";
+            Assert.Equal(1, command.ExecuteNonQuery());
+            // Snapshot the pending log before closing the last writer checkpoints it.
+            File.Copy(source + "-wal", PathName + "-wal");
+        }
+
+        var original = DirectoryContents();
+        Assert.True(original["year.gamerank-wal"].Length > 32);
+        Assert.NotEqual(original["source.gamerank"], original["year.gamerank"]);
+        var error = Record.Exception(() => CollectionStore.Open(PathName, Token));
+        AssertUnchanged(original);
+        Assert.IsType<InvalidDataException>(error);
+    }
+
+    [Fact]
     public void CancelledOpenAndMissingFileCannotCreateOrChangeProject()
     {
-        Assert.Throws<SqliteException>(() => CollectionStore.Open(PathName, Token));
+        Assert.Throws<FileNotFoundException>(() => CollectionStore.Open(PathName, Token));
         Assert.Empty(folder.GetFiles());
         var source = Reviewed();
         new CollectionStore().SaveNew(PathName, source, Token);
@@ -130,7 +233,9 @@ public sealed class CollectionStoreTests : IDisposable
         var ordered = source with { Entries = [.. source.Entries.Reverse()] };
         new CollectionStore().SaveNew(PathName, ordered, Token);
         Assert.Single(folder.GetFiles());
+        var original = DirectoryContents();
         var reopened = CollectionStore.Open(PathName, Token);
+        AssertUnchanged(original);
         Assert.Equal(2026, reopened.Year);
         Assert.Equal(2, reopened.GamesPlayed);
         Assert.False(reopened.IsManualCountOnly);
@@ -213,9 +318,9 @@ public sealed class CollectionStoreTests : IDisposable
             command.CommandText = change;
             command.ExecuteNonQuery();
         }
-        var original = File.ReadAllBytes(PathName);
+        var original = DirectoryContents();
         Assert.Throws<InvalidDataException>(() => CollectionStore.Open(PathName, Token));
-        Assert.Equal(original, File.ReadAllBytes(PathName));
+        AssertUnchanged(original);
     }
 
     public void Dispose() => folder.Delete(true);

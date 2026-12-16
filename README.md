@@ -21,6 +21,10 @@ See your year on Steam in one list. Import your [Steam Replay](https://store.ste
 3. Select **Save collection** and choose a new `.gamerank` file. Wait for the saved message. If saving fails, retry with a different name or folder, or discard the changes.
 4. On the opening screen select **Open collection**. You can reopen the file without Steam, a link or the original HTML. **Edit a copy** shows the skipped rows again. Save changes under a new name to keep the original intact.
 
+If the editor flags an incomplete character, retype it in the indicated row. Multilingual titles and emoji are supported.
+
+Open a standalone `.gamerank` file saved by GameTierList. If a database tool has it open, close that tool first. Files in SQLite WAL mode or with companion files are unsupported. Keep any companions with the original because they may contain pending changes.
+
 ### If the count looks wrong
 
 Compare the game count with **Games Played** on the same year’s Replay. Demos and playtests are listed separately. If GameTierList can’t read the total, select **Back to import**, expand **Compare the game count** and enter it yourself. A manual match stays marked as unverified.

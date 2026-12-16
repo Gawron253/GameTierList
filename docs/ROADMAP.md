@@ -12,7 +12,7 @@ The first milestone is a board you can export from a real year of play. A person
 | GT-02 follow-up | Implemented | [Annual count and year selection](#before-gt-03) passed 124 offline tests at `7a4ba6d`. Real metadata coverage remains unknown. |
 | GT-02 link import | Implemented | [Import a public Replay](REPLAY.md#import-from-a-shared-link) or use a saved HTML file. The reader verified one English 2026 streamed headline. All 204 offline tests passed at `fdfa91a`. |
 | GT-02 opening screen | Implemented | [Paste a link and choose Import games](../README.md#import-your-games). The app detects the year and checks it against the page. [All 206 offline tests passed](WORKFLOW.md#build-and-test). |
-| GT-03 save and reopen | Implemented, awaiting independent review | [Review, save and reopen one year offline](../README.md#save-and-reopen-a-collection). All 231 offline tests passed. |
+| GT-03 save and reopen | Integrity fixes awaiting independent verification | [Review, save and reopen one year offline](../README.md#save-and-reopen-a-collection). All 241 offline tests passed. |
 | GT-03 curation | Planned | Search, bulk changes, reordering and undo/redo remain for the next slice. |
 | GT-04 onward | Planned | Automatic names and artwork precede tier boards. |
 
@@ -106,3 +106,9 @@ The clean base at `63b0bda` passed 206 tests. The first collection slice adds [r
 All 21 storage cases and 10 offscreen desktop cases passed, alongside the 200 existing parser, page and transport cases. The desktop checks used 904 × 530 and 1044 × 666 content areas and temporary files. They covered review, close and reopen, cancelled saves, errors, retry, discard, copying and going back. Locked restore and the single-worker rebuild passed with zero warnings or errors. All 231 offline tests passed without skips.
 
 No live Replay, metadata request, interactive native dialog or process-interruption test was used for this slice. The [device field mapping](REPLAY.md#gt-03-annual-observations) has schema and synthetic evidence only. Real metadata coverage, earlier layouts, localized counts and browser save variants retain their [documented limits](REPLAY.md#follow-up-compatibility-and-metadata). Search, bulk edits, reordering and undo/redo are outstanding GT-03 work.
+
+### 2026-12-16 · GT-03 collection integrity
+
+Review of `6acb919` found that opening WAL databases created extra files and saving a title with an unpaired surrogate silently changed the text. [SQLite v1](WORKFLOW.md#sqlite-v1) now accepts standalone rollback-format files only. Tests verify directory contents and unchanged bytes on normal reopen, rejection of unrelated and valid WAL databases, pending WAL data and existing companions. The editor identifies incomplete characters by row and disables saving until corrected. Multilingual text, combining marks and emoji round-trip exactly.
+
+All 30 storage and 11 offscreen WPF checks passed. Locked restore and single-worker rebuild succeeded with zero warnings or errors. The full suite passed 241 of 241 with no skips. Collection numbering remains Replay source order until the later curation slice.

@@ -87,6 +87,8 @@ public partial class MainWindow
         string? problem = rows.Any(row => row.Included == null) ? "Choose Include or Skip for each unclassified entry."
             : baseline.RequiresCountReview && CountReview.IsChecked != true ? "Review the count above before saving."
             : selected == 0 ? "Include at least one entry to save a collection."
+            : invalid != null && CollectionSnapshot.HasIncompleteCharacter(invalid.Title)
+                ? $"Retype the incomplete character in the title for row #{invalid.Position}."
             : invalid != null ? $"Check the title for {invalid.Kind.ToLowerInvariant()} #{invalid.Position}. Enter a name without links."
             : null;
         Feedback.Text = problem ?? (hidden > 0

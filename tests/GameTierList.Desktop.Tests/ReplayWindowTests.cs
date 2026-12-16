@@ -423,6 +423,39 @@ public sealed class ReplayWindowTests
     });
 
     [Fact]
+    public Task IncompleteTitleCharactersBlockSaveUntilCorrected() => OnDispatcher(async () =>
+    {
+        var path = Path.GetTempFileName();
+        var window = new MainWindow(new ReplayImporter(), _ => Assert.Fail(), savePath: () => null, confirmDiscard: () => true);
+        try
+        {
+            await File.WriteAllTextAsync(path, Page(), TestContext.Current.CancellationToken);
+            await window.PreviewFileAsync(path, 2026, null);
+            await RenderAsync(window, "title-validation", 904, 530);
+            Check(window.CountReview);
+            var title = CellControl<TextBox>(window, window.TitleColumn, 0);
+            CheckInvalid('\uD800');
+            CheckInvalid('\uDC00');
+
+            void CheckInvalid(char invalid)
+            {
+                title.SetCurrentValue(TextBox.TextProperty, "Ancient Tales " + invalid);
+                Assert.False(window.SaveCollection.IsEnabled);
+                Assert.Contains("incomplete character", window.Feedback.Text, StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("#1", window.Feedback.Text, StringComparison.Ordinal);
+                title.SetCurrentValue(TextBox.TextProperty, "雪 🎮");
+                Assert.True(window.SaveCollection.IsEnabled);
+                Assert.DoesNotContain("incomplete character", window.Feedback.Text, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+        finally
+        {
+            window.Close();
+            File.Delete(path);
+        }
+    });
+
+    [Fact]
     public Task BackRequiresDiscardingChangesAndCancelledDialogsDoNotWrite() => OnDispatcher(async () =>
     {
         var folder = Directory.CreateTempSubdirectory("gtl-");

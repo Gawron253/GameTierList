@@ -45,8 +45,25 @@ public sealed class CollectionStore
 
     private static void EnsureAvailable(string path)
     {
-        if (File.Exists(path) || File.Exists(path + "-journal") || File.Exists(path + "-wal") || File.Exists(path + "-shm"))
+        if (File.Exists(path) || HasCompanion(path))
             throw new IOException("Choose a new file.");
+    }
+
+    private static bool HasCompanion(string path) =>
+        Exists(path + "-journal") || Exists(path + "-wal") || Exists(path + "-shm");
+
+    // Access denied must not be interpreted as a missing companion.
+    private static bool Exists(string path)
+    {
+        try
+        {
+            _ = File.GetAttributes(path);
+            return true;
+        }
+        catch (FileNotFoundException)
+        {
+            return false;
+        }
     }
 
     private static SqliteConnection Connect(string path, SqliteOpenMode mode)
@@ -141,10 +158,25 @@ public sealed class CollectionStore
         transaction.Commit();
     }
 
+    private static bool HasRollbackHeader(FileStream file)
+    {
+        // SQLite's write and read format bytes must both be 1 (rollback journal).
+        Span<byte> header = stackalloc byte[20];
+        return file.ReadAtLeast(header, header.Length, throwOnEndOfStream: false) == header.Length &&
+            header.StartsWith("SQLite format 3\0"u8) && header[18] == 1 && header[19] == 1;
+    }
+
     public static CollectionSnapshot Open(string path, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        using var db = Connect(Path.GetFullPath(path), SqliteOpenMode.ReadOnly);
+        string source = Path.GetFullPath(path);
+        // Even a read-only SQLite connection can create WAL companions. Hold a
+        // Windows read share through disposal so a writer cannot switch formats.
+        using var guard = File.Open(source, FileMode.Open, FileAccess.Read, FileShare.Read);
+        if (!HasRollbackHeader(guard) || HasCompanion(source))
+            throw new InvalidDataException("Expected a standalone rollback-mode collection.");
+
+        using var db = Connect(source, SqliteOpenMode.ReadOnly);
         using var transaction = db.BeginTransaction(deferred: true);
         using var command = db.CreateCommand();
         command.Transaction = transaction;
@@ -200,7 +232,7 @@ public sealed class CollectionStore
                 OptionalFlag(reader, 10));
             entries.Add(new(id, row, Flag(reader, 11), reader.IsDBNull(12) ? null : reader.GetString(12)));
         }
-        if (entries.Count != count) throw new InvalidDataException();
+        if (entries.Count != count || HasCompanion(source)) throw new InvalidDataException();
         var result = new CollectionSnapshot(year, gamesPlayed, manual, reviewed, [.. entries]);
         result.ValidateForSave();
         token.ThrowIfCancellationRequested();

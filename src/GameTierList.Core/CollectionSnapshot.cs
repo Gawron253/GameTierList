@@ -31,9 +31,20 @@ public sealed record CollectionSnapshot(int Year, int? GamesPlayed, bool IsManua
     }
 
     public static bool IsValidTitle(string title) => !string.IsNullOrWhiteSpace(title) && title.Length <= TitleLimit &&
-        !title.Any(char.IsControl) && !title.Contains("://", StringComparison.Ordinal) &&
+        !HasIncompleteCharacter(title) && !title.Any(char.IsControl) && !title.Contains("://", StringComparison.Ordinal) &&
         !title.Contains("s.team/", StringComparison.OrdinalIgnoreCase) &&
         !title.Contains("steampowered.com/", StringComparison.OrdinalIgnoreCase);
+
+    public static bool HasIncompleteCharacter(string title)
+    {
+        for (int i = 0; i < title.Length; i++)
+        {
+            if (!char.IsSurrogate(title[i])) continue;
+            if (!char.IsSurrogatePair(title, i)) return true;
+            i++;
+        }
+        return false;
+    }
 
     public void ValidateForSave()
     {
