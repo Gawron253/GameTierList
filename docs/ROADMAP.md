@@ -10,7 +10,7 @@ The first milestone is a board you can export from a real year of play. A person
 | GT-01 | Complete | Claude and Neon accepted the offline parser. All 50 tests passed at `91b9086`. |
 | GT-02 | Saved HTML preview implemented | At `78fad8c`, 86 offline tests passed, including the offscreen WPF preview. One static English Replay was checked. |
 | GT-02 follow-up | Implemented | [Annual count and year selection](#before-gt-03) passed 124 offline tests at `7a4ba6d`. Real metadata coverage remains unknown. |
-| GT-02 link import | Implemented and checked offline | [Paste a public Replay link and click Import](REPLAY.md#import-from-a-shared-link). Saved HTML remains available as a fallback. All 176 offline tests passed at `1675497`. |
+| GT-02 link import | Implemented | [Paste a public Replay link and click Import](REPLAY.md#import-from-a-shared-link). Saved HTML remains available as a fallback. The reader verified one English 2026 streamed headline. All 204 offline tests passed at `fdfa91a`. |
 | GT-03 onward | Planned | After GT-02, add SQLite v1 and explicit collection confirmation. |
 
 Implementation evidence refers to local branch `gt-01-replay-parser`. The review found cases outside the passing suite. The preview does not write to a project.
@@ -83,3 +83,9 @@ The original reader failed 13 of the first 49 focused cases, including the hidde
 The [project decision](REPLAY.md#import-from-a-shared-link) in `548b2f2` supersedes the earlier browser-only choice. [ReplayImporter](../src/GameTierList.Infrastructure/ReplayImporter.cs) requests one public page per explicit import with validated redirects, cancellation and bounded time and size. [Desktop](../src/GameTierList.Desktop/) reuses the saved-page preview and keeps browser launch and file selection explicit.
 
 The 49 importer cases passed using fake HTTP. All four offscreen WPF cases passed, including duplicate clicks, cancellation, denial and equivalent link and file previews. Locked restore and the single-worker rebuild passed with zero warnings and errors. All 176 offline tests passed with no skips. No live import or browser interaction was tested. The applicability of Valve's automation terms remains uncertain. GT-03 has not started.
+
+### 2026-12-16 · GT-02 streamed Games Played count
+
+The public importer retrieved one authorized English Replay but missed its streamed annual headline. Four synthetic reader checks and the offscreen WPF status check reproduced the problem. [The updated reader](REPLAY.md#annual-count-and-review) matched the headline to the regular total on the same in-memory response with no manual count. The year, classifications, row contents and order stayed unchanged. No page was retained.
+
+All 101 page and link checks, 49 fake HTTP cases and four offscreen WPF cases passed. Locked restore, single-worker rebuild and the full offline suite passed with 204 tests and zero skips. Earlier real years, other languages and browser-specific saves remain unverified.

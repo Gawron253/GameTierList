@@ -39,6 +39,19 @@ public sealed class SavedReplayPageTests
     private static string Headline(string number, int year = 2026) =>
         $"<div><div>STEAM REPLAY <div>{year}</div></div><div><div>{number}</div><div>Games Played</div></div></div>";
 
+    private const string Slot = """<section><!--$?--><template id="B:a"></template><!--/$--></section>""";
+    private const string Completion = """<script>$RC("B:a","S:b")</script>""";
+
+    private static string Streamed(string count) => Slot + $"""
+        <div hidden id="S:b">
+          <div><div><span>Player</span></div>STEAM REPLAY<!-- -->2026</div>
+          <div>
+            <div><span>Player</span>STEAM REPLAY<!-- -->2026</div>
+            <div><div>{count}</div><div>Games Played</div><div>Other statistics</div></div>
+          </div>
+        </div>
+        """ + Completion;
+
     private static async Task<ReplayResult> Read(string html, int? count = 2, int year = 2026)
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(html));
@@ -84,6 +97,84 @@ public sealed class SavedReplayPageTests
         var failure = Assert.IsType<ReplayFailure>(await Read(heading + Script(Query()), 2));
         Assert.Equal(ReplayError.CountConflict, failure.Error);
         Assert.Equal((1, 2, 2), failure.ConflictingCounts);
+    }
+
+    [Theory]
+    [InlineData("2", CountComparison.Match)]
+    [InlineData("3", CountComparison.Mismatch)]
+    [InlineData("?", CountComparison.Unavailable)]
+    public async Task StreamedAnnualHeadlineIgnoresBannerAndOtherYears(string number, CountComparison expected)
+    {
+        var html = Headline("9", 2025) + Streamed(number) + Script(Query());
+        var preview = Assert.IsType<ReplayPreview>(await Read(html, null));
+        Assert.Equal(expected, preview.Comparison);
+        Assert.Equal(expected == CountComparison.Match, preview.CanAcceptAutomatically);
+        Assert.False(preview.IsManualCountOnly);
+        Assert.Equal<uint>([9, 4], preview.Regular.Select(row => row.AppId));
+    }
+
+    [Fact]
+    public async Task StreamedMismatchCannotBeOverriddenByManualCount()
+    {
+        var failure = Assert.IsType<ReplayFailure>(await Read(Streamed("3") + Script(Query()), 2));
+        Assert.Equal(ReplayError.CountConflict, failure.Error);
+        Assert.Equal((3, 2, 2), failure.ConflictingCounts);
+    }
+
+    [Theory]
+    [InlineData(Slot, "")]
+    [InlineData(Slot, Slot + Slot)]
+    [InlineData(Slot, "<aside>" + Slot + "</aside>")]
+    [InlineData("<section>", "<section hidden>")]
+    [InlineData("<!--$?-->", "<!--$!-->")]
+    [InlineData("<!--/$-->", "")]
+    [InlineData(Completion, "")]
+    [InlineData(Completion, "<script>$RC(\"B:a\",\"S:c\")</script>")]
+    [InlineData(Completion, "<script>$RC(\"B:f\",\"S:b\")</script>")]
+    [InlineData(Completion, Completion + Completion)]
+    [InlineData(Completion, Completion + "<div hidden id='S:c'></div><script>$RC(\"B:a\",\"S:c\")</script>")]
+    [InlineData(Completion, Completion + "<div id='S:b'></div>")]
+    [InlineData("<script>", "<script src='unused.js'>")]
+    [InlineData("<script>", "<script type='application/json'>")]
+    [InlineData("<script>", "<script>if(false) ")]
+    [InlineData("<div hidden", "<div id='S:b'></div><div hidden")]
+    [InlineData("<div hidden", "<div inert hidden")]
+    [InlineData("<div hidden", "<div style='display:none' hidden")]
+    [InlineData("<div><div>", "<div><div hidden>")]
+    [InlineData("<div>Games Played", "<div aria-hidden='true'>Games Played")]
+    [InlineData("2026", "2025")]
+    [InlineData("<!-- -->", "<!-- unrelated -->")]
+    public async Task UnverifiedStreamedHeadlineCannotMatchOrConflict(string before, string after)
+    {
+        string Alter(string count) => Streamed(count).Replace(before, after, StringComparison.Ordinal);
+        Assert.NotEqual(Streamed("2"), Alter("2"));
+        Assert.NotEqual(Streamed("3"), Alter("3"));
+        var missing = Assert.IsType<ReplayPreview>(await Read(Alter("2") + Script(Query()), null));
+        Assert.Equal(CountComparison.Unavailable, missing.Comparison);
+        Assert.False(missing.CanAcceptAutomatically);
+        var manual = Assert.IsType<ReplayPreview>(await Read(Alter("3") + Script(Query()), 2));
+        Assert.True(manual.IsManualCountOnly);
+        Assert.False(manual.CanAcceptAutomatically);
+    }
+
+    [Fact]
+    public async Task AlreadyPlacedStatisticsWithSplitYearNeedNoStreamMarker()
+    {
+        const string placed = """
+            <section><div><span>Player</span>STEAM REPLAY<!-- -->2026</div>
+            <div><div>2</div><div>Games Played</div></div></section>
+            """;
+        var preview = Assert.IsType<ReplayPreview>(await Read(placed + Script(Query()), null));
+        Assert.Equal(2, preview.GamesPlayed);
+        Assert.True(preview.CanAcceptAutomatically);
+    }
+
+    [Fact]
+    public async Task StreamedAndStaticHeadlinesTogetherRequireReview()
+    {
+        var preview = Assert.IsType<ReplayPreview>(await Read(Headline("2") + Streamed("3") + Script(Query()), null));
+        Assert.Equal(CountComparison.Unavailable, preview.Comparison);
+        Assert.False(preview.CanAcceptAutomatically);
     }
 
     [Fact]
