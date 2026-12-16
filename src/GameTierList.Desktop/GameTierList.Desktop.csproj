@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <OutputType>WinExe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="GameTierList.Desktop.Tests" />
+    <ProjectReference Include="../GameTierList.Infrastructure/GameTierList.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
