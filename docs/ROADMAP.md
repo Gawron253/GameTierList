@@ -10,8 +10,8 @@ The first milestone is a board you can export from a real year of play. A person
 | GT-01 | Complete | Claude and Neon accepted the offline parser. All 50 tests passed at `91b9086`. |
 | GT-02 | Saved HTML preview implemented | At `78fad8c`, 86 offline tests passed, including the offscreen WPF preview. One static English Replay was checked. |
 | GT-02 follow-up | Implemented | [Annual count and year selection](#before-gt-03) passed 124 offline tests at `7a4ba6d`. Real metadata coverage remains unknown. |
-| GT-02 link import | Implemented and checked offline | [Paste a public Replay link and click Import](REPLAY.md#import-from-a-shared-link). All 176 offline tests passed. Live import is unverified. |
-| GT-03 onward | Planned | SQLite v1 and explicit collection confirmation are next. |
+| GT-02 link import | Implemented and checked offline | [Paste a public Replay link and click Import](REPLAY.md#import-from-a-shared-link). Saved HTML remains available as a fallback. All 176 offline tests passed at `1675497`. |
+| GT-03 onward | Planned | After GT-02, add SQLite v1 and explicit collection confirmation. |
 
 Implementation evidence refers to local branch `gt-01-replay-parser`. The review found cases outside the passing suite. The preview does not write to a project.
 

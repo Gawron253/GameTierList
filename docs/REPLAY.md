@@ -48,7 +48,7 @@ With an independently provided count of 2, assert regular IDs **[902, 17]**, dem
 
 ### Import from a shared link
 
-**Decision, 16 December 2026.** The project owner approved a single user-initiated import of a publicly accessible Steam Replay. This supersedes the earlier browser-only choice. [Valve's Steam Subscriber Agreement, section 4.C](https://store.steampowered.com/subscriber_agreement/) restricts automation. Its application to this specific interaction remains uncertain. Valve has not confirmed an exception.
+**Decision, 16 December 2026.** The project owner approved a single user-initiated import of a publicly accessible Steam Replay. The user pastes a link, clicks **Import**, then reviews the games. This supersedes the earlier browser-only choice. [Valve's Steam Subscriber Agreement, section 4.C](https://store.steampowered.com/subscriber_agreement/) restricts automation. Its application to this specific interaction remains uncertain. Valve has not confirmed an exception.
 
 - **One action, one Replay.** Pasting or editing a link sends nothing. A recognized link fills in the year locally. Clicking **Import** starts one retrieval. The window blocks overlapping submissions. There are no automatic retries, background refreshes, crawling or requests for related assets.
 - **Validate before connecting.** [ReplayLink](../src/GameTierList.Infrastructure/ReplayLink.cs) accepts HTTPS Store paths on `store.steampowered.com` under `/replay/` or `/yearinreview/` with a profile, year and optional share segment, or a short `s.team/yYY/…` link. Import supports the optional language parameter `l`. Generic or signed-in routes such as `my` are browser-only. The input and each raw redirect must pass validation before a request. Only absolute HTTPS and root-relative redirects are supported. Stay in the selected year. A short code can expand to a Store profile and a vanity name can resolve to a numeric Steam ID. Reject a different short code, a return from Store to short links or a switch between numeric profiles.
@@ -57,6 +57,8 @@ With an independently provided count of 2, assert regular IDs **[902, 17]**, dem
 - **Keep the fallback explicit.** For private pages, denial, rate limits, timeouts or unsupported content, the preview explains the failure and offers **Open in browser** and **Choose HTML file**. Cancellation stops the operation. The app never launches the browser automatically or writes a project.
 
 [Fake HTTP tests](../tests/GameTierList.Infrastructure.Tests/ReplayImporterTests.cs) assert the exact request sequence and compare ordered rows and counts with the same saved HTML. [Offscreen WPF tests](../tests/GameTierList.Desktop.Tests/ReplayWindowTests.cs) check the button behavior and both fallbacks. No live Replay request was made to verify the importer. Live routing, service responses and availability remain unverified.
+
+Keep the offline checks for rejected redirects, cancellation and failure without retries. A rejected destination must receive zero requests. The same HTML must give equivalent previews through both import paths.
 
 ### Saved HTML and preview checks
 
