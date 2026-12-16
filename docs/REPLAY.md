@@ -38,7 +38,19 @@ With an independently provided count of 2, assert regular IDs **[902, 17]**, dem
 
 ## GT-02 · Connect the preview to a real page
 
+### Import from a shared link
+
+**Decision, 16 December 2026.** The project owner approved a single user-initiated import of a publicly accessible Steam Replay. The user pastes a link, clicks **Import**, then reviews the games. This feature is planned after the current GT-02 fixes. [Valve's Steam Subscriber Agreement, section 4.C](https://store.steampowered.com/subscriber_agreement/) restricts automation. Its application to this specific interaction remains uncertain. Valve has not confirmed an exception.
+
+- **One action, one Replay.** Pasting or editing a link sends nothing. Each explicit click starts one retrieval. Prevent overlapping submissions. No automatic retries, background refreshes, crawling or requests for related assets.
+- **Validate before connecting.** Accept only recognized HTTPS Replay routes on `store.steampowered.com` and Replay short links on `s.team`. Follow only the redirects needed to resolve that link. Validate every destination before requesting it and stop on loops or a bounded hop limit. A redirect is part of the same import.
+- **Keep it anonymous.** Never use Steam credentials, cookies or browser sessions. Keep share links, tokens and raw HTML out of logs, errors, project storage and exports.
+- **Reuse the saved-page preview.** Bound the overall time and response size, support cancellation and pass the HTML to the same inert reader. Apply the same year, count, classification and review rules. Never execute scripts or load page resources.
+- **Keep the fallback explicit.** For private pages, denied access, rate limits, timeouts or unsupported content, explain what happened and offer **Open in browser** and **Choose HTML file**. Cancellation stops the operation. No automatic browser launch or project write.
+
+Test offline with simulated HTTP responses and offscreen WPF checks. Verify the exact request sequence, rejected redirects with no request to the rejected destination, cancellation, failure without retries and equivalent previews from identical linked and saved HTML.
+
+### Saved HTML and preview checks
+
 - Accept a file selected by the user. Bound input size and nesting, parse inert HTML, then decode only the expected embedded data. Never execute scripts or load resources from the file. Verify the selected year and annual object. A sign-in page, inaccessible Replay or incompatible schema gets an actionable message.
-- Treat paste-a-link as the desired experience. Check supported access and [Valve's automation terms, section 4.C](https://store.steampowered.com/subscriber_agreement/) before enabling direct requests. Technical accessibility alone does not establish permission. If unresolved, offer opening the link in the user's browser and importing a saved page. Confirm that the saved file retains the required data.
-- For supported URL access, allow only recognized HTTPS Replay routes. Validate every redirect, including `s.team` short links, use bounded downloads and cancellation, and avoid credentials, cookies and background crawling. Never persist a share token in logs or project archives.
 - Compare the preview against a user-authorized sample locally, including IDs beyond the top ten. Record only non-identifying outcomes. Test cancellation, deliberate count drift, nested lookalike lists and unavailable metadata. Make confirmation explicit before any write.

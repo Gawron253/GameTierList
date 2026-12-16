@@ -10,7 +10,8 @@ The first milestone is a board you can export from a real year of play. A person
 | GT-01 | Complete | Claude and Neon accepted the offline parser. All 50 tests passed at `91b9086`. |
 | GT-02 | Saved HTML preview implemented | At `78fad8c`, 86 offline tests passed, including the offscreen WPF preview. One static English Replay was checked. Links open in the browser. |
 | GT-02 follow-up | Next | [Verify the annual count and assess metadata](#before-gt-03) before saving collections. |
-| GT-03 onward | Planned | Start SQLite v1 after the follow-up. |
+| GT-02 link import | After the current fixes | [Paste a public Replay link and click Import](REPLAY.md#import-from-a-shared-link). Keep saved HTML as a fallback. |
+| GT-03 onward | Planned | Start SQLite v1 after the GT-02 work. |
 
 Implementation evidence refers to local branch `gt-01-replay-parser`. The review found cases outside the passing suite. The preview does not write to a project.
 
@@ -27,7 +28,7 @@ The 16 December 2026 review identified three tasks for the GT-02 follow-up.
 | ID | User outcome | Implementation and acceptance |
 | --- | --- | --- |
 | GT-01 | Get an accurate year of games | Build the offline parser and tests in [the first task](REPLAY.md). Prove the exact ID sets, classification, source order and invalid-input behavior. |
-| GT-02 | Preview a Replay | Extract from a user-saved page and evaluate direct link support, including short links. Show year, game count, optional demos and warnings in a minimal WPF window. Compare against an authorized reference locally. Closed access, layout changes, cancellation and count mismatches must leave the project untouched. |
+| GT-02 | Preview a Replay | Accept a saved page or one explicitly requested public Replay link, including a short link. Show the same year, game count, optional demos and warnings in WPF for both paths. Compare against an authorized reference locally. Closed access, layout changes, cancellation and count mismatches must leave the project untouched. |
 | GT-03 | Save and curate a collection | Require confirmation before saving. Resolve unknown flags and count disagreements explicitly. Include regular games by default. Support search, bulk selection, reordering and title overrides. Apply the [storage checks](#sqlite-v1-checks). |
 | GT-04 | Recognize the games | Join verified title and portrait sources by annual AppID. Keep games with missing metadata using an editable title fallback and a retryable placeholder. Add bounded image checks, a local cover picker and cached 2:3 thumbnails. Test missing games, malformed images, duplicate titles and reverse download order without changing selection or order. |
 | GT-05 | Rank games | Create a board from included games in order. Offer S, A, B, C and D tiers, Unranked, custom tier names, colors and order, drag and keyboard moves. Test moves across wrapped rows, undo/redo, save failure, reopen and collection edits after ranking. |
