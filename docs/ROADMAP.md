@@ -15,11 +15,14 @@ The first release takes a year of play from Steam Replay to an exported tier boa
 | GT-03 save and reopen | Accepted at `cb6e0da` | [Review, save and reopen one year offline](../README.md#save-and-reopen-a-collection). Independent verification passed all 241 offline tests. |
 | GT-03 curation | Implemented locally at `a86b921` | [Find and arrange games](../README.md#find-and-arrange-games), review inclusion and save manual order. [All 260 offline cases passed](WORKFLOW.md#build-and-test). |
 | GT-04 | Implemented locally at `f272187` | [Find names and covers](../README.md#find-names-and-covers) without a Steam install. All 433 offline tests passed. Live provider coverage remains unverified. |
-| GT-04A | Next | [Named projects, multiple collections and autosave](#gt-04a-projects-and-autosave). Bring existing `.gamerank` files into a project without changing the originals. |
+| GT-04A | In progress | [Named projects, multiple collections and autosave](#gt-04a-projects-and-autosave). Bring existing `.gamerank` files into a project without changing the originals. |
 | GT-04B | Planned | [Collection views and appearance](#gt-04b-collection-views-and-appearance) in the project workspace. |
+| GT-04C | Planned before GT-05 | [Get Steam names and covers without a key](#gt-04c-steam-covers-without-a-key). Live access and coverage remain unverified. |
 | GT-05 onward | Planned | Create multiple independent boards in the project, then export a board as a PNG. |
 
 The current GT-04 build still asks for a new file to save a collection or edit a copy. GT-04A replaces that workflow. Existing Replay import, explicit online lookup, local options and the [compatibility limits](REPLAY.md#follow-up-compatibility-and-metadata) carry forward.
+
+The owner authorizes [copying and adapting AnimeTierlist code and tests](REUSE.md#reuse-policy) across these milestones. Start with the working implementation where it fits, including complete components.
 
 ## GT-04A Projects and autosave
 
@@ -36,6 +39,16 @@ Follow [AnimeTierlist's project workflow](REUSE.md#project-workflow-reference). 
 ## GT-04B Collection views and appearance
 
 Offer a poster grid alongside the existing sortable table, compact, standard and large cards, a details panel and light, dark and system theme options with high-contrast support. Keep the same collection, selection and edits when switching views. Preserve checkboxes, **Games only**, search, filters, scoped bulk actions, ordering, keyboard navigation and optional **Find names & covers**. Verify long lists, missing art, recycled cards, narrow layouts and theme switches. Opening a project must work offline.
+
+## GT-04C Steam covers without a key
+
+On a PC without Steam installed, open **Find names & covers** and select **Start lookup** to fill missing titles and official portrait covers. Make Steam the default choice when available. The Steam path should require no API key, account or sign-in.
+
+1. **Keep lookup separate.** Use embedded names and saved artwork first. Show the provider and number of missing AppIDs before connecting. Importing, opening a project or switching collections must never start a lookup. Send only the required game IDs and request options. Keep Replay links, profiles, statistics and credentials private.
+2. **Resolve by AppID.** Check [Steam Store Browse access and artwork limits](REUSE.md#steam-store-browse). Match each successful response to its requested AppID. Use returned portrait paths, including hashed paths. Prefer the larger valid portrait. Keep transfers and image decoding bounded, and preserve manual edits, order, inclusion and pinned covers even after late responses.
+3. **Keep partial results useful.** Show missing names and covers separately. Keep every game, including delisted games, demos and playtests. Offer an explicit retry or another choice. SteamGridDB remains optional for missing or alternative artwork, Wikidata for names, and local files for offline use. Never switch providers silently.
+
+**Acceptance.** Use fake HTTP with synthetic data to exercise multiple IDs, out-of-order results, missing fields, invalid paths or images, rate limits, cancellation and switching projects during lookup. Verify zero credential traffic on the Steam path. Reopen offline with permitted cached thumbnails and titles intact. Record any limits on access, caching and export separately from test results. If the endpoint is unavailable, report the gap and keep curation and ranking usable.
 
 ## Before GT-03
 
@@ -55,10 +68,11 @@ The 16 December 2026 review identified three tasks for the GT-02 follow-up. The 
 | GT-04 | Recognize the games | Use exact annual AppIDs for embedded, online and local details. Basic provider lookup moved here from GT-09. Keep games with missing metadata using an editable title fallback and a retryable placeholder. Add bounded image checks, a local cover picker and cached 2:3 thumbnails. Test missing games, malformed images, duplicate titles and reverse download order without changing selection or order. |
 | GT-04A | Manage projects | [Create, reopen and autosave projects](#gt-04a-projects-and-autosave) with multiple named collections and a read-only import path for older files. |
 | GT-04B | Browse collections | [Switch between the poster grid and table](#gt-04b-collection-views-and-appearance) with shared editing controls and display preferences. |
+| GT-04C | Find Steam artwork without setup | [Look up missing names and portrait covers by AppID](#gt-04c-steam-covers-without-a-key) without requiring SteamGridDB or an installed library. |
 | GT-05 | Rank games | Create several named boards from one collection. Each starts with the included games in Unranked in manual order. Offer S, A, B, C and D tiers, custom names, colors, adding, removing and reordering tiers, drag and keyboard moves. Rename, reorder and delete boards in the sidebar. Verify two different rankings survive autosave, undo/redo, reopen and later collection edits independently. |
 | GT-06 | Export and run offline | Render a PNG from the saved board, optionally including Unranked. Verify order, long titles, missing art, high DPI and off-screen rows. Package a self-contained win-x64 build. Exercise the full flow on a clean Windows profile, then reopen, edit and export disconnected. |
 
-**First usable release** — GT-01 through GT-06, including GT-04A and GT-04B. Verify project creation, collection import, ranking, offline restart and PNG export in the same project. Record which import paths were demonstrated. Packaging locally does not publish a release.
+**First usable release** — GT-01 through GT-06, including GT-04A, GT-04B and GT-04C. Verify project creation, collection import, ranking, offline restart and PNG export in the same project. Record which import and lookup paths were demonstrated. Packaging locally does not publish a release.
 
 ### SQLite v1 checks
 
@@ -171,3 +185,7 @@ No personal Replay, actual provider requests, API keys, installed games or deskt
 ### 2026-12-16 · Project workflow decision
 
 The owner requested AnimeTierlist's project model. GT-04A and GT-04B now precede ranking. GT-05 includes multiple boards from the outset. GT-07 covers reviewed updates. This is a planning change. The last tested build at `f272187` still uses standalone files.
+
+### 2026-12-16 · Steam artwork and code reuse
+
+The owner requested a Steam lookup without a personal key before GT-05 and approved copying and adapting working AnimeTierlist components. GT-04C is planned. The GT-04 build at `f272187` still requires SteamGridDB for online covers.

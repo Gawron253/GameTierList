@@ -2,7 +2,11 @@
 
 Use the [AnimeTierlist source at 4c7bf58](https://github.com/Gawron253/AnimeTierlist/tree/4c7bf58deef7050ec510baed5212d91bbe6ee83e) as a read-only reference. It is the newer of the two checkouts examined. Comparing Git trees with P1 at `ad28214` showed identical board, collection and session core files, while the newer app has additional collection filters, HTTP changes and different packaging. The review was static. Only the SDK configuration was carried over. Application code and tests were reviewed without running them.
 
-**Decision** — Keep a standalone Windows app. Port narrowly useful code and its tests as each task needs them. A shared package would couple two release cycles before the game model is stable.
+## Reuse policy
+
+The owner explicitly approved copying and adapting most of AnimeTierlist on 16 December 2026. Prefer its working implementation when the behavior fits. This includes complete C# and XAML components, themes, project and session handling, collection controls, tier boards, exports and their tests. The table below suggests starting points and does not limit the amount of code that may be reused.
+
+Copy from the read-only reference into GameTierList. Record the source paths and commit, carry over the [copyright and license notice](#replace-or-omit) for substantial copies, and adapt namespaces, bindings, data models and test expectations. Keep GameTierList independently buildable. Preserve working game features, existing save compatibility, source-year statistics and the explicit network actions. Verify the adapted behavior with game fixtures.
 
 Paths below are relative to `src/AnimeTierlist.<layer>/` in the pinned tree. Tests live under `tests/AnimeTierlist.<layer>.Tests/`.
 
@@ -34,7 +38,7 @@ The desktop and storage code are independent implementations. The reusable ideas
 | GT-01 | Root `Directory.Build.props`, `Directory.Packages.props`, `global.json` and `Core.Tests` project | Adopt the SDK and test-runner pattern. Pin only used packages. Keep a clean locked restore. |
 | GT-04A | [Project workflow reference](#project-workflow-reference) | Adapt the project picker, sidebar, ordered writes, recovery and session tests to games. |
 | GT-04 | Infrastructure `Assets/ImageValidator.cs`, `AssetStore.cs` and `ThumbnailCache.cs`, Desktop `Services/ThumbnailLoader.cs` | Keep bounded decode, hashed originals, disposable thumbnails and off-dispatcher work. Exercise corrupt images, damaged cache, cancellation and rapid scrolling. |
-| GT-04–05 | Desktop `Controls/VirtualizingTilePanel.cs`, `PosterGridListBox.cs`, `BoardDropCalculator.cs` and `Themes/` | Reuse the virtualized grid, theme handling and common geometry for caret and drop. Port tests for recycled tiles, wrapped rows, empty tiers and keyboard moves. |
+| GT-04B–05 | Desktop `Controls/VirtualizingTilePanel.cs`, `PosterGridListBox.cs`, `BoardDropCalculator.cs` and `Themes/` | Reuse the virtualized grid, theme handling and common geometry for caret and drop. Port tests for recycled tiles, wrapped rows, empty tiers and keyboard moves. |
 | GT-05 | Core `Boards.cs`, `Collections.cs` and Desktop `ViewModels/BoardViewModel.cs` | Keep independent board snapshots, colors, placement checks and Unranked. Replace `LiveChartId` and the anime copy-number feature with one game per board. Start with `BoardTests.cs` and `BoardViewKeyboardTests.cs`. |
 | GT-06 | Infrastructure `Exports/BoardPngExporter.cs` and `Portable/`, `tools/release/Build-Release.ps1` at repository root | Preserve viewport-independent layout, pixel limits and writable data-root fallback. The old 120 × 170 cover box needs 2:3 geometry, for example 120 × 180. Test the exported pixels and bounds. |
 | GT-07–12 | Desktop `ViewModels/RefreshReviewViewModel.cs`, `BoardUpdateViewModel.cs` and `CollectionViewModel.cs` | Adapt preview-before-apply and view-only filtering. Test that inclusion, manual art and independent placements survive refresh. |
@@ -53,9 +57,16 @@ For any substantial port, record the upstream file and revision, retain the [MIT
 | Source | Intended use and fallback |
 | --- | --- |
 | Steam Replay and Store | [Replay contract](REPLAY.md). Prefer metadata supplied with the year. Use supported lookups only when available. Keep local titles and images usable without them. |
+| [Steam Store Browse](#steam-store-browse) | GT-04C targets a key-free lookup for names and official library portraits. Keep this explicit and separate from Replay import. |
 | [SteamGridDB](https://github.com/SteamGridDB/node-steamgriddb#get-grids-by-steam-app-id) | GT-04 uses the keyed [v2 API](https://www.steamgriddb.com/api/v2) by Steam AppID for names and a portrait. Retain the grid number. See the [terms and limits](REPLAY.md#optional-online-details) before distribution. GT-09 can add alternate choices. |
 | [Wikidata](https://www.wikidata.org/wiki/Property:P1733) | GT-04 uses a [key-free query](https://www.wikidata.org/wiki/Wikidata:SPARQL_query_service/API) for an unambiguous English or default label. [Structured data is CC0](https://www.wikidata.org/wiki/Wikidata:Licensing). |
 | [Steam catalogue](https://partner.steamgames.com/doc/webapi/IStoreService#GetAppList) | GetAppList requires a key and pages through a catalogue. It has no exact AppID filter. Do not fetch a catalogue to fill a few gaps. |
 | [PCGamingWiki](https://www.pcgamingwiki.com/wiki/API) | Start with links. Check current Cargo authentication, limits and attribution before enabling structured queries by Steam AppID. |
 | [SteamDB](https://steamdb.info/faq/) | User-opened links only. The FAQ disallows scraping. |
 | [Steam Web API](https://partner.steamgames.com/doc/webapi/IPlayerService#GetOwnedGames) | Evaluate GetOwnedGames for the library feature. Check [key requirements](https://steamcommunity.com/dev) and visibility first. An owned-games list cannot establish the Replay year. |
+
+### Steam Store Browse
+
+Valve describes the [600 × 900 library capsule](https://partner.steamgames.com/doc/store/assets/libraryassets). The [Store Browse protocol](https://github.com/SteamDatabase/Protobufs/blob/master/steam/steammessages_storebrowse.steamclient.proto) exposes portrait fields. [Trophy Locker](https://github.com/Adam-Dickinson/Trophy-Locker/blob/main/docs/PROVIDERS.md) and [SteamBIG](https://github.com/koksny/SteamBIG/blob/main/docs/STEAM_API.md) report key-free access to `IStoreBrowseService/GetItems/v1` with `include_assets`. The endpoint is absent from the [public Steamworks Web API reference](https://partner.steamgames.com/doc/webapi). Treat those reports as leads. Verify current access, usage limits and artwork permissions before relying on it or including downloaded images in exports.
+
+For [GT-04C](ROADMAP.md#gt-04c-steam-covers-without-a-key), request only missing details in bounded batches. Inspect `library_capsule_2x` and `library_capsule` with the returned `asset_url_format`. Validate the exact AppID and permitted relative path before constructing an HTTPS URL on an approved Steam CDN host. Reject redirects, unrelated hosts, mismatched IDs and unsafe paths. Never guess a fixed filename or use an arbitrary URL supplied by a saved page. Reuse the existing download limits, image validation and offline storage where permitted. Keep public reports, synthetic tests and any separately authorized live evidence distinct.
