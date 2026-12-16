@@ -201,3 +201,5 @@ The GT-04A test build at `3068b5e` passed 42 packaged desktop tests. All 407 arc
 ### GT-04C verification
 
 The GT-04B package at `7e3e16e` passed 45 desktop cases and all 408 archived files matched. GT-04C defaults to Steam on explicit lookup, keeps previous options and shows unresolved fields separately. It validates templates, AppID, hashes, host, image type and dimensions. Tests cover partial replies, reordering, redirects, rate limits, credentials, project switch protection, cancellation and offline restart. [All 487 offline cases passed](WORKFLOW.md#gt-04c-steam-preview). Only public documentation and implementation reports informed this experimental path. No live endpoint, coverage, permission to cache or export rights were confirmed. GT-05 has not started.
+
+The separate Windows x64 package built from `5012fa0` passed all 49 desktop tests with its packaged DLLs. All 408 ZIP entries and five README renders matched by SHA-256. The GT-04B and GT-04C packages contain the upstream MIT notice. Earlier test ZIP hashes were unchanged. The new archive SHA-256 is `A9F9CE875AA371A149A1807507DB23F73813F703CA1C0FDE6F5C6014C6DE4CC2`.
