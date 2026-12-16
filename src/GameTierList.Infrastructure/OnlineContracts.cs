@@ -2,7 +2,7 @@ using GameTierList.Core;
 
 namespace GameTierList.Infrastructure;
 
-public enum DetailsProvider { Wikidata, SteamGridDb }
+public enum DetailsProvider { Wikidata, SteamGridDb, Steam }
 public enum LookupIssue { None, Missing, InvalidKey, RateLimited, Network, InvalidResponse, InvalidImage, Limit }
 
 public readonly record struct DetailRequest(uint AppId, bool NeedTitle, bool NeedCover)
@@ -16,7 +16,7 @@ public readonly record struct DetailRequest(uint AppId, bool NeedTitle, bool Nee
         foreach (var row in rows.OrderBy(e => e.Observation.AppId))
         {
             bool title = row.TitleOverride == null && row.SourceTitle == null;
-            bool cover = provider == DetailsProvider.SteamGridDb && row.Cover == null && room > 0;
+            bool cover = provider != DetailsProvider.Wikidata && row.Cover == null && room > 0;
             if (cover) room--;
             if (title || cover) needed.Add(new(row.Observation.AppId, title, cover));
         }

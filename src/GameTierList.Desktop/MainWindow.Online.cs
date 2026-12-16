@@ -14,8 +14,9 @@ public partial class MainWindow
     private readonly IOnlineDetails online;
 
     private bool LookupOpen => LookupPanel.Visibility == Visibility.Visible;
-    private DetailsProvider Provider => UseSteamGrid.IsChecked == true ? DetailsProvider.SteamGridDb : DetailsProvider.Wikidata;
-    private string ProviderName => Provider == DetailsProvider.SteamGridDb ? "SteamGridDB" : "Wikidata";
+    private DetailsProvider Provider => UseSteam.IsChecked == true ? DetailsProvider.Steam :
+        UseSteamGrid.IsChecked == true ? DetailsProvider.SteamGridDb : DetailsProvider.Wikidata;
+    private string ProviderName => Provider == DetailsProvider.Steam ? "Steam" : Provider == DetailsProvider.SteamGridDb ? "SteamGridDB" : "Wikidata";
 
     private void FindDetailsClick(object sender, RoutedEventArgs e)
     {
@@ -28,7 +29,7 @@ public partial class MainWindow
         ProjectBar.IsEnabled = Sidebar.IsEnabled = false;
         Results.IsEnabled = Back.IsEnabled = false;
         ResetLookup();
-        (UseSteamGrid.IsChecked == true ? UseSteamGrid : UseWikidata).Focus();
+        (UseSteam.IsChecked == true ? UseSteam : UseSteamGrid.IsChecked == true ? UseSteamGrid : UseWikidata).Focus();
     }
 
     private void HideLookup()
@@ -56,18 +57,19 @@ public partial class MainWindow
     {
         bool grids = Provider == DetailsProvider.SteamGridDb;
         KeySetup.Visibility = grids ? Visibility.Visible : Visibility.Collapsed;
-        NamesNote.Visibility = grids ? Visibility.Collapsed : Visibility.Visible;
+        NamesNote.Visibility = Provider == DetailsProvider.Wikidata ? Visibility.Visible : Visibility.Collapsed;
+        SteamNote.Visibility = Provider == DetailsProvider.Steam ? Visibility.Visible : Visibility.Collapsed;
         var requests = DetailRequest.Missing(editor!.Entries, Provider);
         int names = requests.Count(r => r.NeedTitle);
         int covers = requests.Count(r => r.NeedCover);
         StartLookup.IsEnabled = requests.Length != 0;
-        string wanted = covers == 0 ? Quantity(names, "name") : names == 0 ? Quantity(covers, "cover")
+        string wanted = Provider == DetailsProvider.Wikidata ? Quantity(names, "name")
             : $"{Quantity(names, "name")} and {Quantity(covers, "cover")}";
         LookupScope.Text = requests.Length != 0
             ? $"Missing {wanted}. {ProviderName} is a third-party service. It will receive " +
                 Quantity(requests.Length, "Steam AppID") + (grids ? " and your API key." : ".") +
                 " This includes hidden and skipped entries. No playtime, session counts or Replay link are sent."
-            : !grids ? "Every entry already has a name. Wikidata has no covers to add."
+            : Provider == DetailsProvider.Wikidata ? "Every entry already has a name. Wikidata has no covers to add."
             : editor.Entries.Any(e => e.Cover == null) ? $"Limit of {Cover.MaxPerCollection} covers reached. Remove one to look up another."
             : "Every entry already has a name and cover.";
         return requests.Length;
@@ -137,7 +139,7 @@ public partial class MainWindow
             activeOperation = null;
             SetLookupBusy(false);
         }
-        if (editor != current || !LookupOpen) return;
+        if (editor != current || !LookupOpen || Session?.Status == Infrastructure.Data.ProjectStatus.Failed) return;
         if (report == null)
             SetLookupNotice("Lookup cancelled. Nothing was changed.", NoticeKind.Info);
         else
@@ -212,6 +214,7 @@ public partial class MainWindow
         LookupIssue.InvalidResponse => $"{ProviderName} sent a reply this app could not read. Try again later.",
         LookupIssue.InvalidImage => "Some covers could not be used. Try again or choose your own with + in the list.",
         LookupIssue.Limit => "This lookup reached its limit. Try again to continue with the rest.",
+        _ when Provider == DetailsProvider.Steam => "Steam has no usable match for the rest. Try SteamGridDB, Wikidata or your own files.",
         _ => $"{ProviderName} has no match for them. Close this panel to type a name or choose a cover with +."
     };
 

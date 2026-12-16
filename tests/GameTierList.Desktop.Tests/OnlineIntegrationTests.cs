@@ -13,9 +13,8 @@ namespace GameTierList.Desktop.Tests;
 
 public sealed partial class ReplayWindowTests
 {
-    private static byte[] Portrait(bool jpeg)
+    private static byte[] Portrait(bool jpeg, int width = 600, int height = 900)
     {
-        const int width = 600, height = 900;
         byte[] rgb = new byte[width * height * 3];
         for (int i = 0; i < rgb.Length; i += 3)
         {
@@ -94,6 +93,7 @@ public sealed partial class ReplayWindowTests
             window.Link.Text = SampleLink;
             await ClickImport(window);
             Click(window.FindDetails);
+            window.UseSteamGrid.IsChecked = true;
             window.ApiKey.Password = FakeKey;
             Assert.Empty(transport.Calls);
             await ClickAndWait(window, window.StartLookup);

@@ -41,7 +41,7 @@ dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filte
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.SavedReplayPageTests --filter-class GameTierList.Infrastructure.Tests.ReplayLinkTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ReplayImporterTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.CollectionStoreTests --filter-class GameTierList.Infrastructure.Tests.CollectionEditorTests --filter-class GameTierList.Infrastructure.Tests.GameDetailsTests
-dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ProviderHttpTests --filter-class GameTierList.Infrastructure.Tests.OnlineDetailsTests --filter-class GameTierList.Infrastructure.Tests.SteamGridDbTests --filter-class GameTierList.Infrastructure.Tests.WikidataNamesTests
+dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ProviderHttpTests --filter-class GameTierList.Infrastructure.Tests.OnlineDetailsTests --filter-class GameTierList.Infrastructure.Tests.SteamGridDbTests --filter-class GameTierList.Infrastructure.Tests.WikidataNamesTests --filter-class GameTierList.Infrastructure.Tests.SteamStoreTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ProjectTests
 dotnet build tests/GameTierList.Desktop.Tests --no-restore --disable-build-servers -m:1
 dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Project*' --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Views*'
@@ -136,3 +136,9 @@ From a clean writable folder on a Windows machine without a development SDK, lau
 ### GT-04B views
 
 The [view tests](../tests/GameTierList.Desktop.Tests/ViewTests.cs) share the real WPF window and a temporary project. Inspect `inspector-1044.png`, `poster-columns-904.png`, `light-cards.png` and `table-detail-904.png`. Include the upstream MIT notice in local builds. The project and view group passed all nine cases. Locked restore and rebuild succeeded with zero warnings and errors. The suite passed 450 cases without skips. Windows high contrast and system preferences were simulated. Test actual Windows preference changes, UI Automation and physical input separately.
+
+### GT-04C Steam preview
+
+[Store tests](../tests/GameTierList.Infrastructure.Tests/SteamStoreTests.cs) and [desktop integration](../tests/GameTierList.Desktop.Tests/SteamProjectTests.cs) use generated responses and pixels. Run the SteamStoreTests, ProviderHttpTests, OnlineDetailsTests, CollectionEditorTests and ProjectTests classes together, followed by the Online*, Project* and Views* desktop methods. Inspect `steam-start-904.png` and `steam-partial-1044.png`. Refresh the README lookup image from the first render. Keep live service checks separate.
+
+The focused run passed 82 infrastructure cases and 23 offscreen cases. The full locked run passed all 487 tests with no skips and zero build warnings or errors. At both window sizes the real decoder, project writer and a fresh window retained a synthetic 300 × 450 portrait and title with no second lookup. The existing SteamGridDB decoder still requires 600 × 900. Imported overrides with surrounding spaces now survive untouched. See [access and caching limits](REUSE.md#steam-store-browse).

@@ -563,7 +563,7 @@
                                         <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                                         <Setter TargetName="Dot" Property="Visibility" Value="Visible"/>
                                     </Trigger>
-                                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="White"/></Trigger>
+                                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Ink}"/></Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
                         </Setter.Value>
@@ -638,19 +638,28 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="10"/>
                                     <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <RadioButton x:Name="UseSteamGrid" GroupName="DetailsSource" Style="{StaticResource Source}" IsChecked="True"
+                                <RadioButton x:Name="UseSteam" GroupName="DetailsSource" Style="{StaticResource Source}" IsChecked="True"
+                                             Checked="ProviderChanged" AutomationProperties.Name="Steam. Names and covers without a key.">
+                                    <StackPanel>
+                                        <TextBlock Text="Steam" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Names + covers · no key" Style="{StaticResource Subtle}"/>
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="UseSteamGrid" Grid.Column="2" GroupName="DetailsSource" Style="{StaticResource Source}"
                                              Checked="ProviderChanged" AutomationProperties.Name="SteamGridDB. Names and covers. Needs your API key.">
                                     <StackPanel>
                                         <TextBlock Text="SteamGridDB" FontWeight="SemiBold"/>
-                                        <TextBlock Text="Names and covers · your API key" Style="{StaticResource Subtle}"/>
+                                        <TextBlock Text="Names + covers · key" Style="{StaticResource Subtle}"/>
                                     </StackPanel>
                                 </RadioButton>
-                                <RadioButton x:Name="UseWikidata" Grid.Column="2" GroupName="DetailsSource" Style="{StaticResource Source}"
+                                <RadioButton x:Name="UseWikidata" Grid.Column="4" GroupName="DetailsSource" Style="{StaticResource Source}"
                                              Checked="ProviderChanged" AutomationProperties.Name="Wikidata. Names only, in English. No key. Some games are missing.">
                                     <StackPanel>
                                         <TextBlock Text="Wikidata" FontWeight="SemiBold"/>
-                                        <TextBlock Text="Names only · no key · English, partial" Style="{StaticResource Subtle}"/>
+                                        <TextBlock Text="Names only · no key" Style="{StaticResource Subtle}"/>
                                     </StackPanel>
                                 </RadioButton>
                             </Grid>
@@ -666,6 +675,8 @@
                                 <PasswordBox x:Name="ApiKey" MaxLength="256" AutomationProperties.Name="SteamGridDB API key"/>
                                 <TextBlock Style="{StaticResource Subtle}" Margin="0,5,0,0" Text="Key kept until this window closes. Keep downloaded art private and check SteamGridDB’s terms."/>
                             </StackPanel>
+                            <TextBlock x:Name="SteamNote" Style="{StaticResource Subtle}" Margin="0,14,0,0" Visibility="Collapsed"
+                                       Text="Experimental Steam Store lookup. No installation or sign-in required. Matches vary. Your project stores names and cover thumbnails locally. Keep artwork private."/>
                             <TextBlock x:Name="NamesNote" Style="{StaticResource Subtle}" Margin="0,14,0,0" Visibility="Collapsed"
                                        Text="Community-edited English names, free to use under CC0. Some games have no match and keep their Steam App number. Add covers yourself with + in the list."/>
                             <Border Background="{DynamicResource Raised}" CornerRadius="6" Padding="12,9" Margin="0,14,0,0">

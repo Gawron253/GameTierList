@@ -40,18 +40,19 @@ In review or an open collection, choose **Find names & covers…**. GameTierList
 
 ![Choose a source and see how many Steam AppIDs will be sent](docs/images/lookup.png)
 
-- **SteamGridDB** finds names and covers. Choose **Open preferences**, sign in to [SteamGridDB](https://www.steamgriddb.com/profile/preferences) and generate your own API key under **API**. Paste it into the masked box. The app keeps the key until you close the window and sends it only to the SteamGridDB API.
+- **Steam** is selected by default. Choose **Start lookup** for Steam Store names and library portraits. No sign-in, API key or Steam installation is needed. This experimental option uses an undocumented endpoint. Some games may be missing, and live access is unverified.
+- **SteamGridDB** is optional for gaps. To try it instead of an existing cover, remove that cover first. Choose **Open preferences**, sign in to [SteamGridDB](https://www.steamgriddb.com/profile/preferences) and generate your own API key under **API**. Paste it into the masked box. The app keeps the key until you close the project or window and sends it only to the SteamGridDB API.
 - **Wikidata** finds names without a key. Community labels can differ from Steam’s names. Some games have no match.
 
-Select **Start lookup** to send the displayed number of Steam AppIDs to that service. This includes hidden and skipped rows with missing details. GameTierList never sends the service your Replay link, account ID, play statistics or library files. SteamGridDB covers come from its image server.
+Select **Start lookup** to send the displayed number of Steam AppIDs to that service. This includes hidden and skipped rows with missing details. GameTierList never sends the service your Replay link, account ID, play statistics or library files. Cover requests go to the selected service’s image server. Each lookup uses one provider.
 
 **Cancel lookup** discards that attempt. If a service stops early, you can keep partial results and choose **Try again** for remaining gaps. **Undo** reverses one lookup. You can always edit a title, including a placeholder like `Steam App 902`.
 
 **Offline options** · Choose **Use a local Steam folder offline…** for a folder containing `steamapps` or `appcache`. Click **+** or a cover to pick your own PNG or JPEG up to 8 MiB. Select the row and choose **Remove cover** to clear it. Hover for a larger preview and the SteamGridDB grid number when available.
 
-**Saving** · A draft keeps results when you create the collection. Existing collections autosave results. It holds up to 800 center-cropped 200 × 300 covers. Keep downloaded art private and check [SteamGridDB’s terms](https://www.steamgriddb.com/terms) before sharing. Missing details never block saving.
+**Saving** · A draft keeps results when you create the collection. Existing collections autosave results. Each collection holds up to 800 center-cropped 200 × 300 covers. Keep downloaded art private. Confirm rights before sharing or exporting. See [Steam’s API terms](https://steamcommunity.com/dev/apiterms), [SteamGridDB’s terms](https://www.steamgriddb.com/terms) and [access limits](docs/REUSE.md#steam-store-browse). Missing details never block saving.
 
-**Compatibility** · No API key is needed to import, save or reopen. Projects have their own format. Older app versions cannot open them. Keep your original standalone files.
+**Compatibility** · No API key is needed to import, save or reopen. Projects have their own format. Builds before GT-04A cannot open them. Keep your original standalone files.
 
 ### Switch views
 
@@ -80,7 +81,7 @@ Compare the game count with **Games Played** on the same year’s Replay. Demos 
 
 ### What gets saved?
 
-Pasting a link sends nothing. **Import games** requests that Replay from Steam without signing you in. Saved files are read offline. Only **Create collection** adds a draft. The local project database contains your annual game history, including skipped rows, available statistics, count review, choices, imported names, title edits and cover thumbnails. Treat it as private. GameTierList leaves out the Replay link, profile, HTML, API key, original image files and source paths. Your browser may keep its own history and files.
+Pasting a link sends nothing. **Import games** requests that Replay from Steam without signing you in. Saved files are read offline. Only **Create collection** adds a draft. Projects are stored in the folder you choose on your PC. There is no app-operated cloud storage or telemetry. The local project database contains your annual game history, including skipped rows, available statistics, count review, choices, imported names, title edits and cover thumbnails. Treat it as private. GameTierList leaves out the Replay link, profile, HTML, API key, original image files and source paths. Your browser may keep its own history and files.
 
 ## Run the preview
 

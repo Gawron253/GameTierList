@@ -65,6 +65,11 @@ public sealed partial class ReplayWindowTests
             await window.PreviewFileAsync(path, 2026, null);
             Assert.False(Shown(window.LookupPanel));
             Click(window.FindDetails);
+            Assert.True(window.UseSteam.IsChecked);
+            Assert.False(Shown(window.KeySetup));
+            Assert.True(Shown(window.SteamNote));
+            await RenderAsync(window, $"online-steam-{width}", width, height);
+            window.UseSteamGrid.IsChecked = true;
             await RenderAsync(window, $"online-key-{width}", width, height);
             Assert.True(window.UseSteamGrid.IsChecked);
             Assert.True(Shown(window.ApiKey));
@@ -144,6 +149,7 @@ public sealed partial class ReplayWindowTests
                 throw new InvalidOperationException();
             };
             Click(window.FindDetails);
+            window.UseSteamGrid.IsChecked = true;
             window.ApiKey.Password = $" {FakeKey} ";
             var pending = ClickAndWait(window, window.StartLookup);
             await started.Task.WaitAsync(token);

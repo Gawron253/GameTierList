@@ -660,7 +660,7 @@ public sealed partial class ReplayWindowTests
         }
         if (window.LookupPanel.Visibility == Visibility.Visible)
         {
-            List<FrameworkElement> controls = [window.UseSteamGrid, window.UseWikidata, window.OpenKeyPage, window.ApiKey, window.LookupScope,
+            List<FrameworkElement> controls = [window.UseSteam, window.SteamNote, window.UseSteamGrid, window.UseWikidata, window.OpenKeyPage, window.ApiKey, window.LookupScope,
                 window.NamesNote, window.LookupStatus, window.LookupProgressBar, window.SteamFolder, window.CloseLookup, window.StartLookup];
             foreach (var control in controls.Where(Shown))
             {

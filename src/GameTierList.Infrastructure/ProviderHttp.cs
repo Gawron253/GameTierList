@@ -38,7 +38,12 @@ internal sealed class ProviderHttp : IProviderHttp, IDisposable
         bool image = uri.Host == "cdn2.steamgriddb.com" && uri.AbsolutePath.StartsWith("/grid/", StringComparison.Ordinal)
             && uri.Query.Length == 0;
         bool names = uri.Host == "query-next.wikidata.org" && uri.AbsolutePath == "/sparql";
-        if (!api && !image && !names) return Fail(LookupIssue.InvalidResponse);
+        bool steam = uri.Host == "api.steampowered.com" && uri.AbsolutePath == "/IStoreBrowseService/GetItems/v1/" &&
+            uri.Query.StartsWith("?input_json=", StringComparison.Ordinal) && !uri.Query.Contains('&');
+        bool capsule = SteamStore.IsImage(uri);
+        if (!api && !image && !names && !steam && !capsule) return Fail(LookupIssue.InvalidResponse);
+        var provider = names ? DetailsProvider.Wikidata : steam || capsule ? DetailsProvider.Steam : DetailsProvider.SteamGridDb;
+        image |= capsule;
         if (api ? !ValidKey(bearer) : bearer != null) return Fail(LookupIssue.InvalidKey);
         if (requests-- <= 0 || remaining <= 0) return Fail(LookupIssue.Limit);
 
@@ -48,7 +53,7 @@ internal sealed class ProviderHttp : IProviderHttp, IDisposable
         if (!request.Headers.Accept.TryParseAdd(accept)) return Fail(LookupIssue.InvalidResponse);
         if (api) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
 
-        if (!await pacing.ReserveAsync(names, token).ConfigureAwait(false)) return Fail(LookupIssue.RateLimited);
+        if (!await pacing.ReserveAsync(provider, token).ConfigureAwait(false)) return Fail(LookupIssue.RateLimited);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(timeout);
         try
@@ -58,7 +63,7 @@ internal sealed class ProviderHttp : IProviderHttp, IDisposable
             switch (response.StatusCode)
             {
                 case HttpStatusCode.TooManyRequests:
-                    pacing.Limit(names, response.Headers.RetryAfter);
+                    pacing.Limit(provider, response.Headers.RetryAfter);
                     return Fail(LookupIssue.RateLimited);
                 case HttpStatusCode.NotFound: return Fail(LookupIssue.Missing);
                 case HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden when api:
@@ -120,25 +125,23 @@ internal sealed class ProviderHttp : IProviderHttp, IDisposable
 internal sealed class ProviderPacing(TimeProvider clock, TimeSpan spacing)
 {
     private DateTimeOffset next;
-    private DateTimeOffset namesAfter;
-    private DateTimeOffset gridsAfter;
+    private readonly Dictionary<DetailsProvider, DateTimeOffset> resume = [];
 
-    internal async Task<bool> ReserveAsync(bool names, CancellationToken token)
+    internal async Task<bool> ReserveAsync(DetailsProvider provider, CancellationToken token)
     {
         var now = clock.GetUtcNow();
-        if (now < (names ? namesAfter : gridsAfter)) return false;
+        if (now < resume.GetValueOrDefault(provider)) return false;
         if (now < next) await Task.Delay(next - now, clock, token).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
         next = clock.GetUtcNow() + spacing;
         return true;
     }
 
-    internal void Limit(bool names, RetryConditionHeaderValue? header)
+    internal void Limit(DetailsProvider provider, RetryConditionHeaderValue? header)
     {
         var now = clock.GetUtcNow();
         var wait = header?.Delta ?? (header?.Date - now) ?? TimeSpan.FromMinutes(1);
         var until = now + TimeSpan.FromSeconds(Math.Clamp(wait.TotalSeconds, 60, 86400));
-        if (names) namesAfter = until;
-        else gridsAfter = until;
+        resume[provider] = until;
     }
 }

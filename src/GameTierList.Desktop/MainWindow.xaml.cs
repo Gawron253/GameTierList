@@ -26,7 +26,7 @@ public partial class MainWindow : Window
         Func<string?>? chooseFolder = null, Func<string?>? chooseCover = null, IOnlineDetails? online = null,
         string? dataRoot = null, Func<string, bool>? confirmDelete = null, Func<string?>? chooseRoot = null)
     {
-        this.online = online ?? new OnlineDetails(CoverImages.DecodeOnline);
+        this.online = online ?? new OnlineDetails(CoverImages.DecodeOnline, CoverImages.DecodeSteam);
         this.chooseFolder = chooseFolder ?? ChooseSteamFolder;
         this.chooseCover = chooseCover ?? ChooseCoverFile;
         this.importer = importer;

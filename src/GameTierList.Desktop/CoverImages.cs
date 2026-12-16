@@ -17,7 +17,9 @@ internal static class CoverImages
     internal static Cover Decode(byte[] bytes) => Decode(bytes, online: false);
     internal static Cover DecodeOnline(byte[] bytes) => Decode(bytes, online: true);
 
-    private static Cover Decode(byte[] bytes, bool online)
+    internal static Cover DecodeSteam(byte[] bytes) => Decode(bytes, online: true, allowHalf: true);
+
+    private static Cover Decode(byte[] bytes, bool online, bool allowHalf = false)
     {
         if (bytes.Length is < 24 or > 8 * 1024 * 1024) throw new InvalidDataException();
         ReadOnlySpan<byte> signature = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -26,7 +28,7 @@ internal static class CoverImages
         if (width is < 1 or > 8192 || height is < 1 or > 8192 || (long)width * height > 16_000_000)
             throw new InvalidDataException();
         // Inspect the payload independently of the catalog metadata.
-        if (online && (width != 600 || height != 900))
+        if (online && (width, height) != (600, 900) && !(allowHalf && (width, height) == (300, 450)))
             throw new InvalidDataException();
         try
         {

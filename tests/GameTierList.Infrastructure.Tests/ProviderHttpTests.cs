@@ -28,6 +28,11 @@ public sealed class ProviderHttpTests
         new(fake, pacing ?? new(TimeProvider.System, TimeSpan.Zero), timeout ?? TimeSpan.FromSeconds(5));
 
     [Theory]
+    [InlineData("https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=example", true)]
+    [InlineData("https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=example&key=synthetic", false)]
+    [InlineData("https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/7/sample.png", true)]
+    [InlineData("https://shared.akamai.steamstatic.com.invalid/store_item_assets/steam/apps/7/sample.png", false)]
+    [InlineData("https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/7/../8/sample.png", false)]
     [InlineData("http://www.steamgriddb.com/api/v2/games/steam/7", true)]
     [InlineData("https://www.steamgriddb.com/api/v1/", true)]
     [InlineData("https://www.steamgriddb.com.invalid/api/v2/", true)]

@@ -11,6 +11,7 @@ public sealed class CollectionEditor(CollectionSnapshot original)
     private readonly Stack<Revision> redo = new();
     private ImmutableList<CollectionEntry> entries = [.. original.Entries];
     private ImmutableHashSet<Guid>? suppressed;
+    private readonly Dictionary<Guid, string?> originalTitles = original.Entries.ToDictionary(e => e.GameId, e => e.TitleOverride);
     private Guid? typing;
 
     public IReadOnlyList<CollectionEntry> Entries => entries;
@@ -155,7 +156,8 @@ public sealed class CollectionEditor(CollectionSnapshot original)
         Entries = [.. entries.Select(entry =>
         {
             // An independently discovered source name can equal a prior manual edit.
-            if (entry.TitleOverride == null || entry.TitleOverride == entry.DefaultTitle) return entry;
+            if (entry.TitleOverride == null || entry.TitleOverride == entry.DefaultTitle ||
+                entry.TitleOverride == originalTitles[entry.GameId]) return entry;
             var title = entry.TitleOverride.Trim();
             return entry with { TitleOverride = title == entry.DefaultTitle ? null : title };
         })]

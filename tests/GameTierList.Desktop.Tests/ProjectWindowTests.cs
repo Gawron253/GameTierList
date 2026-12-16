@@ -131,7 +131,8 @@ public sealed partial class ReplayWindowTests
         var root = Directory.CreateTempSubdirectory("gt-legacy-");
         string path = Path.Combine(root.FullName, "existing.gamerank");
         bool confirm = false;
-        var source = LongList();
+        var original = LongList();
+        var source = original with { Entries = original.Entries.SetItem(0, original.Entries[0] with { TitleOverride = "  Kept as entered  " }) };
         new CollectionStore().SaveNew(path, source, TestContext.Current.CancellationToken);
         var bytes = File.ReadAllBytes(path);
         var window = WorkspaceWindow(path, () => path, () => root.FullName, _ => confirm);
@@ -226,6 +227,53 @@ public sealed partial class ReplayWindowTests
             Assert.False(window.UndoEdit.IsEnabled);
             Assert.Equal("Saved", window.SaveStatus.Text);
             Assert.True(await window.CloseCurrentAsync());
+        }
+        finally { await FinishWindow(window); root.Delete(true); }
+    });
+
+    [Fact]
+    public Task ProjectSwitchWaitsForLookupCancellationAndRejectsLateResults() => OnDispatcher(async () =>
+    {
+        var root = Directory.CreateTempSubdirectory("gt-lookup-close-");
+        var token = TestContext.Current.CancellationToken;
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reply = new TaskCompletionSource<LookupReport>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var service = new FakeOnline { Reply = call => { started.SetResult(); return reply.Task; } };
+        var library = new Projects(root.FullName);
+        string[] projects = ["One", "Two"];
+        foreach (var name in projects)
+        {
+            var initial = library.Create(name);
+            initial.Add("Annual", LongList());
+            Assert.True(await initial.TryCloseAsync());
+        }
+        var window = WorkspaceWindow(root.FullName, online: service);
+        try
+        {
+            await EnterProject(window, false);
+            var active = window.Session;
+            Click(window.FindDetails);
+            var pending = ClickAndWait(window, window.StartLookup);
+            await started.Task.WaitAsync(token);
+            Assert.False(window.CloseProject.IsEnabled);
+            Assert.False(await window.CloseCurrentAsync());
+            Assert.Same(active, window.Session);
+            var call = Assert.Single(service.Calls);
+            Assert.Null(call.Key);
+            Assert.Equal(DetailsProvider.Steam, call.Provider);
+            Assert.All(call.Requests, request => Assert.False(request.NeedTitle));
+            Click(window.CloseLookup);
+            Assert.True(call.Token.IsCancellationRequested);
+            reply.SetResult(new([new(1000, null, Grid(144, null))], LookupIssue.None, 0));
+            await pending;
+            Click(window.CloseLookup);
+            Assert.False(window.UndoEdit.IsEnabled);
+            Assert.Null(Row(window, 0).Cover);
+            Assert.True(await window.CloseCurrentAsync());
+            window.ProjectList.SelectedIndex = 1;
+            await EnterProject(window, false);
+            Assert.Null(Row(window, 0).Cover);
+            Assert.Single(service.Calls);
         }
         finally { await FinishWindow(window); root.Delete(true); }
     });

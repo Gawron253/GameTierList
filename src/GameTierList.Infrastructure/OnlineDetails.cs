@@ -10,32 +10,34 @@ public sealed class OnlineDetails : IOnlineDetails
     private readonly Func<IProviderHttp, IGridSource> createGrids;
     private readonly Func<HttpMessageHandler> createHandler;
     private readonly ProviderPacing pacing;
+    private readonly Func<byte[], Cover>? decodeSteam;
     private int running;
     private readonly Dictionary<DetailsProvider, uint> resumeAt = [];
 
-    public OnlineDetails(Func<byte[], Cover> decode) : this(
+    public OnlineDetails(Func<byte[], Cover> decode, Func<byte[], Cover> decodeSteam) : this(
         http => new WikidataNames(http), http => new SteamGridDb(http, decode),
-        ReplayImporter.CreateHandler, new ProviderPacing(TimeProvider.System, TimeSpan.FromMilliseconds(500))) { }
+        ReplayImporter.CreateHandler, new ProviderPacing(TimeProvider.System, TimeSpan.FromMilliseconds(500)), decodeSteam) { }
 
     internal OnlineDetails(Func<IProviderHttp, INameSource> names, Func<IProviderHttp, IGridSource> grids,
-        Func<HttpMessageHandler> handler, ProviderPacing pacing)
+        Func<HttpMessageHandler> handler, ProviderPacing pacing, Func<byte[], Cover>? decodeSteam = null)
     {
         createNames = names;
         createGrids = grids;
         createHandler = handler;
         this.pacing = pacing;
+        this.decodeSteam = decodeSteam;
     }
 
     public async Task<LookupReport> FindAsync(IReadOnlyList<DetailRequest> requests, DetailsProvider provider,
         string? apiKey, IProgress<LookupProgress>? progress, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (provider is not (DetailsProvider.SteamGridDb or DetailsProvider.Wikidata))
+        if (provider is not (DetailsProvider.SteamGridDb or DetailsProvider.Wikidata or DetailsProvider.Steam))
             throw new ArgumentOutOfRangeException(nameof(provider));
 
         var pending = requests.Where(r => r.AppId != 0).GroupBy(r => r.AppId)
             .Select(g => new DetailRequest(g.Key, g.Any(r => r.NeedTitle),
-                provider == DetailsProvider.SteamGridDb && g.Any(r => r.NeedCover)))
+                provider != DetailsProvider.Wikidata && g.Any(r => r.NeedCover)))
             .Where(r => r.NeedTitle || r.NeedCover).OrderBy(r => r.AppId).ToArray();
         if (pending.Length == 0) return new([], LookupIssue.None, 0);
         if (provider == DetailsProvider.SteamGridDb && !ProviderHttp.ValidKey(apiKey))
@@ -58,7 +60,37 @@ public sealed class OnlineDetails : IOnlineDetails
             uint current = pending[0].AppId;
             try
             {
-                if (provider == DetailsProvider.Wikidata)
+                if (provider == DetailsProvider.Steam)
+                {
+                    var store = new SteamStore(http, decodeSteam ?? throw new InvalidOperationException());
+                    foreach (var chunk in pending.Chunk(SteamStore.BatchSize))
+                    {
+                        current = chunk[0].AppId;
+                        var reply = await store.BrowseAsync(chunk, deadline.Token).ConfigureAwait(false);
+                        if (!batch.Continue(reply.Issue) || (reply.Items.Count == 0 && reply.Issue == LookupIssue.InvalidResponse))
+                            break;
+
+                        // If image delivery stops, retain every unambiguous title
+                        // already received in this batch without making another call.
+                        bool proceed = true;
+                        foreach (var row in chunk)
+                        {
+                            deadline.Token.ThrowIfCancellationRequested();
+                            var item = reply.Items.GetValueOrDefault(row.AppId);
+                            Cover? art = null;
+                            if (proceed && row.NeedCover && item?.Portraits.Count > 0)
+                            {
+                                current = row.AppId;
+                                var image = await store.DownloadAsync(item, deadline.Token).ConfigureAwait(false);
+                                art = image.Cover;
+                                proceed = batch.Continue(image.Issue);
+                            }
+                            batch.Add(row, item?.Name, art);
+                        }
+                        if (!proceed) break;
+                    }
+                }
+                else if (provider == DetailsProvider.Wikidata)
                 {
                     var names = createNames(http);
                     foreach (var chunk in pending.Chunk(WikidataNames.MaxBatch))

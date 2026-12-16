@@ -17,10 +17,10 @@ The first release takes a year of play from Steam Replay to an exported tier boa
 | GT-04 | Implemented locally at `f272187` | [Find names and covers](../README.md#find-names-and-covers) without a Steam install. All 433 offline tests passed. Live provider coverage remains unverified. |
 | GT-04A | Implemented locally · 447 offline cases passed | [Named projects, multiple collections and autosave](#gt-04a-projects-and-autosave). Bring existing `.gamerank` files into a project without changing the originals. |
 | GT-04B | Implemented locally · 450 offline cases passed | [Collection views and appearance](#gt-04b-collection-views-and-appearance) in the project workspace. |
-| GT-04C | Planned before GT-05 | [Get Steam names and covers without a key](#gt-04c-steam-covers-without-a-key). Live access and coverage remain unverified. |
+| GT-04C | Experimental local build · 487 offline cases passed | [Get Steam names and covers without a key](#gt-04c-steam-covers-without-a-key). Live access and coverage remain unverified. |
 | GT-05 onward | Planned | Create multiple independent boards in the project, then export a board as a PNG. |
 
-The project workspace replaces the standalone file workflow. Existing Replay import, explicit online lookup, local options and the [compatibility limits](REPLAY.md#follow-up-compatibility-and-metadata) carry forward.
+GT-05 tier boards are next. The project workspace replaces the standalone file workflow. Existing Replay import, explicit online lookup, local options and the [compatibility limits](REPLAY.md#follow-up-compatibility-and-metadata) carry forward.
 
 The owner authorizes [copying and adapting AnimeTierlist code and tests](REUSE.md#reuse-policy) across these milestones. Start with the working implementation where it fits, including complete components.
 
@@ -197,3 +197,7 @@ The project picker, sidebar, import confirmation and direct editor use [managed 
 ### GT-04B verification
 
 The GT-04A test build at `3068b5e` passed 42 packaged desktop tests. All 407 archive files matched the build. GT-04B adapts the [virtualized controls](REUSE.md#gt-04b-adapted-desktop-controls). The 130-game tests verify recycling, missing covers, keyboard movement, title editing, selection, sorted and filtered bulk changes, undo and offline reopen across both views at both sizes. Display options are session-only. [Verification limits](WORKFLOW.md#gt-04b-views) include physical keyboard and Windows theme transitions.
+
+### GT-04C verification
+
+The GT-04B package at `7e3e16e` passed 45 desktop cases and all 408 archived files matched. GT-04C defaults to Steam on explicit lookup, keeps previous options and shows unresolved fields separately. It validates templates, AppID, hashes, host, image type and dimensions. Tests cover partial replies, reordering, redirects, rate limits, credentials, project switch protection, cancellation and offline restart. [All 487 offline cases passed](WORKFLOW.md#gt-04c-steam-preview). Only public documentation and implementation reports informed this experimental path. No live endpoint, coverage, permission to cache or export rights were confirmed. GT-05 has not started.
