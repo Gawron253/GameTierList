@@ -20,7 +20,10 @@ public sealed class ReplayWindowTests
         {
             window.Year.Text = "2026";
             await RenderAsync(window, "empty", 1044, 666);
-            await File.WriteAllTextAsync(path, Page(), TestContext.Current.CancellationToken);
+            var token = TestContext.Current.CancellationToken;
+            var page = Page();
+            const string heading = "<h1>STEAM REPLAY 2026</h1><div><div>2</div><div>Games Played</div></div>";
+            await File.WriteAllTextAsync(path, heading + page, token);
             await window.PreviewFileAsync(path, 2026, 2);
             Assert.Equal("Steam Replay 2026", window.Heading.Text);
             Assert.Contains("matches", window.Status.Text, StringComparison.Ordinal);
@@ -36,6 +39,24 @@ public sealed class ReplayWindowTests
             await RenderAsync(window, "preview", 1044, 666);
 
             await window.PreviewFileAsync(path, 2026, 3);
+            Assert.Contains("conflicts", window.Status.Text, StringComparison.Ordinal);
+            Assert.Empty(window.Games.Items);
+
+            await File.WriteAllTextAsync(path, page, token);
+            await window.PreviewFileAsync(path, 2026, null);
+            Assert.Contains("unverified", window.Status.Text, StringComparison.OrdinalIgnoreCase);
+            await window.PreviewFileAsync(path, 2026, 2);
+            Assert.Contains("unverified", window.Status.Text, StringComparison.OrdinalIgnoreCase);
+            await RenderAsync(window, "manual", 904, 530);
+            await window.PreviewFileAsync(path, 2026, 3);
+            Assert.Contains("unverified", window.Status.Text, StringComparison.OrdinalIgnoreCase);
+
+            await File.WriteAllTextAsync(path, heading.Replace(">2<", ">3<", StringComparison.Ordinal) + page, token);
+            await window.PreviewFileAsync(path, 2026, 2);
+            Assert.Contains("Games Played (3)", window.Status.Text, StringComparison.Ordinal);
+            Assert.Contains("2 regular games", window.Status.Text, StringComparison.Ordinal);
+            Assert.Empty(window.Games.Items);
+            await window.PreviewFileAsync(path, 2026, null);
             Assert.Contains("mismatch", window.Status.Text, StringComparison.Ordinal);
             Assert.Equal<uint>([902, 17], VisibleIds(window));
             await RenderAsync(window, "mismatch", 904, 530);

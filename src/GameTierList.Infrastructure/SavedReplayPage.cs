@@ -1,6 +1,6 @@
-using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
 using GameTierList.Core;
 
@@ -16,6 +16,10 @@ public static class SavedReplayPage
     public static async Task<ReplayResult> ReadAsync(Stream source, int year, int? gamesPlayed, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (gamesPlayed < 0)
+            return new ReplayFailure(ReplayError.InvalidGamesPlayed);
+        if (year is < 1 or > 9999)
+            return new ReplayFailure(ReplayError.InvalidYear);
         if (source.CanSeek && source.Length - source.Position > MaxBytes)
             return new ReplayFailure(ReplayError.PageTooLarge);
 
@@ -23,11 +27,13 @@ public static class SavedReplayPage
         var chunk = new byte[65536];
         while (true)
         {
-            int read = await source.ReadAsync(chunk, cancellationToken).ConfigureAwait(false);
+            int remaining = MaxBytes - (int)buffer.Length;
+            int read = await source.ReadAsync(chunk.AsMemory(0, Math.Min(chunk.Length, remaining + 1)), cancellationToken)
+                .ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             if (read == 0)
                 break;
-            if (buffer.Length + read > MaxBytes)
+            if (read > remaining)
                 return new ReplayFailure(ReplayError.PageTooLarge);
             buffer.Write(chunk, 0, read);
         }
@@ -44,30 +50,44 @@ public static class SavedReplayPage
 
         // A standalone parser has no resource loader, browser or JavaScript engine.
         int elements = 0;
+        int noscriptDepth = 0;
         var parser = new HtmlParser(new HtmlParserOptions
         {
             MaximumDepth = MaxDepth,
             IsScripting = false,
             SkipComments = true,
-            OnCreated = (_, _) =>
+            // With scripting disabled, HTML error recovery can move children of a head
+            // noscript into the body. Preserve their inactive status across that move.
+            OnToken = (token, _) =>
+            {
+                if (token.Name != "noscript")
+                    return;
+                if (token.Type == HtmlTokenType.StartTag)
+                    noscriptDepth++;
+                else if (token.Type == HtmlTokenType.EndTag && noscriptDepth > 0)
+                    noscriptDepth--;
+            },
+            OnCreated = (element, _) =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (++elements > 150_000)
                     throw new PageLimitException();
+                if (noscriptDepth > 0 && element.LocalName is not ("html" or "head" or "body"))
+                    element.SetAttribute("hidden", "");
             }
         });
 
         try
         {
             using var document = await parser.ParseDocumentAsync(html, cancellationToken).ConfigureAwait(false);
-            if (document.QuerySelector("input[type=password]") != null)
+            if (document.QuerySelectorAll("form input[type=password]").Any(ReplayHeadline.IsActive))
                 return new ReplayFailure(ReplayError.AccessRequired);
 
             var blocks = document.QuerySelectorAll("#valve-ssr-data");
             if (blocks.Length > 1)
                 return new ReplayFailure(ReplayError.AmbiguousPage);
             if (blocks.Length == 0 || !blocks[0].Matches("script[type='application/json']:not([src])") ||
-                blocks[0].Closest("noscript, template, svg") != null)
+                blocks[0].Closest("noscript, template, svg, [hidden]") != null)
                 return new ReplayFailure(ReplayError.UnsupportedPage);
 
             int depth = 0;
@@ -75,22 +95,7 @@ public static class SavedReplayPage
                 if (++depth >= MaxDepth - 1)
                     return new ReplayFailure(ReplayError.PageTooLarge);
 
-            // The English headline is independent of the array. Other layouts need a manual count.
-            int? displayed = null;
-            foreach (var label in document.QuerySelectorAll("div"))
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (label.ChildElementCount != 0 || label.TextContent.Trim() != "Games Played" ||
-                    label.PreviousElementSibling is not { LocalName: "div", ChildElementCount: 0 } number ||
-                    !int.TryParse(number.TextContent.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int count))
-                    continue;
-
-                if ((displayed.HasValue && displayed != count) || (gamesPlayed.HasValue && gamesPlayed != count))
-                    return new ReplayFailure(ReplayError.CountConflict);
-                displayed = count;
-            }
-
-            var result = Decode(blocks[0].TextContent, year, displayed ?? gamesPlayed, cancellationToken);
+            var result = Decode(blocks[0].TextContent, document, year, gamesPlayed, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             return result;
         }
@@ -100,7 +105,8 @@ public static class SavedReplayPage
         }
     }
 
-    private static ReplayResult Decode(string payload, int year, int? gamesPlayed, CancellationToken cancellationToken)
+    private static ReplayResult Decode(string payload, IDocument document, int year, int? gamesPlayed,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -119,6 +125,7 @@ public static class SavedReplayPage
                 return new ReplayFailure(ReplayError.UnsupportedPage);
 
             JsonElement selected = default;
+            bool otherYear = false;
             foreach (var query in queries.EnumerateArray())
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -128,35 +135,52 @@ public static class SavedReplayPage
                     key[1].ValueKind != JsonValueKind.String || !key[1].ValueEquals("Get"))
                     continue;
 
+                if (key.GetArrayLength() != 4 || key[2].ValueKind != JsonValueKind.String ||
+                    string.IsNullOrWhiteSpace(key[2].GetString()) || key[3].ValueKind != JsonValueKind.Number ||
+                    !key[3].TryGetInt32(out int queryYear) || queryYear is < 1 or > 9999)
+                    return new ReplayFailure(ReplayError.UnsupportedPage);
+                if (queryYear != year)
+                {
+                    otherYear = true;
+                    continue;
+                }
                 if (selected.ValueKind != JsonValueKind.Undefined)
                     return new ReplayFailure(ReplayError.AmbiguousPage);
                 selected = query;
             }
 
             if (selected.ValueKind == JsonValueKind.Undefined)
-                return new ReplayFailure(ReplayError.UnsupportedPage);
-            var queryKey = selected.GetProperty("queryKey");
-            if (queryKey.GetArrayLength() != 4 || queryKey[3].ValueKind != JsonValueKind.Number ||
-                !queryKey[3].TryGetInt32(out int queryYear) || queryYear != year)
-                return new ReplayFailure(ReplayError.YearMismatch);
+                return new ReplayFailure(otherYear ? ReplayError.YearMismatch : ReplayError.UnsupportedPage);
 
             var state = Field(selected, "state");
             var status = Field(state, "status");
             var data = Field(state, "data");
-            if (status.ValueKind == JsonValueKind.String && status.ValueEquals("error"))
-                return new ReplayFailure(ReplayError.AccessRequired);
             var result = Field(data, "eResult");
-            if (status.ValueKind != JsonValueKind.String || !status.ValueEquals("success") ||
-                result.ValueKind != JsonValueKind.Number || !result.TryGetInt32(out int code))
+            if (result.ValueKind != JsonValueKind.Number || !result.TryGetInt32(out int code))
                 return new ReplayFailure(ReplayError.UnsupportedPage);
-            if (code != 1)
+            if (code == 15) // Access denied
                 return new ReplayFailure(ReplayError.AccessRequired);
+            if (code != 1 || status.ValueKind != JsonValueKind.String || !status.ValueEquals("success"))
+                return new ReplayFailure(ReplayError.UnsupportedPage);
 
             var stats = Field(data, "stats");
             var playtime = Field(stats, "playtime_stats");
             if (playtime.ValueKind != JsonValueKind.Object)
                 return new ReplayFailure(ReplayError.UnsupportedPage);
-            return ReplayParser.ParseAnnualObject(stats, playtime, gamesPlayed, year, cancellationToken);
+            var displayed = ReplayHeadline.ReadCount(document, year, cancellationToken);
+            var parsed = ReplayParser.ParseAnnualObject(stats, playtime, displayed ?? gamesPlayed, year, cancellationToken);
+            if (parsed is ReplayFailure { Error: ReplayError.InvalidYear })
+                return new ReplayFailure(ReplayError.UnsupportedPage);
+            if (parsed is not ReplayPreview preview || gamesPlayed == null)
+                return parsed;
+            if (displayed == null)
+                return preview with { IsManualCountOnly = true };
+            if (displayed != gamesPlayed)
+                return new ReplayFailure(ReplayError.CountConflict)
+                {
+                    ConflictingCounts = (displayed.Value, gamesPlayed.Value, preview.Regular.Length)
+                };
+            return preview;
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {

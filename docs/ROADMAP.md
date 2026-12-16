@@ -9,14 +9,14 @@ The first milestone is a board you can export from a real year of play. A person
 | Repository and design | Prepared | [Workflow](WORKFLOW.md), [source review](REUSE.md) and [Replay contract](REPLAY.md) |
 | GT-01 | Complete | Claude and Neon accepted the offline parser. All 50 tests passed at `91b9086`. |
 | GT-02 | Saved HTML preview implemented | At `78fad8c`, 86 offline tests passed, including the offscreen WPF preview. One static English Replay was checked. Links open in the browser. |
-| GT-02 follow-up | Next | [Verify the annual count and assess metadata](#before-gt-03) before saving collections. |
-| GT-03 onward | Planned | Start SQLite v1 after the follow-up. |
+| GT-02 follow-up | Implemented | [Annual count and year selection](#before-gt-03) passed the offline checks. Real metadata coverage remains unknown. |
+| GT-03 onward | Planned | SQLite v1 and explicit collection confirmation are next. |
 
 Implementation evidence refers to local branch `gt-01-replay-parser`. The review found cases outside the passing suite. The preview does not write to a project.
 
 ## Before GT-03
 
-The 16 December 2026 review identified three tasks for the GT-02 follow-up.
+The 16 December 2026 review identified three tasks for the GT-02 follow-up. The [follow-up evidence](REPLAY.md#follow-up-compatibility-and-metadata) separates the verified synthetic behavior from the outstanding real-page checks.
 
 1. **Verify the annual count.** A synthetic page with two games in the visible headline, one regular row and a hidden count of one produced an automatic match. Read only the selected year's headline. Ignore hidden, inactive and unrelated labels. When the headline is ambiguous or unreadable, require review. Keep a genuine mismatch visible even if a manual count is supplied. Add regression tests for false matches and false conflicts.
 2. **Select the right Replay.** A hidden password field must not reject a valid page. Select one matching year and verify the year inside its data. Reject duplicate matches. Test sign-in, explicit denial, unsupported formats, wrong years and invalid manual counts separately. Cover cancellation after reading, non-seekable streams and the element limit.
@@ -70,3 +70,9 @@ Both focused groups passed (9 preview, 41 rejection). Locked restore passed, the
 [Desktop](../src/GameTierList.Desktop/) previews [saved annual data](../src/GameTierList.Infrastructure/SavedReplayPage.cs) with count warnings and optional demos and playtests. One authorized static page matched the independent comparison beyond the top ten. Focused page and link tests passed 35 of 35. The offscreen WPF case passed at normal and compact sizes. Locked restore and the single-worker rebuild passed with zero warnings and errors. The full offline suite passed 86 of 86 with no skips.
 
 Direct downloads remain disabled under the [access decision](REPLAY.md#gt-02-access-decision). Browser save behavior and native dialog interaction still need a manual check. GT-03 adds explicit confirmation, local game identity and durable collection edits.
+
+### 2026-12-16 · GT-02 follow-up
+
+The original reader failed 13 of the first 49 focused cases, including the hidden-count reproduction. [ReplayHeadline](../src/GameTierList.Infrastructure/ReplayHeadline.cs) now scopes comparisons to a unique active title for the chosen year. [SavedReplayPage](../src/GameTierList.Infrastructure/SavedReplayPage.cs) distinguishes cached years, invalid inputs, access denial and unsupported data. Manual comparisons alone require review. Tests cover hidden sign-in fields, duplicate matches, non-seekable streams, size and element limits and cancellation at end of input.
+
+[Focused checks](WORKFLOW.md#build-and-test) passed 9 preview, 41 rejection, 73 page and link cases and one offscreen WPF case. Locked restore and the single-worker rebuild succeeded with zero warnings and errors. The full offline suite passed 124 of 124 with no skips. The synthetic metadata check found titles for 3 of 5 annual IDs and portrait references for 2 of 5. No authorized local capture remained for fresh real-page measurements. Browser handoff is unchanged. GT-03 remains planned.

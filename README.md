@@ -8,7 +8,7 @@ Turn a Steam Replay into a collection of games, rank them on a tier board and ex
 
 1. Follow the [SDK setup and build](docs/WORKFLOW.md), then run `dotnet run --project src/GameTierList.Desktop --no-build`.
 2. Paste a Steam Replay or `s.team` year link and select **Open in browser**. Leave it blank for your own Replay. Check that the full year is visible, then use **Ctrl+S** and save **HTML only**. Keep the saved page private.
-3. Check the year and select **Choose HTML file**. The app reads the English Games Played heading when available. For other languages or missing counts, type the displayed number before choosing the file.
+3. Check the year and select **Choose HTML file**. The app checks Games Played beside the selected year's English Replay heading. If it cannot identify a unique count, enter the number from the original page and reopen the file. A manual comparison alone stays marked unverified.
 4. Review the counts and warnings. Turn demos and playtests on independently. The first column shows the original position, so hiding rows leaves gaps. A dash means the statistic is unavailable.
 
 ## The first complete workflow

@@ -59,8 +59,31 @@ On 2026-12-16, [Valve's Steam Subscriber Agreement, section 4.C](https://store.s
 
 [SavedReplayPage](../src/GameTierList.Infrastructure/SavedReplayPage.cs) reads up to 16 MiB of UTF-8. AngleSharp runs without scripts or resource loading, with a nesting limit of 128 and a 150,000 element budget. JSON depth is limited to 64 per decoded layer. The supported page has one inline `application/json` script with ID `valve-ssr-data` and route `/replay/:steamid/:year`. Decode its `renderContext.queryData` string and select exactly one `queries` entry with key `["YIR", "Get", …, year]`. Require successful query and service status and verify both the key year and `state.data.stats.year` against the user's choice. Only `state.data.stats.playtime_stats.game_summary` feeds the annual parser. The [field definitions](https://github.com/SteamDatabase/Protobufs/blob/master/webui/service_salefeature.proto) also distinguish the annual array from monthly records.
 
-The English count comes from the numeric sibling immediately preceding a Games Played label. A supplied count can fill a missing comparison. Conflicting counts require correction. A mismatch against regular games remains visible in the preview. Unclassified entries stay visible even when demos and playtests are hidden. The app has no project writer.
+Cached queries for other years are skipped. Duplicate matches are ambiguous. A well-formed key for another year or a disagreement with the year in the selected statistics yields a year mismatch. Malformed keys, malformed year fields and generic service errors mean unsupported data. A visible password form or explicit access denial yields an access warning. Negative manual counts and out-of-range input years fail before reading.
+
+### Annual count and review
+
+[`ReplayHeadline`](../src/GameTierList.Infrastructure/ReplayHeadline.cs) requires one active English Steam Replay title with the selected year. The supported title is a `div`, `h1` or `h2` with literal text or a separate final year element. The next sibling must be a statistics block starting with the number and Games Played label. A number may be wrapped in one span. The reader excludes inactive markup, hidden attributes, common inline hiding styles and headings in navigation, footers or sidebars. It does not evaluate stylesheets, browser layout or scripts.
+
+- A missing, ambiguous or unreadable headline cannot verify a count. A manual number can still be compared with the list. Even a match stays visibly unverified and blocks automatic acceptance.
+- The headline counts regular entries only. If a manual entry conflicts with it, the warning shows the entered, headline and regular counts. Check the original year, correct the entry or resave the page. A different regular total requires review.
+- Rows with incomplete flags stay visible and unclassified, even when demos and playtests are hidden. Review their classification explicitly before any future import. The preview has no project writer.
 
 ### Local evidence
 
 One authorized 2026 English short link resolved through two checked Steam redirects to static HTML during development. A separate local read of the saved response confirmed the displayed regular count, all source positions, AppIDs, flags, sessions and playtime shares, including rows beyond ten. The temporary capture was removed. This verifies one static response. Browser-specific save transformations, other layouts and locales remain unverified.
+
+### Follow-up compatibility and metadata
+
+No authorized saved page remained locally for the follow-up. The revised headline selector has synthetic coverage only. No Replay was downloaded again.
+
+| Case | Offline evidence | Remaining gap |
+| --- | --- | --- |
+| Earlier years | One synthetic page with 2025 and 2026 selects the requested annual list and matching count. Duplicate matches fail. | Earlier real page formats are unverified. |
+| Localized counts | A Polish label leaves the English comparison unavailable. Manual values require review. | Automatic localized recognition is unsupported. |
+| Browser saves | Synthetic HTML with and without companion resource references gives identical annual membership. | HTML-only and complete saves by actual browsers are unverified. A save without the embedded data is unsupported. |
+| Flags and playtests | Omitted flags stay unknown. A playtest is separate from the regular count, including when both flags are true. | Real flag omission and Steam's count treatment of playtests across years remain unverified. |
+
+[The synthetic coverage case](../tests/GameTierList.Infrastructure.Tests/SavedReplayPageTests.cs) joins normalized embedded candidates to five distinct annual AppIDs. Three have a nonblank title, two have a portrait reference and one has both. Duplicate records count once. Unrelated IDs and landscape art do not contribute. This checks the measurement method. **Real title and portrait coverage are both unknown.** The fixture does not establish a store record schema or image availability.
+
+For a future authorized local comparison, use every unique annual AppID as the denominator, including demos, playtests and unknowns. Measure unambiguous title and portrait references separately. Record only aggregate counts. Preserve order and every annual row when either field is missing or conflicting. Show the Steam AppID today. Use an editable `Steam App <AppID>` fallback for missing titles and a retryable placeholder with a local cover option for missing or invalid artwork when those features ship. Preserve sessions, playtime share and optional device flags per year without treating absence as zero or false. Never retain the page or share link in project data.

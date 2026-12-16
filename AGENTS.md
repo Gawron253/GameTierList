@@ -12,10 +12,12 @@ Use [the roadmap](docs/ROADMAP.md) for order and status, [the workflow](docs/WOR
 Use the [session-local SDK setup](docs/WORKFLOW.md#local-setup) at the repository root. Start a fresh checkout with `dotnet restore GameTierList.slnx --locked-mode`. Run the relevant focused tests, then the full checks.
 
 ```powershell
-dotnet test --project tests/GameTierList.Infrastructure.Tests --no-restore --filter-class GameTierList.Infrastructure.Tests.ReplayParserTests
-dotnet test --project tests/GameTierList.Infrastructure.Tests --no-restore --filter-class GameTierList.Infrastructure.Tests.ReplayParserFailureTests
-dotnet test --project tests/GameTierList.Infrastructure.Tests --no-restore --filter-class GameTierList.Infrastructure.Tests.SavedReplayPageTests --filter-class GameTierList.Infrastructure.Tests.ReplayLinkTests
-dotnet test --project tests/GameTierList.Desktop.Tests --no-restore
+dotnet build tests/GameTierList.Infrastructure.Tests --no-restore --disable-build-servers -m:1
+dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ReplayParserTests
+dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ReplayParserFailureTests
+dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.SavedReplayPageTests --filter-class GameTierList.Infrastructure.Tests.ReplayLinkTests
+dotnet build tests/GameTierList.Desktop.Tests --no-restore --disable-build-servers -m:1
+dotnet test --project tests/GameTierList.Desktop.Tests --no-build
 
 dotnet restore GameTierList.slnx --locked-mode
 dotnet build GameTierList.slnx --no-restore --disable-build-servers -m:1 --no-incremental
@@ -24,13 +26,13 @@ git diff --check
 git diff --cached --check
 ```
 
-GT-02 passed 86 synthetic cases with no skips. Use the [offscreen WPF checks](docs/WORKFLOW.md#offscreen-preview) for layout and preview behavior without taking over the desktop. Keep real Replay pages, share links, user identifiers, artwork, local projects and keys out of Git and test output.
+The GT-02 follow-up passed 124 synthetic cases with no skips. Use the [offscreen WPF checks](docs/WORKFLOW.md#offscreen-preview) for layout and preview behavior without taking over the desktop. Keep real Replay pages, share links, user identifiers, artwork, local projects and keys out of Git and test output.
 
 ## Boundaries
 
 - Under `src/GameTierList.*`, Core owns Replay classification, identity and ranking rules. Infrastructure handles external formats, assets and SQLite. Desktop owns WPF. Introduce Application for coordination when needed.
 - Links open in the user's browser. Keep the saved-page reader inert and offline. Review the [access decision](docs/REPLAY.md#gt-02-access-decision) before adding any downloader.
 - One local game ID can have a Steam AppID. Keep play statistics on the source year. Titles, cover URLs and the order in which downloads finish never identify or reorder games.
-- Import the annual summary. Top games, monthly rows, achievements and store records can overlap it. Never silently accept a partial year.
+- Import the annual summary. Top games, monthly rows, achievements and store records can overlap it. Only a verified headline for the selected year can certify a saved-page count. Manual comparisons alone require review.
 - Keep source observations, collection choices and board placements independent. Preview refreshes. Record a save only after a successful commit.
 - Use AnimeTierlist as a read-only reference. Keep this checkout independently buildable. No LiveChart dependencies or anime project migrations.

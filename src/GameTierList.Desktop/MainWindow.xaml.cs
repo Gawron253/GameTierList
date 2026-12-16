@@ -125,9 +125,13 @@ public partial class MainWindow : Window
             Quantity(result.Playtests.Length, "playtest"), $"{result.Unknown.Length} unclassified");
         var message = result.Comparison switch
         {
+            CountComparison.Match when result.IsManualCountOnly =>
+                $"Unverified headline. Your entry ({result.GamesPlayed}) matches the list. Review the selected year's Games Played count.",
+            CountComparison.Mismatch when result.IsManualCountOnly =>
+                $"Count mismatch. You entered {result.GamesPlayed} for {result.Regular.Length} regular games. The headline is unverified.",
             CountComparison.Match => $"Games Played matches the regular game count ({result.GamesPlayed}).",
             CountComparison.Mismatch => $"Count mismatch. Games Played shows {result.GamesPlayed}, but the annual list has {result.Regular.Length} regular games. Check the saved page.",
-            _ => "Games Played unavailable. Enter the displayed count and reopen the file to verify it."
+            _ => "Games Played unverified. Check the selected year's headline. Enter its count and reopen the file to compare manually."
         };
         if (result.IsEmpty)
             message += " The annual list is empty.";
@@ -189,7 +193,8 @@ public partial class MainWindow : Window
         ReplayError.AccessRequired => "Replay unavailable. Sign in to Steam in your browser, check visibility and save the visible Replay.",
         ReplayError.YearMismatch or ReplayError.InvalidYear => "The saved year could not be verified. Select the matching Replay year and file.",
         ReplayError.AmbiguousPage => "Found multiple Replay records. Save a single Replay page and try again.",
-        ReplayError.CountConflict => "The entered and displayed Games Played counts disagree. Check the count or leave it blank.",
+        ReplayError.CountConflict when failure.ConflictingCounts is { } counts =>
+            $"Your entry ({counts.Entered}) conflicts with Games Played ({counts.Headline}). The annual list has {counts.Regular} regular games. Check the original Replay.",
         ReplayError.MissingSummary or ReplayError.InvalidSummary => "Missing or unreadable annual summary. Save the full Replay page again.",
         _ when failure.SourceOrdinal.HasValue => $"Annual entry {failure.SourceOrdinal + 1} is invalid ({failure.Error}). Check the original page and save again.",
         _ => "Unsupported page. Check that the Replay is visible, then save as HTML only. The page layout may have changed."

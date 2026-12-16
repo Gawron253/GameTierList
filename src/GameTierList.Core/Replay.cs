@@ -4,7 +4,10 @@ namespace GameTierList.Core;
 
 public abstract record ReplayResult;
 
-public sealed record ReplayFailure(ReplayError Error, int? SourceOrdinal = null) : ReplayResult;
+public sealed record ReplayFailure(ReplayError Error, int? SourceOrdinal = null) : ReplayResult
+{
+    public (int Headline, int Entered, int Regular)? ConflictingCounts { get; init; }
+}
 
 public enum ReplayError
 {
@@ -74,6 +77,7 @@ public sealed record ReplayPreview : ReplayResult
 
     public int Year { get; }
     public int? GamesPlayed { get; }
+    public bool IsManualCountOnly { get; init; }
     public ImmutableArray<ReplayGame> Regular { get; }
     public ImmutableArray<ReplayGame> Demos { get; }
     public ImmutableArray<ReplayGame> Playtests { get; }
@@ -88,5 +92,5 @@ public sealed record ReplayPreview : ReplayResult
         _ => CountComparison.Mismatch
     };
 
-    public bool CanAcceptAutomatically => !IsEmpty && Unknown.IsEmpty && Comparison == CountComparison.Match;
+    public bool CanAcceptAutomatically => !IsEmpty && Unknown.IsEmpty && !IsManualCountOnly && Comparison == CountComparison.Match;
 }
