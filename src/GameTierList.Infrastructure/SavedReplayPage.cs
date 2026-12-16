@@ -55,7 +55,8 @@ public static class SavedReplayPage
         {
             MaximumDepth = MaxDepth,
             IsScripting = false,
-            SkipComments = true,
+            // The streamed annual headline uses comment boundaries and a title separator.
+            SkipComments = false,
             // With scripting disabled, HTML error recovery can move children of a head
             // noscript into the body. Preserve their inactive status across that move.
             OnToken = (token, _) =>

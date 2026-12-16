@@ -27,7 +27,13 @@ public sealed class ReplayWindowTests
         var path = Path.GetTempFileName();
         try
         {
-            var html = "<h1>STEAM REPLAY 2026</h1><div><div>2</div><div>Games Played</div></div>" + Page();
+            var html = """
+                <section><!--$?--><template id="B:2"></template><!--/$--></section>
+                <div hidden id="S:3">
+                  <div><span>Player</span>STEAM REPLAY<!-- -->2026</div>
+                  <div><div>2</div><div>Games Played</div></div>
+                </div><script>$RC("B:2","S:3")</script>
+                """ + Page();
             await File.WriteAllTextAsync(path, html, token);
             window.Year.Text = "2024";
             window.Link.Text = "https://s.team/";
@@ -53,6 +59,7 @@ public sealed class ReplayWindowTests
             Assert.True(window.Inputs.IsEnabled);
             Assert.Equal(Visibility.Collapsed, window.Cancel.Visibility);
             Assert.Equal<uint>([902, 17], VisibleIds(window));
+            Assert.Contains("Games Played matches the regular game count (2)", window.Status.Text, StringComparison.Ordinal);
             var linkRows = window.Games.Items.Cast<MainWindow.PreviewRow>().ToArray();
             var linkSummary = (window.Heading.Text, window.Summary.Text, window.Status.Text);
             await window.PreviewFileAsync(path, 2026, null);

@@ -56,7 +56,7 @@ With an independently provided count of 2, assert regular IDs **[902, 17]**, dem
 - **Reuse the saved-page preview.** The whole operation has a 30-second deadline and allows four validated redirects at most. Loops stop before a repeat request. Only a complete HTTP 200 HTML response without content encoding goes to the same inert, bounded 16 MiB reader. The same year, count, classification and review rules apply. Scripts and assets stay inactive.
 - **Keep the fallback explicit.** For private pages, denial, rate limits, timeouts or unsupported content, the preview explains the failure and offers **Open in browser** and **Choose HTML file**. Cancellation stops the operation. The app never launches the browser automatically or writes a project.
 
-[Fake HTTP tests](../tests/GameTierList.Infrastructure.Tests/ReplayImporterTests.cs) assert the exact request sequence and compare ordered rows and counts with the same saved HTML. [Offscreen WPF tests](../tests/GameTierList.Desktop.Tests/ReplayWindowTests.cs) check the button behavior and both fallbacks. No live Replay request was made to verify the importer. Live routing, service responses and availability remain unverified.
+[Fake HTTP tests](../tests/GameTierList.Infrastructure.Tests/ReplayImporterTests.cs) assert the exact request sequence and compare ordered rows and counts with the same saved HTML. [Offscreen WPF tests](../tests/GameTierList.Desktop.Tests/ReplayWindowTests.cs) check the button behavior, the displayed comparison and both fallbacks. The [local evidence](#local-evidence) covers one public English Replay.
 
 ### Saved HTML and preview checks
 
@@ -75,7 +75,9 @@ Cached queries for other years are skipped. Duplicate matches are ambiguous. A w
 
 ### Annual count and review
 
-[`ReplayHeadline`](../src/GameTierList.Infrastructure/ReplayHeadline.cs) requires one active English Steam Replay title with the selected year. The supported title is a `div`, `h1` or `h2` with literal text or a separate final year element. The next sibling must be a statistics block starting with the number and Games Played label. A number may be wrapped in one span. The reader excludes inactive markup, hidden attributes, common inline hiding styles and headings in navigation, footers or sidebars. It does not evaluate stylesheets, browser layout or scripts.
+[`ReplayHeadline`](../src/GameTierList.Infrastructure/ReplayHeadline.cs) requires one active English Steam Replay statistics title with the selected year. The title can use literal text, a separate year element or a name span followed by the title and year separated by an HTML comment. The profile banner with a nested avatar is separate. The next sibling must be a statistics block starting with the number and Games Played label. A number may be wrapped in one span.
+
+Steam can send the annual section later in the same response. [ReplayStream](../src/GameTierList.Infrastructure/ReplayStream.cs) recognizes an empty template between the observed boundary comments in an active section. A hidden container at the body level must be immediately followed by a standalone `$RC` marker linking its unique ID to that template. The reader treats the marker as text. Only this container's own hidden attribute is discounted for the headline check. Other hidden content, inactive ancestors, common inline hiding styles, navigation, footers and sidebars remain excluded. No scripts, layout or stylesheets run.
 
 - A missing, ambiguous or unreadable headline cannot verify a count. A manual number can still be compared with the list. Even a match stays visibly unverified and blocks automatic acceptance.
 - The headline counts regular entries only. If a manual entry conflicts with it, the warning shows the entered, headline and regular counts. Check the original year, correct the entry or resave the page. A different regular total requires review.
@@ -85,9 +87,9 @@ Cached queries for other years are skipped. Duplicate matches are ambiguous. A w
 
 One authorized 2026 English short link resolved through two checked Steam redirects to static HTML during development. A separate local read of the saved response confirmed the displayed regular count, all source positions, AppIDs, flags, sessions and playtime shares, including rows beyond ten. The temporary capture was removed. This verifies one static response. Browser-specific save transformations, other layouts and locales remain unverified.
 
-### Follow-up compatibility and metadata
+An authorized live import returned the annual rows but left the streamed headline unverified. Reading the same response in memory with the revised reader produced an automatic match without manual input. The year and all ordered rows in every group were unchanged. The response was discarded. This checks one English 2026 layout. The repeatable tests use synthetic data.
 
-No authorized saved page remained locally for the follow-up. The revised headline selector has synthetic coverage only. No Replay was downloaded again.
+### Follow-up compatibility and metadata
 
 | Case | Offline evidence | Remaining gap |
 | --- | --- | --- |
