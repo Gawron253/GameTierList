@@ -1,35 +1,37 @@
 using System.Collections.Immutable;
-using System.Globalization;
 
 namespace GameTierList.Core;
-
-public sealed record CollectionFilter(string Query, bool ShowDemos, bool ShowPlaytests)
-{
-    public bool Matches(CollectionEntry entry) => Matches(entry.Observation, entry.Title);
-
-    public bool Matches(ReplayGame game, string title)
-    {
-        if ((game.Kind == GameKind.Demo && !ShowDemos) || (game.Kind == GameKind.Playtest && !ShowPlaytests))
-            return false;
-        string text = Query.Trim();
-        return text.Length == 0 || title.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-            game.AppId.ToString(CultureInfo.InvariantCulture).Contains(text, StringComparison.Ordinal);
-    }
-}
 
 // One editor per review. History shares unchanged entries and never contains view
 // filters or count acknowledgement. Saving freezes the current order, including skips.
 public sealed class CollectionEditor(CollectionSnapshot original)
 {
-    private readonly Stack<ImmutableList<CollectionEntry>> undo = new();
-    private readonly Stack<ImmutableList<CollectionEntry>> redo = new();
+    private sealed record Revision(ImmutableList<CollectionEntry> Rows, ImmutableHashSet<Guid>? Suppressed);
+    private readonly Stack<Revision> undo = new();
+    private readonly Stack<Revision> redo = new();
     private ImmutableList<CollectionEntry> entries = [.. original.Entries];
+    private ImmutableHashSet<Guid>? suppressed;
     private Guid? typing;
 
     public IReadOnlyList<CollectionEntry> Entries => entries;
     public bool CanUndo => undo.Count != 0;
     public bool CanRedo => redo.Count != 0;
     public bool HasChanges => !entries.SequenceEqual(original.Entries);
+    public bool GamesOnly => suppressed != null;
+
+    // Games only is a reversible change to the whole collection, independent of
+    // the current view. IDs follow rows through moves. Pending decisions stay null.
+    public void SetGamesOnly(bool enabled)
+    {
+        if (enabled == GamesOnly) return;
+        var ids = suppressed ?? entries.Where(e => e.Observation.Kind != GameKind.Game && e.Included == true)
+            .Select(e => e.GameId).ToImmutableHashSet();
+        Apply(entries.ConvertAll(e => ids.Contains(e.GameId) ? e with { Included = !enabled } : e));
+        suppressed = enabled ? ids : null;
+    }
+
+    public bool CanBulkEdit(GameKind kind) =>
+        kind != GameKind.Unclassified && (!GamesOnly || kind == GameKind.Game);
 
     public void Rename(Guid id, string title)
     {
@@ -39,14 +41,14 @@ public sealed class CollectionEditor(CollectionSnapshot original)
 
         if (typing != id)
         {
-            undo.Push(entries);
+            undo.Push(new(entries, suppressed));
             typing = id;
         }
         redo.Clear();
-        var before = undo.Peek();
+        var before = undo.Peek().Rows;
         if (title == before[index].Title)
         {
-            entries = undo.Pop();
+            entries = undo.Pop().Rows;
             EndTitleEdit();
             return;
         }
@@ -59,6 +61,7 @@ public sealed class CollectionEditor(CollectionSnapshot original)
     {
         int index = entries.FindIndex(e => e.GameId == id);
         var entry = entries[index];
+        if (GamesOnly && entry.Observation.Kind != GameKind.Game && included != false) return;
         if (entry.Included != included)
             Apply(entries.SetItem(index, entry with { Included = included }));
     }
@@ -69,7 +72,7 @@ public sealed class CollectionEditor(CollectionSnapshot original)
         int i = 0;
         foreach (var entry in entries)
         {
-            if (entry.Observation.Kind != GameKind.Unclassified && entry.Included != included && filter.Matches(entry))
+            if (CanBulkEdit(entry.Observation.Kind) && entry.Included != included && filter.MatchesAt(entry, i))
                 next[i] = entry with { Included = included };
             i++;
         }
@@ -82,10 +85,10 @@ public sealed class CollectionEditor(CollectionSnapshot original)
     {
         if (direction is not (-1 or 1)) throw new ArgumentOutOfRangeException(nameof(direction));
         int from = entries.FindIndex(e => e.GameId == id);
-        if (from < 0 || !filter.Matches(entries[from])) return;
+        if (from < 0 || !filter.MatchesAt(entries[from], from)) return;
         for (int to = from + direction; to >= 0 && to < entries.Count; to += direction)
         {
-            if (!filter.Matches(entries[to])) continue;
+            if (!filter.MatchesAt(entries[to], to)) continue;
             Apply(entries.SetItem(from, entries[to]).SetItem(to, entries[from]));
             return;
         }
@@ -94,7 +97,7 @@ public sealed class CollectionEditor(CollectionSnapshot original)
     private void Apply(ImmutableList<CollectionEntry> next)
     {
         EndTitleEdit();
-        undo.Push(entries);
+        undo.Push(new(entries, suppressed));
         entries = next;
         redo.Clear();
     }
@@ -102,12 +105,13 @@ public sealed class CollectionEditor(CollectionSnapshot original)
     public void Undo() => Restore(undo, redo);
     public void Redo() => Restore(redo, undo);
 
-    private void Restore(Stack<ImmutableList<CollectionEntry>> from, Stack<ImmutableList<CollectionEntry>> to)
+    private void Restore(Stack<Revision> from, Stack<Revision> to)
     {
         EndTitleEdit();
         if (!from.TryPop(out var previous)) return;
-        to.Push(entries);
-        entries = previous;
+        to.Push(new(entries, suppressed));
+        entries = previous.Rows;
+        suppressed = previous.Suppressed;
     }
 
     public CollectionSnapshot Snapshot(bool countReviewed) => original with

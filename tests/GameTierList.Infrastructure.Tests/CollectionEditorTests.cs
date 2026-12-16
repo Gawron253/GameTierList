@@ -24,7 +24,60 @@ public sealed class CollectionEditorTests
     }
 
     private static uint[] Ids(CollectionEditor editor, CollectionFilter filter) =>
-        [.. editor.Entries.Where(filter.Matches).Select(e => e.Observation.AppId)];
+        [.. editor.Entries.Where(filter.MatchesAt).Select(e => e.Observation.AppId)];
+
+    [Fact]
+    public void GamesOnlyPreservesPendingDecisionsAndRestoresByIdentityAcrossMoves()
+    {
+        var source = Sample();
+        var editor = new CollectionEditor(source);
+        editor.Choose(source.Entries[1].GameId, true);
+        editor.Choose(source.Entries[0].GameId, false);
+        var before = editor.Entries.ToArray();
+        editor.SetGamesOnly(true);
+        Assert.True(editor.GamesOnly);
+        Assert.Equal<bool?>([false, false, true, null, false, true, true], editor.Entries.Select(e => e.Included));
+        Assert.Throws<InvalidDataException>(() => editor.Snapshot(true).ValidateForSave());
+        editor.Undo();
+        Assert.False(editor.GamesOnly);
+        Assert.Equal<CollectionEntry>(before, editor.Entries);
+        editor.Redo();
+        editor.Choose(source.Entries[1].GameId, true);
+        Assert.False(editor.Entries[1].Included);
+        editor.Choose(source.Entries[3].GameId, false);
+        editor.SetMatches(All, true);
+        editor.Move(source.Entries[1].GameId, All, 1);
+        editor.SetGamesOnly(false);
+        Assert.True(editor.Entries[0].Included);
+        Assert.Equal(before[1], editor.Entries[2]);
+        Assert.False(editor.Entries[3].Included);
+        Assert.False(editor.Entries[4].Included);
+        editor.Undo();
+        Assert.True(editor.GamesOnly);
+        Assert.False(editor.Entries[2].Included);
+    }
+
+    [Fact]
+    public void HeaderFiltersIntersectWithSearchAndBulkScope()
+    {
+        var editor = new CollectionEditor(Sample(130));
+        var filter = All with
+        {
+            Query = "echo", Title = "VOLUME", AppId = "9", Sessions = ">=10", Share = "<=0,15%",
+            Position = ">10", Inclusion = InclusionFilter.Included, Kind = GameKind.Game
+        };
+        Assert.Equal<uint>([912, 914, 916], Ids(editor, filter));
+        editor.SetMatches(filter, false);
+        Assert.Empty(Ids(editor, filter));
+        Assert.Equal<uint>([912, 914, 916], Ids(editor, filter with { Inclusion = InclusionFilter.Skipped }));
+        editor.Undo();
+        Assert.False(editor.HasChanges);
+        Assert.Equal<uint>([904], Ids(editor, All with { Inclusion = InclusionFilter.Pending }));
+        var absent = new ReplayGame(0, 7, false, false, null, 0);
+        Assert.True((All with { Sessions = "0", Share = "?" }).Matches(absent, "Game", true, 1));
+        Assert.False((All with { Sessions = "?" }).Matches(absent, "Game", true, 1));
+        Assert.False((All with { Share = "0" }).Matches(absent, "Game", true, 1));
+    }
 
     [Fact]
     public void SearchCombinesCurrentTitleAndAppIdWithGroupFiltersWithoutEditing()
