@@ -85,6 +85,8 @@ For the setup and retry flow use the `Online*` method filter above. Check `onlin
 
 ### SQLite v1
 
+The v1–v3 sections describe the standalone `.gamerank` files used through GT-04. [GT-04A](ROADMAP.md#gt-04a-projects-and-autosave) introduces a separate, app-managed project database. Keep the existing read-only and new-file rules for standalone files. Inside a project, confirm collection creation once and autosave subsequent edits through the project session.
+
 The [review](../src/GameTierList.Desktop/MainWindow.Collection.cs) holds changes in memory. Regular games start included. Demos and playtests start skipped. Every unknown row needs an explicit choice. Manual-only, missing and mismatched totals require acknowledgement. At least one row must be included. Titles default to `Steam App <AppID>`. Only overrides are stored.
 
 [CollectionEditor](../src/GameTierList.Core/CollectionEditor.cs) keeps manual order, choices and title overrides in memory. Its undo history includes IDs of previously included non-games while Games only is active. The checkbox changes choices globally. Pending decisions and count acknowledgement remain separate. [View filters](../src/GameTierList.Core/CollectionFilter.cs) constrain bulk edits and moves. Sorting is confined to the desktop view. The v1 schema stores the resulting decisions and manual order, including skipped rows. View settings, the Games only restoration list and undo history end with the editing session.

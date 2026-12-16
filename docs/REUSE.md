@@ -6,6 +6,19 @@ Use the [AnimeTierlist source at 4c7bf58](https://github.com/Gawron253/AnimeTier
 
 Paths below are relative to `src/AnimeTierlist.<layer>/` in the pinned tree. Tests live under `tests/AnimeTierlist.<layer>.Tests/`.
 
+## Project workflow reference
+
+For [GT-04A](ROADMAP.md#gt-04a-projects-and-autosave), follow the way AnimeTierlist manages projects throughout a session. The user gives a project and its collections names. The application manages their storage. An archive is an explicit export for transfer.
+
+| Follow the action | Reference in AnimeTierlist at `4c7bf58` | GameTierList behavior |
+| --- | --- | --- |
+| Create, open and close a project | Desktop `Views/ProjectPickerView.xaml`, `ViewModels/ShellViewModel.cs`, Infrastructure `Portable/PortableDataRoot.cs` | Discover local projects, validate names, show last save, handle a read-only app folder and resolve outstanding writes on close. |
+| Navigate and organize | Desktop `MainWindow.xaml`, `ViewModels/ProjectViewModel.cs`, `Views/CollectionView.xaml` | Keep one active project with ordered collections and independent boards. Confirm a Replay once and edit the resulting collection directly. |
+| Save and recover | Application `Session/ProjectSession.cs`, `Session/ProjectState.cs`, Infrastructure `Storage/SqliteProjectStore.cs`, `Infrastructure.Tests/Session/ProjectSessionTests.cs` | Separate working and committed revisions. Serialize writes, hold the project lock, test retry and discard, and coordinate overlapping close requests. |
+| Bring in older work | Infrastructure `Archives/ProjectArchiveImporter.cs` and the existing [GameTierList collection reader](../src/GameTierList.Infrastructure/Data/CollectionStore.cs) | Reuse the validation and staging approach. Read standalone game files without altering them. Keep project identity, legacy collection formats and future project archives distinct. |
+
+Use the existing game data model, source-year observations, cover validation and explicit online lookup rules. Keep the game project independent of the AnimeTierlist checkout. The [porting and license guidance](#replace-or-omit) applies to any reused code.
+
 ## GT-03 desktop reference
 
 The GT-03 review and opening screen use the visual conventions of the pinned `4c7bf58` Desktop `MainWindow.xaml`, `Views/CollectionView.xaml`, `Views/ProjectPickerView.xaml` and `Themes/` tokens, typography and controls. The compact app bar, two cards, Segoe UI hierarchy, dark surfaces, blue accent, clearable search and choice checkboxes are implemented in [GameTierList XAML](../src/GameTierList.Desktop/MainWindow.xaml) and [local styles](../src/GameTierList.Desktop/Themes/Workspace.xaml). The table, Steam-specific filters and history are independent implementations. No upstream source files, images or assemblies are required.
@@ -19,7 +32,7 @@ The desktop and storage code are independent implementations. The reusable ideas
 | When | Reference | What carries across and what to verify |
 | --- | --- | --- |
 | GT-01 | Root `Directory.Build.props`, `Directory.Packages.props`, `global.json` and `Core.Tests` project | Adopt the SDK and test-runner pattern. Pin only used packages. Keep a clean locked restore. |
-| GT-03 | Application `Session/ProjectSession.cs` and `Session/ProjectState.cs` | Retain ordered writes, durable vs working revisions, retry/discard and stale-result handling. Replace occurrence keys. Adapt `Infrastructure.Tests/Session/ProjectSessionTests.cs` including failure injection. |
+| GT-04A | [Project workflow reference](#project-workflow-reference) | Adapt the project picker, sidebar, ordered writes, recovery and session tests to games. |
 | GT-04 | Infrastructure `Assets/ImageValidator.cs`, `AssetStore.cs` and `ThumbnailCache.cs`, Desktop `Services/ThumbnailLoader.cs` | Keep bounded decode, hashed originals, disposable thumbnails and off-dispatcher work. Exercise corrupt images, damaged cache, cancellation and rapid scrolling. |
 | GT-04–05 | Desktop `Controls/VirtualizingTilePanel.cs`, `PosterGridListBox.cs`, `BoardDropCalculator.cs` and `Themes/` | Reuse the virtualized grid, theme handling and common geometry for caret and drop. Port tests for recycled tiles, wrapped rows, empty tiers and keyboard moves. |
 | GT-05 | Core `Boards.cs`, `Collections.cs` and Desktop `ViewModels/BoardViewModel.cs` | Keep independent board snapshots, colors, placement checks and Unranked. Replace `LiveChartId` and the anime copy-number feature with one game per board. Start with `BoardTests.cs` and `BoardViewKeyboardTests.cs`. |

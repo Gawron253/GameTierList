@@ -1,6 +1,6 @@
 # Roadmap
 
-The first milestone is a board you can export from a real year of play. A person should be able to finish it even if some games have no store page or artwork. The order below is the proposed default. A request to change priorities takes precedence.
+The first release takes a year of play from Steam Replay to an exported tier board. A named project holds several collections and boards. GameTierList manages the files and saves edits automatically. Missing store pages or artwork must never block ranking.
 
 ## Current position
 
@@ -15,9 +15,27 @@ The first milestone is a board you can export from a real year of play. A person
 | GT-03 save and reopen | Accepted at `cb6e0da` | [Review, save and reopen one year offline](../README.md#save-and-reopen-a-collection). Independent verification passed all 241 offline tests. |
 | GT-03 curation | Implemented locally at `a86b921` | [Find and arrange games](../README.md#find-and-arrange-games), review inclusion and save manual order. [All 260 offline cases passed](WORKFLOW.md#build-and-test). |
 | GT-04 | Implemented locally at `f272187` | [Find names and covers](../README.md#find-names-and-covers) without a Steam install. All 433 offline tests passed. Live provider coverage remains unverified. |
-| GT-05 onward | Planned | Ranking on tier boards is next. |
+| GT-04A | Next | [Named projects, multiple collections and autosave](#gt-04a-projects-and-autosave). Bring existing `.gamerank` files into a project without changing the originals. |
+| GT-04B | Planned | [Collection views and appearance](#gt-04b-collection-views-and-appearance) in the project workspace. |
+| GT-05 onward | Planned | Create multiple independent boards in the project, then export a board as a PNG. |
 
-The preview uses matching embedded names or editable placeholders. A separate action can fill gaps from SteamGridDB or Wikidata. Local Steam folders and manual covers remain optional. Saving is explicit. The [compatibility limits](REPLAY.md#follow-up-compatibility-and-metadata) still apply.
+The current GT-04 build still asks for a new file to save a collection or edit a copy. GT-04A replaces that workflow. Existing Replay import, explicit online lookup, local options and the [compatibility limits](REPLAY.md#follow-up-compatibility-and-metadata) carry forward.
+
+## GT-04A Projects and autosave
+
+Follow [AnimeTierlist's project workflow](REUSE.md#project-workflow-reference). For example, open **My games**, create **Steam Replay 2025** and **Steam Replay 2026** in that project, then switch between them in the sidebar. After restarting offline, pick **My games** to continue. No collection filename is needed at any step.
+
+1. **Start or resume.** Show **Open a project** with names and last saved times, **Create a project** with a name field, and a way to return to the project list. Manage a separate folder per project under `data/projects` beside the executable. If the location is read-only, let the user choose a writable data folder for the session. Prevent two writers from opening the same project.
+2. **Create a collection.** Inside a project, **New collection** opens the familiar Replay link or saved HTML flow. Detect the link year, preview games and suggest a name. Keep the existing count and classification checks. **Create collection** commits the reviewed draft once. Cancelling leaves the project unchanged. A repeated year must never silently replace a collection.
+3. **Organize the project.** Provide a collapsible sidebar with **Collections** and **Boards**, the active item, and actions to rename, reorder and delete with confirmation for deletion. Start with an empty Boards section until GT-05. Allow direct editing after reopening. Keep titles, inclusion, manual order and artwork independent across collections, even when two years share a Steam AppID. Keep play statistics on the source year.
+4. **Save automatically.** Queue edits in order and commit them transactionally to the project's `project.sqlite`. Show Saving, Saved or Save failed for the relevant revision. Preserve undo/redo across navigation until project close. Pause dependent edits on failure and offer **Retry save** or **Discard unsaved changes**. Finish pending saves or resolve failures before closing or switching projects. A failed close keeps the project available. Never apply late lookup results to a different project or collection.
+5. **Import existing work.** Offer **Import collection** for [standalone .gamerank versions 1–3](WORKFLOW.md#sqlite-v1). Read and validate the source without modifying it. Preview and confirm a new named collection, preserving annual facts, skipped entries, manual order, review decisions, names, overrides, covers and grid credits when present. Handle ID or name conflicts explicitly without overwriting existing work. Import failures and cancellation leave both sides unchanged. Whole-project archives are a separate GT-11 feature.
+
+**Acceptance.** Use temporary projects and synthetic Replays. Restart offline and compare two collections with overlapping AppIDs and different edits. Check project isolation, sidebar order, undo/redo, a locked or read-only location, delayed and failed commits, retry, discard, close during save and an interrupted write. Import v1, v2 and v3 fixtures, including an edited copy, and verify source bytes stay identical. Show the normal create, edit and reopen flow at both supported window sizes without invoking a collection file picker. Keep keys, account identifiers, raw pages and share links out of project storage.
+
+## GT-04B Collection views and appearance
+
+Offer a poster grid alongside the existing sortable table, compact, standard and large cards, a details panel and light, dark and system theme options with high-contrast support. Keep the same collection, selection and edits when switching views. Preserve checkboxes, **Games only**, search, filters, scoped bulk actions, ordering, keyboard navigation and optional **Find names & covers**. Verify long lists, missing art, recycled cards, narrow layouts and theme switches. Opening a project must work offline.
 
 ## Before GT-03
 
@@ -33,12 +51,14 @@ The 16 December 2026 review identified three tasks for the GT-02 follow-up. The 
 | --- | --- | --- |
 | GT-01 | Get an accurate year of games | Build the offline parser and tests in [the first task](REPLAY.md). Prove the exact ID sets, classification, source order and invalid-input behavior. |
 | GT-02 | Preview a Replay | Accept a saved page or one explicitly requested public Replay link, including a short link. Show the same year, game count, optional demos and warnings in WPF for both paths. Compare against an authorized reference locally. Closed access, layout changes, cancellation and count mismatches must leave the project untouched. |
-| GT-03 | Save and curate a collection | Require confirmation before saving. Resolve unknown flags and count disagreements explicitly. Include regular games by default. Support search, bulk selection, reordering and title overrides. Apply the [storage checks](#sqlite-v1-checks). |
+| GT-03 | Review and curate a collection | Confirm the initial import, resolve unknown flags and count disagreements, and include regular games by default. Support search, bulk selection, reordering and title overrides. Preserve the [standalone storage checks](#sqlite-v1-checks) for older files. |
 | GT-04 | Recognize the games | Use exact annual AppIDs for embedded, online and local details. Basic provider lookup moved here from GT-09. Keep games with missing metadata using an editable title fallback and a retryable placeholder. Add bounded image checks, a local cover picker and cached 2:3 thumbnails. Test missing games, malformed images, duplicate titles and reverse download order without changing selection or order. |
-| GT-05 | Rank games | Create a board from included games in order. Offer S, A, B, C and D tiers, Unranked, custom tier names, colors and order, drag and keyboard moves. Test moves across wrapped rows, undo/redo, save failure, reopen and collection edits after ranking. |
+| GT-04A | Manage projects | [Create, reopen and autosave projects](#gt-04a-projects-and-autosave) with multiple named collections and a read-only import path for older files. |
+| GT-04B | Browse collections | [Switch between the poster grid and table](#gt-04b-collection-views-and-appearance) with shared editing controls and display preferences. |
+| GT-05 | Rank games | Create several named boards from one collection. Each starts with the included games in Unranked in manual order. Offer S, A, B, C and D tiers, custom names, colors, adding, removing and reordering tiers, drag and keyboard moves. Rename, reorder and delete boards in the sidebar. Verify two different rankings survive autosave, undo/redo, reopen and later collection edits independently. |
 | GT-06 | Export and run offline | Render a PNG from the saved board, optionally including Unranked. Verify order, long titles, missing art, high DPI and off-screen rows. Package a self-contained win-x64 build. Exercise the full flow on a clean Windows profile, then reopen, edit and export disconnected. |
 
-**First usable release** — GT-01 through GT-06. Record which import paths were demonstrated. A saved-page build must describe that limitation if URL import is still outstanding. Packaging locally does not publish a release.
+**First usable release** — GT-01 through GT-06, including GT-04A and GT-04B. Verify project creation, collection import, ranking, offline restart and PNG export in the same project. Record which import paths were demonstrated. Packaging locally does not publish a release.
 
 ### SQLite v1 checks
 
@@ -49,11 +69,11 @@ The 16 December 2026 review identified three tasks for the GT-02 follow-up. The 
 
 | Order | Feature | What proves it works |
 | --- | --- | --- |
-| 1 · GT-07 | Multiple boards and reviewed refresh | Rank the same games differently for enjoyment, story, gameplay, graphics, soundtrack and disappointments. Preview collection changes and opt each board into updates separately. A refresh preserves manual edits, pinned artwork and existing placements. |
+| 1 · GT-07 | Reviewed refresh | Preview additions, removals, renames and order changes. Opt each existing board into updates separately. A refresh preserves manual edits, pinned artwork and existing placements. |
 | 2 · GT-08 | Manual collections and game status | Add a game by Steam AppID or as a local entry. Track Backlog, Playing, Completed or Dropped with separate replaying and 100% indicators. Filter without changing the order. Reconcile a local entry with a store match only after review. |
 | 3 · GT-09 | Alternative SteamGridDB artwork | Extend the GT-04 lookup with a choice of 2:3 grids, retain attribution and restore the original. A missing key, cancellation or late response leaves the chosen cover intact. |
-| 4 · GT-10 | Multiple years and personal statistics | Combine years by AppID and display the observations saved since GT-03 without requiring reimport. Distinguish games played that year from games released that year. Show missing release dates as unknown. Never add percentages across years. |
-| 5 · GT-11 | Project sharing and selected covers | Export a versioned project archive and an ordered cover folder with a manifest. Test a round trip, missing art, invalid paths and interrupted writes. Preview personal data before sharing. Omit credentials and raw source pages. |
+| 4 · GT-10 | Combined years and personal statistics | Combine existing yearly collections by AppID and display yearly observations without requiring reimport. Distinguish games played that year from games released that year. Show missing release dates as unknown. Never add percentages across years. |
+| 5 · GT-11 | Project sharing and selected covers | Explicitly export a versioned whole-project archive or numbered covers with a manifest. Import an archive as a new project after validating it in staging. Keep this format distinct from older single-collection files. Test a round trip, missing art, invalid paths and interrupted writes. Preview personal data before sharing. Omit credentials and raw source pages. |
 | 6 · GT-12 | Game details and links | Add Steam Store and SteamDB links, descriptions, developers, genres, screenshots and optional PCGamingWiki information such as HDR, ultrawide and engine. Show source and retrieval date. A missing field stays unknown. |
 | 7 · GT-13 | Full Steam library | Import the visible library as a separate collection. Explain visibility limits, support cancellation on large libraries and distinguish ownership from having played during a year. Never substitute this result for Replay. |
 | 8 · GT-14 | Other stores and platforms | Evaluate GOG, Epic and IGDB one at a time. Show candidate matches and allow rejection. Two editions with the same title remain distinct unless deliberately linked. |
@@ -147,3 +167,7 @@ From `bc9d08d`, `f272187` adds [optional online details](REPLAY.md#optional-onli
 The separate self-contained Windows x64 test build at `f272187` passed all 36 desktop tests with the packaged DLLs. SHA-256 checks matched all three README renders and all 407 ZIP entries. The earlier GT-03 and GT-04 test archives kept their original hashes. The build remains local.
 
 No personal Replay, actual provider requests, API keys, installed games or desktop interaction were used in these tests. Real responses, coverage, provider access and artwork permissions need separate verification. The local lookup remains available offline. GT-09 retains alternative grid selection.
+
+### 2026-12-16 · Project workflow decision
+
+The owner requested AnimeTierlist's project model. GT-04A and GT-04B now precede ranking. GT-05 includes multiple boards from the outset. GT-07 covers reviewed updates. This is a planning change. The last tested build at `f272187` still uses standalone files.
