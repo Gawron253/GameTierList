@@ -1,0 +1,24 @@
+# Build and editor output
+[Bb]in/
+[Oo]bj/
+.vs/
+.idea/
+*.user
+*.suo
+.nuget/
+TestResults/
+out/
+artifacts/
+*.binlog
+
+# Local projects, input captures and credentials
+data/
+*.sqlite*
+*.gamerank
+*.log
+.env
+.env.*
+!.env.example
+.local/
+captures/
+secrets/
