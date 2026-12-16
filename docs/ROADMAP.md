@@ -7,8 +7,20 @@ The first milestone is a board you can export from a real year of play. A person
 | Work | State | Evidence |
 | --- | --- | --- |
 | Repository and design | Prepared | [Workflow](WORKFLOW.md), [source review](REUSE.md) and [Replay contract](REPLAY.md) |
-| GT-01 | Ready | First implementation task. No automated results yet. |
-| GT-02 onward | Planned | Start from the preceding working milestone. |
+| GT-01 | Complete | Claude and Neon accepted the offline parser. All 50 tests passed at `91b9086`. |
+| GT-02 | Saved HTML preview implemented | At `78fad8c`, 86 offline tests passed, including the offscreen WPF preview. One static English Replay was checked. Links open in the browser. |
+| GT-02 follow-up | Next | [Verify the annual count and assess metadata](#before-gt-03) before saving collections. |
+| GT-03 onward | Planned | Start SQLite v1 after the follow-up. |
+
+Implementation evidence refers to local branch `gt-01-replay-parser`. The review found cases outside the passing suite. The preview does not write to a project.
+
+## Before GT-03
+
+The 16 December 2026 review identified three tasks for the GT-02 follow-up.
+
+1. **Verify the annual count.** A synthetic page with two games in the visible headline, one regular row and a hidden count of one produced an automatic match. Read only the selected year's headline. Ignore hidden, inactive and unrelated labels. When the headline is ambiguous or unreadable, require review. Keep a genuine mismatch visible even if a manual count is supplied. Add regression tests for false matches and false conflicts.
+2. **Select the right Replay.** A hidden password field must not reject a valid page. Select one matching year and verify the year inside its data. Reject duplicate matches. Test sign-in, explicit denial, unsupported formats, wrong years and invalid manual counts separately. Cover cancellation after reading, non-seekable streams and the element limit.
+3. **Check compatibility and game details.** Use synthetic fixtures and authorized local samples where available. Record results for earlier years, localized counts, browser HTML-only and complete saves, omitted flags and playtest counting. Mark unverified cases explicitly. Measure title and portrait coverage separately across annual AppIDs. Document a supported fallback for each gap before designing storage. Keep personal pages, identifiers and share links out of fixtures and reports.
 
 ## Basics first
 
@@ -16,12 +28,17 @@ The first milestone is a board you can export from a real year of play. A person
 | --- | --- | --- |
 | GT-01 | Get an accurate year of games | Build the offline parser and tests in [the first task](REPLAY.md). Prove the exact ID sets, classification, source order and invalid-input behavior. |
 | GT-02 | Preview a Replay | Extract from a user-saved page and evaluate direct link support, including short links. Show year, game count, optional demos and warnings in a minimal WPF window. Compare against an authorized reference locally. Closed access, layout changes, cancellation and count mismatches must leave the project untouched. |
-| GT-03 | Save and curate a collection | Introduce local game IDs, per-year observations and SQLite v1. Include regular games by default. Allow search, bulk selection, reordering and title overrides. Reopen offline and compare the entire state. Test a failed write, retry, discard and undo/redo. |
-| GT-04 | Recognize the games | Join available names and portrait assets by Steam AppID. Add bounded image checks, a local cover picker, cached 2:3 thumbnails and retryable placeholders. Test a missing game, malformed image, duplicate title and reverse completion order. Preserve selection and order. |
+| GT-03 | Save and curate a collection | Require confirmation before saving. Resolve unknown flags and count disagreements explicitly. Include regular games by default. Support search, bulk selection, reordering and title overrides. Apply the [storage checks](#sqlite-v1-checks). |
+| GT-04 | Recognize the games | Join verified title and portrait sources by annual AppID. Keep games with missing metadata using an editable title fallback and a retryable placeholder. Add bounded image checks, a local cover picker and cached 2:3 thumbnails. Test missing games, malformed images, duplicate titles and reverse download order without changing selection or order. |
 | GT-05 | Rank games | Create a board from included games in order. Offer S, A, B, C and D tiers, Unranked, custom tier names, colors and order, drag and keyboard moves. Test moves across wrapped rows, undo/redo, save failure, reopen and collection edits after ranking. |
 | GT-06 | Export and run offline | Render a PNG from the saved board, optionally including Unranked. Verify order, long titles, missing art, high DPI and off-screen rows. Package a self-contained win-x64 build. Exercise the full flow on a clean Windows profile, then reopen, edit and export disconnected. |
 
 **First usable release** — GT-01 through GT-06. Record which import paths were demonstrated. A saved-page build must describe that limitation if URL import is still outstanding. Packaging locally does not publish a release.
+
+### SQLite v1 checks
+
+- Assign stable local game IDs. From the first saved year, retain source order, sessions, playtime share and available controller, VR and Steam Deck flags per game and year. Keep missing values distinct from zero or false. Exclude raw pages and share tokens.
+- Reopen offline and compare field values and ordered entries. Equivalent previews can have different backing arrays. Test failed writes, retry, discard, undo and redo. Verify that Git tracks storage source files even if their folder is named `Data`.
 
 ## After the basics, in priority order
 
@@ -30,7 +47,7 @@ The first milestone is a board you can export from a real year of play. A person
 | 1 · GT-07 | Multiple boards and reviewed refresh | Rank the same games differently for enjoyment, story, gameplay, graphics, soundtrack and disappointments. Preview collection changes and opt each board into updates separately. A refresh preserves manual edits, pinned artwork and existing placements. |
 | 2 · GT-08 | Manual collections and game status | Add a game by Steam AppID or as a local entry. Track Backlog, Playing, Completed or Dropped with separate replaying and 100% indicators. Filter without changing the order. Reconcile a local entry with a store match only after review. |
 | 3 · GT-09 | SteamGridDB artwork | Choose among alternative 2:3 grids, keep attribution and restore the original. A missing key, cancellation or late response leaves the chosen cover intact. |
-| 4 · GT-10 | Multiple years and personal statistics | Combine years by AppID. Preserve sessions, playtime share, controller, VR and Deck use per year where supplied. Distinguish games played that year from games released that year. Show missing release dates as unknown. Never add percentages across years. |
+| 4 · GT-10 | Multiple years and personal statistics | Combine years by AppID and display the observations saved since GT-03 without requiring reimport. Distinguish games played that year from games released that year. Show missing release dates as unknown. Never add percentages across years. |
 | 5 · GT-11 | Project sharing and selected covers | Export a versioned project archive and an ordered cover folder with a manifest. Test a round trip, missing art, invalid paths and interrupted writes. Preview personal data before sharing. Omit credentials and raw source pages. |
 | 6 · GT-12 | Game details and links | Add Steam Store and SteamDB links, descriptions, developers, genres, screenshots and optional PCGamingWiki information such as HDR, ultrawide and engine. Show source and retrieval date. A missing field stays unknown. |
 | 7 · GT-13 | Full Steam library | Import the visible library as a separate collection. Explain visibility limits, support cancellation on large libraries and distinguish ownership from having played during a year. Never substitute this result for Replay. |
