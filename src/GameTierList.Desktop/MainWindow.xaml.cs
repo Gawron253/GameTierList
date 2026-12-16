@@ -202,9 +202,6 @@ public partial class MainWindow : Window
             message += " Steam did not identify every entry as a game, demo or playtest.";
         SetNotice(message, result.CanAcceptAutomatically ? Brushes.Honeydew : Brushes.PapayaWhip);
         Results.Visibility = Visibility.Visible;
-        Demos.IsChecked = Playtests.IsChecked = false;
-        Demos.IsEnabled = !result.Demos.IsEmpty;
-        Playtests.IsEnabled = !result.Playtests.IsEmpty;
         BeginReview(saved ?? CollectionSnapshot.FromPreview(result));
         Back.Focus();
     }
@@ -215,6 +212,9 @@ public partial class MainWindow : Window
     private void ShowImport()
     {
         durable = baseline = null;
+        editor = null;
+        issue = null;
+        CountReview.Visibility = Visibility.Collapsed;
         rows = [];
         ModeLabel.Text = "Preview";
         OpenCollection.Visibility = Visibility.Visible;
@@ -275,11 +275,6 @@ public partial class MainWindow : Window
             : $"Compare the game count ({Count.Text})";
     }
 
-    private void FilterChanged(object sender, RoutedEventArgs e)
-    {
-        RefreshRows();
-        UpdateSaveState();
-    }
     private void CancelOperation(object sender, RoutedEventArgs e) => activeOperation?.Cancel();
     private void WindowClosed(object? sender, EventArgs e) => activeOperation?.Cancel();
 }

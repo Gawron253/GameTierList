@@ -4,7 +4,7 @@
         Title="GameTierList — Steam Replay" Width="1060" Height="706" MinWidth="920" MinHeight="570"
         WindowStartupLocation="CenterScreen" Background="#F3F6FA" Foreground="#162940"
         FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True" Closing="WindowClosing" Closed="WindowClosed"
-        FocusManager.FocusedElement="{Binding ElementName=Link}">
+        FocusManager.FocusedElement="{Binding ElementName=Link}" PreviewKeyDown="CollectionKeyDown">
     <Window.Resources>
         <Style TargetType="TextBox">
             <Setter Property="Background" Value="White"/>
@@ -89,6 +89,12 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#CDEFE9"/>
+                    <Setter Property="Foreground" Value="#123E3C"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
     </Window.Resources>
     <Grid Background="#F3F6FA">
@@ -119,14 +125,18 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <StackPanel x:Name="PreviewHeader" Visibility="Collapsed" Margin="0,20,0,14">
-                <TextBlock x:Name="Heading" FontSize="27" FontWeight="SemiBold"/>
-                <TextBlock x:Name="Summary" FontSize="16" TextWrapping="Wrap" Margin="0,5,0,0" Foreground="#425772"/>
-            </StackPanel>
+            <DockPanel x:Name="PreviewHeader" Visibility="Collapsed" Margin="0,14,0,0">
+                <TextBlock x:Name="Heading" FontSize="25" FontWeight="SemiBold"/>
+                <TextBlock x:Name="Summary" FontSize="15" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="#425772"/>
+            </DockPanel>
             <Border x:Name="Notice" Grid.Row="1" Visibility="Collapsed" Margin="0,10,0,0" Padding="14,10" CornerRadius="7">
                 <DockPanel>
                     <Button DockPanel.Dock="Right" x:Name="Cancel" Content="_Cancel" Visibility="Collapsed" Margin="10,0,0,0" Click="CancelOperation"/>
-                    <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" VerticalAlignment="Center"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                        <CheckBox x:Name="CountReview" Margin="0,7,0,0" Content="I reviewed the count and want to save this list"
+                                  IsEnabled="{Binding IsEnabled, ElementName=ReviewOptions}" Click="CountReviewChanged" Visibility="Collapsed"/>
+                    </StackPanel>
                 </DockPanel>
             </Border>
             <ScrollViewer x:Name="Start" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
@@ -232,28 +242,70 @@
                     </Expander>
                 </StackPanel>
             </ScrollViewer>
-            <DockPanel x:Name="Results" Grid.Row="2" Visibility="Collapsed" Margin="0,18,0,0">
+            <DockPanel x:Name="Results" Grid.Row="2" Visibility="Collapsed" Margin="0,12,0,0">
                 <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
                     <Button DockPanel.Dock="Right" x:Name="SaveCollection" Content="_Save collection…" Click="SaveCollectionClick"
                             Background="#007966" BorderBrush="#007966" Foreground="White" Margin="12,0,0,0"/>
                     <Button DockPanel.Dock="Right" x:Name="EditCopy" Content="_Edit a copy" Click="EditCopyClick" Visibility="Collapsed"/>
                     <Button DockPanel.Dock="Right" x:Name="Discard" Content="_Discard changes" Click="DiscardClick" Visibility="Collapsed"/>
+                    <Button DockPanel.Dock="Right" x:Name="FindIssue" Content="Show _issue" Margin="0,0,10,0"
+                            Visibility="Collapsed" Click="FindIssueClick"/>
                     <TextBlock x:Name="Feedback" TextWrapping="Wrap" Foreground="#344F69" VerticalAlignment="Center"
                                Margin="0,0,10,0" AutomationProperties.LiveSetting="Polite"/>
                 </DockPanel>
-                <StackPanel x:Name="ReviewOptions" Orientation="Horizontal" DockPanel.Dock="Top" Margin="0,0,0,12">
-                    <CheckBox x:Name="Demos" Content="Show _demos" Margin="0,0,20,0" Click="FilterChanged"/>
-                    <CheckBox x:Name="Playtests" Content="Show _playtests" Click="FilterChanged"/>
-                    <CheckBox x:Name="CountReview" Margin="24,0,0,0" Content="I reviewed the count and want to save this list"
-                              Click="CountReviewChanged" Visibility="Collapsed"/>
-                </StackPanel>
+                <DockPanel x:Name="Filters" DockPanel.Dock="Top" Margin="0,0,0,9">
+                    <CheckBox DockPanel.Dock="Right" x:Name="Playtests" Content="Show _playtests" VerticalAlignment="Center" Click="FilterChanged"/>
+                    <CheckBox DockPanel.Dock="Right" x:Name="Demos" Content="Show _demos" Margin="0,0,18,0" VerticalAlignment="Center" Click="FilterChanged"/>
+                    <TextBlock DockPanel.Dock="Right" x:Name="MatchCount" Margin="14,0,24,0" Foreground="#425772"
+                               VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                    <Button x:Name="ClearSearch" DockPanel.Dock="Right" Content="Clear" Margin="6,0,0,0" Padding="10,4" Click="ClearSearchClick"/>
+                    <Grid>
+                        <TextBox x:Name="Search" Height="34" Padding="10,3" TextChanged="FilterChanged"
+                                 AutomationProperties.Name="Search by title or Steam AppID" ToolTip="Search by title or Steam AppID (Ctrl+F)"/>
+                        <TextBlock Text="Search by title or Steam AppID" Margin="12,0,0,0" Foreground="#64778C" VerticalAlignment="Center" IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=Search}" Value="">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </DockPanel>
+                <DockPanel x:Name="ReviewOptions" DockPanel.Dock="Top" Margin="0,0,0,10">
+                    <DockPanel.Resources>
+                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                            <Setter Property="Padding" Value="10,5"/>
+                            <Setter Property="Margin" Value="6,0,0,0"/>
+                        </Style>
+                    </DockPanel.Resources>
+                    <TextBlock Text="Classified matches" VerticalAlignment="Center" Foreground="#425772" Margin="0,0,4,0"/>
+                    <Button x:Name="IncludeMatches" Click="BulkClick" ToolTip="Include all matching classified entries, including rows outside the viewport."/>
+                    <Button x:Name="SkipMatches" Click="BulkClick" ToolTip="Skip all matching classified entries. Unclassified entries keep their individual choices."/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="MoveUp" Content="↑  Move up" Click="MoveClick" ToolTip="Swap with the previous matching row (Ctrl+Up)"/>
+                        <Button x:Name="MoveDown" Content="↓  Move down" Click="MoveClick" ToolTip="Swap with the next matching row (Ctrl+Down)"/>
+                        <Button x:Name="UndoEdit" Content="_Undo" Margin="18,0,0,0" Click="HistoryClick" ToolTip="Undo the last collection edit (Ctrl+Z)"/>
+                        <Button x:Name="RedoEdit" Content="_Redo" Click="HistoryClick" ToolTip="Redo the last collection edit (Ctrl+Y)"/>
+                    </StackPanel>
+                </DockPanel>
                 <DataGrid x:Name="Games" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                           CanUserSortColumns="False" CanUserReorderColumns="False" CanUserResizeRows="False"
                           Background="White" AlternatingRowBackground="#F6F9FC" GridLinesVisibility="None"
                           BorderThickness="0" SelectionMode="Single" AutomationProperties.Name="Annual games"
-                          SourceUpdated="ReviewUpdated">
+                          IsSynchronizedWithCurrentItem="False" SelectionChanged="RowSelected" SourceUpdated="ReviewUpdated">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="#" Binding="{Binding Position}" Width="56" MinWidth="56"/>
+                        <DataGridTextColumn Header="#" Binding="{Binding Position}" Width="56" MinWidth="56">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="ToolTip" Value="{Binding ReplayPosition}"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
                         <DataGridTemplateColumn x:Name="ChoiceColumn" Header="Collection" Width="128">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
@@ -266,14 +318,15 @@
                         <DataGridTemplateColumn x:Name="TitleColumn" Header="Title" Width="*" MinWidth="170">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBox Height="32" Padding="6,2" FontSize="14" MaxLength="200"
+                                    <TextBox Height="32" Padding="6,2" FontSize="14" MaxLength="200" IsUndoEnabled="False"
+                                             LostKeyboardFocus="TitleFocusLost"
                                              AutomationProperties.Name="{Binding AppId, StringFormat=Title for Steam App {0}}"
                                              Text="{Binding Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                         <DataGridTextColumn x:Name="SavedTitleColumn" Header="Title" Binding="{Binding Title}" Width="*" Visibility="Collapsed"/>
-                        <DataGridTextColumn Header="Steam ID" Binding="{Binding AppId}" Width="111"/>
+                        <DataGridTextColumn Header="AppID" Binding="{Binding AppId}" Width="111"/>
                         <DataGridTextColumn Header="Type" Binding="{Binding Kind}" Width="115"/>
                         <DataGridTextColumn Header="Sessions" Binding="{Binding Sessions}" Width="103"/>
                         <DataGridTextColumn Header="Playtime share" Binding="{Binding Share}" Width="132"/>

@@ -15,7 +15,7 @@ using Xunit;
 
 namespace GameTierList.Desktop.Tests;
 
-public sealed class ReplayWindowTests
+public sealed partial class ReplayWindowTests
 {
     private const string SampleLink = "https://s.team/y26/example?l=english";
 
@@ -143,10 +143,13 @@ public sealed class ReplayWindowTests
             Assert.Equal("The game count matches your Steam Replay (2).", window.Status.Text);
             Assert.Equal(Visibility.Collapsed, window.Start.Visibility);
             Assert.Equal(Visibility.Visible, window.Back.Visibility);
-            var linkRows = window.Games.Items.Cast<MainWindow.PreviewRow>().ToArray();
+            // Separate imports assign fresh local IDs. Compare all displayed values and annual facts.
+            static object[] Displayed(MainWindow view) => [.. view.Games.Items.Cast<MainWindow.PreviewRow>()
+                .Select(r => new { r.Source, r.Position, r.Title, r.Choice })];
+            var linkRows = Displayed(window);
             var linkSummary = (window.Heading.Text, window.Summary.Text, window.Status.Text);
             await window.PreviewFileAsync(path, 2026, null);
-            Assert.Equal(linkRows, window.Games.Items.Cast<MainWindow.PreviewRow>());
+            Assert.Equal(linkRows, Displayed(window));
             Assert.Equal(linkSummary, (window.Heading.Text, window.Summary.Text, window.Status.Text));
             window.Back.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
             Assert.Equal(Visibility.Visible, window.Start.Visibility);
@@ -370,6 +373,8 @@ public sealed class ReplayWindowTests
             Assert.Contains("saved", window.Status.Text, StringComparison.Ordinal);
             Assert.Single(folder.GetFiles());
             Assert.Equal<uint>([45, 17], VisibleIds(window));
+            Assert.Equal([1, 2], window.Games.Items.Cast<MainWindow.PreviewRow>().Select(r => r.Position));
+            Assert.Equal([1, 2], window.Games.Items.Cast<MainWindow.PreviewRow>().Select(r => r.Source.SourceOrdinal));
             window.Close();
             var bytes = Encoding.UTF8.GetString(File.ReadAllBytes(path));
             Assert.DoesNotContain(SampleLink, bytes, StringComparison.Ordinal);
@@ -381,6 +386,7 @@ public sealed class ReplayWindowTests
             await ClickAndWait(window, window.OpenCollection);
             await RenderAsync(window, $"collection-{width}", width, height);
             Assert.Contains("offline", window.Status.Text, StringComparison.Ordinal);
+            Assert.Equal([1, 2], window.Games.Items.Cast<MainWindow.PreviewRow>().Select(r => r.Position));
             Assert.Equal<uint>([45, 17], VisibleIds(window));
             Assert.Equal(["Steam App 45", "My game"], window.Games.Items.Cast<MainWindow.PreviewRow>().Select(r => r.Title));
             Assert.Empty(window.Link.Text);
@@ -627,8 +633,12 @@ public sealed class ReplayWindowTests
             Assert.True(window.Games.Columns[0].ActualWidth >= 56);
             var columnsWidth = window.Games.Columns.Where(column => column.Visibility == Visibility.Visible).Sum(column => column.ActualWidth);
             Assert.True(columnsWidth <= window.Games.ActualWidth + 1, $"{columnsWidth} in {window.Games.ActualWidth}");
-            foreach (var control in new FrameworkElement[] { window.Back, window.SaveCollection, window.EditCopy,
-                window.Discard, window.CountReview, window.Feedback }.Where(control => control.Visibility == Visibility.Visible))
+            List<FrameworkElement> controls = [window.Back, window.SaveCollection, window.EditCopy, window.Discard,
+                window.CountReview, window.Feedback, window.FindIssue, window.Search, window.ClearSearch,
+                window.MatchCount, window.Demos, window.Playtests];
+            if (window.ReviewOptions.Visibility == Visibility.Visible)
+                controls.AddRange([window.IncludeMatches, window.SkipMatches, window.MoveUp, window.MoveDown, window.UndoEdit, window.RedoEdit]);
+            foreach (var control in controls.Where(control => control.Visibility == Visibility.Visible))
             {
                 var bounds = control.TransformToAncestor(root).TransformBounds(new Rect(control.RenderSize));
                 Assert.True(bounds.Width > 0 && bounds.Height > 0 && new Rect(size).Contains(bounds),

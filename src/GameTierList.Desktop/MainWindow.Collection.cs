@@ -3,7 +3,6 @@ using System.Data.Common;
 using System.Globalization;
 using System.IO;
 using System.Windows;
-using System.Windows.Data;
 using System.Windows.Media;
 using GameTierList.Core;
 using GameTierList.Infrastructure.Data;
@@ -13,44 +12,42 @@ namespace GameTierList.Desktop;
 
 public partial class MainWindow
 {
-    private const string CollectionFilter = "GameTierList collections (*.gamerank)|*.gamerank";
+    private const string FileFilter = "GameTierList collections (*.gamerank)|*.gamerank";
     private readonly CollectionStore store;
     private readonly Func<string?> savePath;
     private readonly Func<string?> openPath;
     private readonly Func<bool> confirmDiscard;
     private CollectionSnapshot? durable;
     private CollectionSnapshot? baseline;
+    private CollectionEditor? editor;
     private PreviewRow[] rows = [];
 
-    internal sealed record PreviewRow(ReplayGame Source)
+    internal sealed class PreviewRow(CollectionEntry entry, int index)
     {
         private static readonly string[] KnownChoices = ["Include", "Skip"];
         private static readonly string[] UnknownChoices = ["Choose…", "Include", "Skip"];
 
-        public int Position => Source.SourceOrdinal + 1;
+        public Guid GameId { get; } = entry.GameId;
+        public ReplayGame Source { get; } = entry.Observation;
+        public int Position { get; } = index + 1;
+        public string ReplayPosition => $"Original Replay position: {Source.SourceOrdinal + 1}";
         public uint AppId => Source.AppId;
         public string Kind => Source.Kind.ToString();
         public string Sessions => Source.TotalSessions?.ToString(CultureInfo.CurrentCulture) ?? "—";
         public string Share => Source.TotalPlaytimePercentageX100 is int share ? $"{share / 100m:F2}%" : "—";
         public IReadOnlyList<string> Choices => Source.Kind == GameKind.Unclassified ? UnknownChoices : KnownChoices;
-        public required string Title { get; set; }
-        public required string Choice { get; set; }
+        public string Title { get; set; } = entry.Title;
+        public string Choice { get; set; } = entry.Included switch { true => "Include", false => "Skip", null => "Choose…" };
         public bool? Included => Choice switch { "Include" => true, "Skip" => false, _ => null };
-
-        public static PreviewRow From(CollectionEntry entry) => new(entry.Observation)
-        {
-            Title = entry.Title,
-            Choice = entry.Included switch { true => "Include", false => "Skip", null => "Choose…" }
-        };
     }
 
-    private bool HasChanges => baseline != null && (CountReview.IsChecked != baseline.CountReviewed ||
-        rows.Where((row, i) => row.Title != baseline.Entries[i].Title || row.Included != baseline.Entries[i].Included).Any());
+    private bool HasChanges => baseline != null &&
+        (CountReview.IsChecked != baseline.CountReviewed || editor!.HasChanges);
 
     private void BeginReview(CollectionSnapshot source)
     {
         baseline = source;
-        rows = [.. source.Entries.Select(PreviewRow.From)];
+        editor = new CollectionEditor(source);
         ModeLabel.Text = "Review";
         ChoiceColumn.Visibility = TitleColumn.Visibility = Visibility.Visible;
         SavedTitleColumn.Visibility = EditCopy.Visibility = Visibility.Collapsed;
@@ -58,23 +55,9 @@ public partial class MainWindow
         CountReview.Visibility = source.RequiresCountReview ? Visibility.Visible : Visibility.Collapsed;
         CountReview.IsChecked = source.CountReviewed;
         SetReviewEnabled(true);
-        Demos.IsChecked = durable != null && Demos.IsEnabled;
-        Playtests.IsChecked = durable != null && Playtests.IsEnabled;
-        RefreshRows();
-        UpdateSaveState();
+        StartList(editor.Entries, showExtras: durable != null);
     }
 
-    private void RefreshRows()
-    {
-        Games.ItemsSource = rows.Where(row => row.Source.Kind switch
-        {
-            GameKind.Demo => Demos.IsChecked == true,
-            GameKind.Playtest => Playtests.IsChecked == true,
-            _ => true
-        }).ToArray();
-    }
-
-    private void ReviewUpdated(object sender, DataTransferEventArgs e) => UpdateSaveState();
     private void CountReviewChanged(object sender, RoutedEventArgs e) => UpdateSaveState();
 
     private void UpdateSaveState()
@@ -83,13 +66,15 @@ public partial class MainWindow
             return;
         int selected = rows.Count(row => row.Included == true);
         int hidden = selected - Games.Items.Cast<PreviewRow>().Count(row => row.Included == true);
-        var invalid = rows.FirstOrDefault(row => !CollectionSnapshot.IsValidTitle(row.Title));
-        string? problem = rows.Any(row => row.Included == null) ? "Choose Include or Skip for each unclassified entry."
+        issue = rows.FirstOrDefault(row => row.Included == null) ??
+            rows.FirstOrDefault(row => !CollectionSnapshot.IsValidTitle(row.Title));
+        FindIssue.Visibility = issue == null ? Visibility.Collapsed : Visibility.Visible;
+        string? problem = issue is { Included: null } ? "Choose Include or Skip for each unclassified entry."
+            : issue != null && CollectionSnapshot.HasIncompleteCharacter(issue.Title)
+                ? $"Retype the incomplete character in the title for row #{issue.Position}."
+            : issue != null ? $"Check the title for {issue.Kind.ToLowerInvariant()} #{issue.Position}. Enter a name without links."
             : baseline.RequiresCountReview && CountReview.IsChecked != true ? "Review the count above before saving."
             : selected == 0 ? "Include at least one entry to save a collection."
-            : invalid != null && CollectionSnapshot.HasIncompleteCharacter(invalid.Title)
-                ? $"Retype the incomplete character in the title for row #{invalid.Position}."
-            : invalid != null ? $"Check the title for {invalid.Kind.ToLowerInvariant()} #{invalid.Position}. Enter a name without links."
             : null;
         Feedback.Text = problem ?? (hidden > 0
             ? $"{selected} selected, including {hidden} hidden by filters."
@@ -99,7 +84,7 @@ public partial class MainWindow
 
     private void SetReviewEnabled(bool enabled)
     {
-        Games.IsEnabled = ReviewOptions.IsEnabled = enabled;
+        Games.IsEnabled = Filters.IsEnabled = ReviewOptions.IsEnabled = enabled;
         Discard.Visibility = !enabled || durable != null ? Visibility.Visible : Visibility.Collapsed;
         SaveCollection.Content = !enabled ? "_Retry save…" : durable == null ? "_Save collection…" : "_Save a copy…";
     }
@@ -108,17 +93,17 @@ public partial class MainWindow
     {
         durable = saved;
         baseline = null;
-        rows = [.. saved.Entries.Where(e => e.Included == true).Select(PreviewRow.From)];
+        editor = null;
         OpenCollection.Visibility = Start.Visibility = Visibility.Collapsed;
         PreviewHeader.Visibility = Results.Visibility = Back.Visibility = Visibility.Visible;
         ModeLabel.Text = "Collection";
         Heading.Text = $"{saved.Year} collection";
-        Summary.Text = $"{Quantity(rows.Length, "entry", "entries")} included   ·   {saved.Entries.Length - rows.Length} skipped";
         ChoiceColumn.Visibility = TitleColumn.Visibility = Visibility.Collapsed;
         SavedTitleColumn.Visibility = EditCopy.Visibility = Visibility.Visible;
         ReviewOptions.Visibility = CountReview.Visibility = SaveCollection.Visibility = Discard.Visibility = Visibility.Collapsed;
-        Games.IsEnabled = true;
-        Games.ItemsSource = rows;
+        Games.IsEnabled = Filters.IsEnabled = true;
+        StartList(saved.Entries.Where(e => e.Included == true), showExtras: true);
+        Summary.Text = $"{Quantity(rows.Length, "entry", "entries")} included   ·   {saved.Entries.Length - rows.Length} skipped";
         SetNotice(message, Brushes.Honeydew);
         Feedback.Text = saved.RequiresCountReview
             ? "The original Replay count was unverified or mismatched. You reviewed it before saving."
@@ -145,7 +130,7 @@ public partial class MainWindow
     {
         var dialog = new SaveFileDialog
         {
-            Title = "Save a new collection", Filter = CollectionFilter, DefaultExt = ".gamerank",
+            Title = "Save a new collection", Filter = FileFilter, DefaultExt = ".gamerank",
             FileName = $"Games {baseline!.Year}", AddToRecent = false, OverwritePrompt = false
         };
         return dialog.ShowDialog(this) == true ? dialog.FileName : null;
@@ -153,7 +138,7 @@ public partial class MainWindow
 
     private string? ChooseCollection()
     {
-        var dialog = new OpenFileDialog { Title = "Open collection", Filter = CollectionFilter, AddToRecent = false };
+        var dialog = new OpenFileDialog { Title = "Open collection", Filter = FileFilter, AddToRecent = false };
         return dialog.ShowDialog(this) == true ? dialog.FileName : null;
     }
 
@@ -161,15 +146,8 @@ public partial class MainWindow
     {
         if (baseline == null || activeOperation != null || !SaveCollection.IsEnabled || savePath() is not { } path)
             return;
-        var snapshot = baseline with
-        {
-            CountReviewed = CountReview.IsChecked == true,
-            Entries = [.. baseline.Entries.Select((entry, i) => entry with
-            {
-                Included = rows[i].Included,
-                TitleOverride = rows[i].Title.Trim() == entry.DefaultTitle ? null : rows[i].Title.Trim()
-            })]
-        };
+        editor!.EndTitleEdit();
+        var snapshot = editor.Snapshot(CountReview.IsChecked == true);
 
         using var cancellation = new CancellationTokenSource();
         activeOperation = cancellation;
