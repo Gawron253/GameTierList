@@ -1,14 +1,14 @@
 # GameTierList
 
-See your year on Steam in one list. Import your [Steam Replay](https://store.steampowered.com/replay/) to see how many games you played, how many sessions you had and where your playtime went.
+Rank the games you played this year on your own tier boards. Import your [Steam Replay](https://store.steampowered.com/replay/) to see how many games you played, how many sessions you had and where your playtime went.
 
 ## Start a project
 
-Give your project a name and choose **Create project**, or select a project and choose **Open project**. You can keep multiple collections in one project. Tier boards are coming later.
+Give your project a name and choose **Create project**, or select a project and choose **Open project**. One project can hold multiple collections and several boards per collection.
 
 ![Open or create a local project](docs/images/projects.png)
 
-GameTierList keeps projects under `data/projects` beside the app. **Choose data folder** switches the root for this run. Use it if the app folder is read-only, or point a new build at the previous build’s **data** folder. Close the other app first.
+GameTierList keeps projects under `data/projects` beside the app. **Choose data folder** switches the root for this run. Use it if the app folder is read-only. To try boards with an existing project, close the other app first, copy its **data** folder and choose the copy. **Saving the first board upgrades that project. Earlier builds can’t reopen it, even after deleting all boards.**
 
 ## Import your games
 
@@ -26,7 +26,7 @@ Choose **New collection** in a project.
 2. Replace any placeholder such as `Steam App 902` with a name you recognize. Include at least one entry. If the total differs from Steam or cannot be verified, check the list and tick the review box before saving.
 3. Check the suggested name or type a unique one. Select **Create collection** to add it. **Cancel** leaves the project unchanged. A new import of the same year gets its own name.
 4. Edit directly. **Saving…** means changes are pending. **Saved** means all queued changes are committed. If an edit is invalid, correct it or undo it. On **Save failed**, check free space and permissions, then **Retry save** or **Discard unsaved changes** to return to the last committed revision.
-5. Open **Collections** (**Ctrl+B**) to switch, rename, move or delete collections. Deletion requires confirmation. Choose **Close project** to return to the picker. Open it again offline without Steam, a link or the original HTML.
+5. Open **Project** (**Ctrl+B**) to switch, rename, move or delete collections. Deletion requires confirmation. Choose **Close project** to return to the picker. Open it again offline without Steam, a link or the original HTML.
 
 ![Review the games and confirm the new collection](docs/images/import.png)
 
@@ -75,13 +75,27 @@ The **Theme** button in the project picker or sidebar cycles through Dark, Light
 - **Move up** or **Move down** swaps the selected row with its nearest visible neighbor in manual order. You can also use **Ctrl+↑** or **Ctrl+↓**. Hidden rows stay in place. The **#** column shows manual positions, numbered consecutively for included games when reopened. Hover over the number for the original Replay position.
 - **Undo** and **Redo** (**Ctrl+Z** and **Ctrl+Y**) cover selections, title edits, moves and group actions. Each bulk action takes one step. Search, filters and sorting stay separate from saved order and edit history. Each collection keeps its edit history while you switch between collections. Closing the project clears history.
 
+## Rank your games
+
+Open a collection and choose **+ New board**. Name it, then choose **Create board**. All included games start in **Unranked** in manual order, even when search, filters or a column sort are active. Each board keeps its own titles, covers and ranking. To rank an updated collection or use different criteria, create another board.
+
+![A tier board with synthetic covers, title fallbacks and an Unranked tray](docs/images/board.png)
+
+- **Place a game** by dragging it into a tier. The insertion line shows where it will land. You can also select a game and click the colored tier label. Scroll over the bottom tray to browse the remaining games.
+- **Use the keyboard** to focus a game with Tab. Press **1–9** for a tier by position, **Ctrl+↑/↓** to change tiers or **Ctrl+←/→** to move within a tier. Press **0** or click **Unranked** to return the game to its original place in the tray.
+- **Customize tiers** with **+ Add tier** or the **•••** button on a row. Pick a color or type a value like `#294CB9`. Moving a tier also applies its name and color. Removing one returns its games to Unranked.
+- **Undo and redo** moves and tier edits with **Ctrl+Z** and **Ctrl+Y**. Each board has its own history until project close or discard. Changes autosave. Wait for **Saved** before copying the project folder.
+- **Manage boards** from **Project** (**Ctrl+B**). Select a board to rename, move or delete it. Sidebar changes are outside undo history. Confirmed deletion is permanent and leaves the source collection intact. Remove its boards before deleting a collection.
+
+PNG export is planned for GT-06.
+
 ### If the count looks wrong
 
 Compare the game count with **Games Played** on the same year’s Replay. Demos and playtests are listed separately. If GameTierList can’t read the total, cancel the draft, choose **New collection**, expand **Compare the game count** and enter it yourself. A manual match stays marked as unverified.
 
 ### What gets saved?
 
-Pasting a link sends nothing. **Import games** requests that Replay from Steam without signing you in. Saved files are read offline. Only **Create collection** adds a draft. Projects are stored in the folder you choose on your PC. There is no app-operated cloud storage or telemetry. The local project database contains your annual game history, including skipped rows, available statistics, count review, choices, imported names, title edits and cover thumbnails. Treat it as private. GameTierList leaves out the Replay link, profile, HTML, API key, original image files and source paths. Your browser may keep its own history and files.
+Pasting a link sends nothing. **Import games** requests that Replay from Steam without signing you in. Saved files are read offline. Only **Create collection** adds a draft. Projects are stored in the folder you choose on your PC. There is no app-operated cloud storage or telemetry. The local project database contains your annual game history, including skipped rows, available statistics, count review, choices, imported names, title edits and cover thumbnails. It also keeps board names, pinned titles and thumbnails, tiers and game placements. Treat it as private. GameTierList leaves out the Replay link, profile, HTML, API key, original image files and source paths. Your browser may keep its own history and files.
 
 ## Run the preview
 

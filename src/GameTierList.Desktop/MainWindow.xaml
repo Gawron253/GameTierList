@@ -23,7 +23,7 @@
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="Tile" CornerRadius="5" Padding="10,9" Margin="0,1" Background="Transparent">
+                                        <Border x:Name="Tile" CornerRadius="5" Padding="10,6" Margin="0,1" Background="Transparent">
                                             <ContentPresenter/>
                                         </Border>
                                         <ControlTemplate.Triggers>
@@ -111,7 +111,7 @@
                             ToolTip="Fill missing names and covers online or from a local Steam folder. Nothing is sent until you start a lookup."/>
                 </StackPanel>
                 <DockPanel x:Name="ProjectBar" Visibility="Collapsed" DockPanel.Dock="Left" VerticalAlignment="Center">
-                    <Button x:Name="MenuToggle" Content="☰  Collections" ToolTip="Toggle sidebar (Ctrl+B)" Click="ToggleSidebar"/>
+                    <Button x:Name="MenuToggle" Content="☰  Project" ToolTip="Toggle sidebar (Ctrl+B)" Click="ToggleSidebar"/>
                     <TextBlock x:Name="ActiveProject" MaxWidth="125" FontWeight="SemiBold" Margin="12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     <TextBlock x:Name="SaveStatus" Foreground="{DynamicResource SuccessText}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
                     <Button x:Name="NewCollection" Margin="12,0,0,0" Content="+  New collection" Style="{StaticResource Quiet}" Click="NewCollectionClick"/>
@@ -133,6 +133,8 @@
             </Grid.RowDefinitions>
             <DockPanel x:Name="PreviewHeader" Visibility="Collapsed" Margin="0,10,0,0">
                 <StackPanel x:Name="ViewTools" IsEnabled="{Binding IsEnabled, ElementName=ReviewOptions}" DockPanel.Dock="Right" Orientation="Horizontal" Visibility="Collapsed" Margin="12,0,0,0">
+                    <Button x:Name="NewBoard" Content="+  New board" Click="NewBoardClick" Visibility="Collapsed"
+                            Style="{StaticResource Primary}" Margin="0,0,10,0" Padding="10,3" ToolTip="Rank the included games in their manual order"/>
                     <Button x:Name="ViewSwitch" Content="Posters" Padding="9,3" Click="ToggleView" ToolTip="Switch between table and posters"/>
                     <ComboBox x:Name="CardSize" Width="93" Style="{StaticResource ColumnChoice}" Margin="6,0,0,0" AutomationProperties.Name="Poster size"
                               Visibility="Collapsed" SelectionChanged="CardSizeChanged"/>
@@ -428,6 +430,7 @@
                     </TextBlock>
                 </Grid>
             </DockPanel>
+            <local:BoardView x:Name="Ranking" Grid.RowSpan="3" Visibility="Collapsed"/>
         </Grid>
         <!-- Covers the disabled workspace. Nothing here runs until a button is chosen. -->
         <StackPanel x:Name="NoCollections" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
@@ -444,8 +447,6 @@
                 Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0" Padding="14">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Bottom">
-                    <TextBlock Text="Boards" FontSize="15" FontWeight="SemiBold" Margin="0,18,0,6"/>
-                    <TextBlock Text="No boards yet" Style="{StaticResource Subtle}" Margin="0,0,0,16"/>
                     <Button x:Name="SidebarTheme" Content="Theme · Dark" Click="CycleTheme" Margin="0,0,0,6" Style="{StaticResource Quiet}"/>
                     <Button Content="Close project" x:Name="CloseProject" Click="CloseProjectClick" HorizontalAlignment="Stretch"/>
                 </StackPanel>
@@ -453,20 +454,43 @@
                 <Button DockPanel.Dock="Top" Content="+  New collection" Click="NewCollectionClick" Style="{StaticResource Primary}"/>
                 <Button DockPanel.Dock="Top" x:Name="ImportOld" Content="Import collection…" Click="OpenCollectionClick"
                         ToolTip="Preview a standalone .gamerank file" Margin="0,6,0,12"/>
-                <StackPanel DockPanel.Dock="Bottom" x:Name="Organize" Margin="0,8,0,0">
+                <StackPanel DockPanel.Dock="Bottom" x:Name="Organize" Margin="0,8,0,10">
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Content="Rename" x:Name="RenameCollection" Click="RenameClick" Margin="5,0,0,0"/>
                         <TextBox x:Name="RenameInput" AutomationProperties.Name="Collection name" MaxLength="80"/>
                     </DockPanel>
-                    <TextBlock x:Name="RenameWarning" Foreground="{DynamicResource WarningText}" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="RenameWarning" Foreground="{DynamicResource WarningText}" TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                     <DockPanel Margin="0,5,0,0">
                         <Button x:Name="Earlier" Content="↑" AutomationProperties.Name="Move collection up" Click="MoveCollectionClick" Margin="0,0,6,0"/>
                         <Button x:Name="Later" Content="↓" AutomationProperties.Name="Move collection down" Click="MoveCollectionClick"/>
                         <Button x:Name="DeleteCollection" Content="Delete…" Foreground="{DynamicResource WarningText}" HorizontalAlignment="Right" Click="DeleteClick"/>
                     </DockPanel>
                 </StackPanel>
-                <ListBox x:Name="Collections" Style="{StaticResource ProjectListStyle}" SelectionChanged="SwitchCollection"
-                         AutomationProperties.Name="Collections" DisplayMemberPath="Name"/>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <ListBox x:Name="Collections" Style="{StaticResource ProjectListStyle}" SelectionChanged="SwitchCollection"
+                             AutomationProperties.Name="Collections" DisplayMemberPath="Name"/>
+                    <DockPanel Grid.Row="1" Margin="0,5">
+                        <Button x:Name="SidebarNewBoard" DockPanel.Dock="Right" Content="+  New board" Padding="6,3" Click="NewBoardClick"
+                                ToolTip="Start a board from the selected collection"/>
+                        <TextBlock Text="Boards" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock Grid.Row="2" x:Name="EmptyBoards" Text="No boards yet" Style="{StaticResource Subtle}" Margin="0,6"/>
+                    <ListBox Grid.Row="2" x:Name="Boards" Style="{StaticResource ProjectListStyle}" SelectionChanged="SwitchBoard"
+                             AutomationProperties.Name="Boards" DisplayMemberPath="Name"/>
+                </Grid>
             </DockPanel>
         </Border>
         <Border Grid.RowSpan="2" x:Name="Picker" Visibility="Collapsed" Background="{DynamicResource CanvasBrush}">
@@ -480,7 +504,7 @@
                         <Path Fill="{DynamicResource Accent}" Data="M0,0 H29 V5 H0Z M0,9 H21 V14 H0Z M0,18 H13 V23 H0Z" Margin="0,5,12,0"/>
                         <TextBlock Text="GameTierList" FontSize="27" FontWeight="SemiBold"/>
                     </StackPanel>
-                    <TextBlock Text="Keep your Replay collections together in a project. Changes save automatically on this PC." Margin="0,8,0,0" Foreground="{DynamicResource Secondary}"/>
+                    <TextBlock Text="Keep your Replay collections and tier boards together. Changes save automatically on this PC." Margin="0,8,0,0" Foreground="{DynamicResource Secondary}"/>
                 </StackPanel>
                 <Grid Grid.Row="1">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
@@ -522,6 +546,24 @@
                     </DockPanel>
                 </StackPanel>
             </Grid>
+        </Border>
+        <Border x:Name="BoardPrompt" Panel.ZIndex="8" Grid.RowSpan="2" Visibility="Collapsed" Background="#BC08090C"
+                KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="BoardPromptKey">
+            <Border Width="430" Style="{StaticResource Card}" VerticalAlignment="Center" Padding="24">
+                <StackPanel>
+                    <TextBlock Text="New board" FontWeight="SemiBold" FontSize="21"/>
+                    <TextBlock x:Name="BoardSource" Foreground="{DynamicResource Accent}" TextTrimming="CharacterEllipsis" Margin="0,6,0,10"/>
+                    <TextBlock Text="Start with the included games in manual order. This board keeps its own titles, covers and ranking." Style="{StaticResource Subtle}"/>
+                    <Label Content="Board name" Target="{Binding ElementName=BoardName}" Margin="0,16,0,0"/>
+                    <TextBox x:Name="BoardName" MaxLength="80" AutomationProperties.Name="Board name"/>
+                    <TextBlock x:Name="BoardError" Foreground="{DynamicResource WarningText}" Margin="0,4" TextWrapping="Wrap"/>
+                    <TextBlock Text="Saving the first board upgrades this project. Older versions of the app won’t be able to open it." Style="{StaticResource Subtle}" Margin="0,4,0,18"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="CancelBoard" Content="Cancel" Click="CancelBoardClick" Margin="0,0,8,0"/>
+                        <Button x:Name="CreateBoard" Content="Create board" Style="{StaticResource Primary}" Click="CreateBoardClick"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
         </Border>
         <Border x:Name="Recovery" Panel.ZIndex="10" Grid.RowSpan="2" Background="#BF08090C" Visibility="Collapsed">
             <Border Width="480" VerticalAlignment="Center" Style="{StaticResource Card}">

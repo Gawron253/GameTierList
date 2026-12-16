@@ -36,8 +36,10 @@ public partial class MainWindow : Window
         this.openPath = openPath ?? ChooseCollection;
         this.confirmDiscard = confirmDiscard ?? (() => MessageBox.Show(this, "Discard your unsaved changes?",
             "GameTierList", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes);
-        this.confirmDelete = confirmDelete ?? (name => MessageBox.Show(this, $"Delete “{name}” and its games from this project?",
-            "Delete collection", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes);
+        this.confirmDelete = confirmDelete ?? (name => MessageBox.Show(this, boardId == null
+            ? $"Delete “{name}” and its games from this project?"
+            : $"Permanently delete the board “{name}”? The collection and other boards stay unchanged.",
+            boardId == null ? "Delete collection" : "Delete board", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes);
         this.chooseRoot = chooseRoot ?? ChooseDataFolder;
         InitializeComponent();
         CardSize.ItemsSource = new[] { "Compact", "Standard", "Large" };

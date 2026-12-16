@@ -20,7 +20,7 @@ public partial class MainWindow
     private bool syncing, closingProject, invalidEdit;
     internal ProjectSession? Session { get; private set; }
     private bool Draft => Session != null && activeId == null && baseline != null;
-    private bool Busy => closingProject || activeOperation != null || LookupOpen || Session?.Status == ProjectStatus.Failed;
+    private bool Busy => NamingBoard || closingProject || activeOperation != null || LookupOpen || Session?.Status == ProjectStatus.Failed;
     private bool Overlay => Shell.ActualWidth < 1155;
 
     private void PickProject(string root)
@@ -128,7 +128,7 @@ public partial class MainWindow
         bool overlay = expanded && Overlay;
         Shade.Visibility = overlay ? Visibility.Visible : Visibility.Collapsed;
         Workspace.Margin = new Thickness(expanded && !overlay ? 266 : 18, 0, 18, 12);
-        Workspace.IsEnabled = !overlay && Session?.Status != ProjectStatus.Failed;
+        Workspace.IsEnabled = !NamingBoard && !overlay && Session?.Status != ProjectStatus.Failed;
         DetailStatus.MaxWidth = Session == null ? 270 : Shell.ActualWidth < 1040 ? 128 : 180;
         if (Session != null) DetailStatus.Visibility = Shell.ActualWidth < 1040 && RemoveCover.Visibility == Visibility.Visible
             ? Visibility.Collapsed : Visibility.Visible;
@@ -145,17 +145,31 @@ public partial class MainWindow
         syncing = true;
         Collections.ItemsSource = Session!.Current.Collections;
         Collections.SelectedItem = activeId is Guid id ? Session.Current.Get(id) : null;
-        RenameInput.Text = (Collections.SelectedItem as CollectionItem)?.Name ?? "";
+        var boards = Session.Current.Boards;
+        Boards.ItemsSource = boards;
+        Boards.SelectedItem = boardId is Guid bid ? Session.Current.Board(bid) : null;
+        EmptyBoards.Visibility = boards.IsEmpty ? Visibility.Visible : Visibility.Collapsed;
+        NewBoard.Visibility = activeId == null ? Visibility.Collapsed : Visibility.Visible;
+        SidebarNewBoard.IsEnabled = (activeId != null || boardId != null) && !invalidEdit;
+        var list = boardId == null ? Collections : Boards;
+        string kind = boardId == null ? "collection" : "board";
+        System.Windows.Automation.AutomationProperties.SetName(RenameInput, kind + " name");
+        System.Windows.Automation.AutomationProperties.SetName(Earlier, "Move " + kind + " up");
+        System.Windows.Automation.AutomationProperties.SetName(Later, "Move " + kind + " down");
+        RenameInput.Text = (Collections.SelectedItem as CollectionItem)?.Name ?? (Boards.SelectedItem as RankingBoard)?.Name ?? "";
         RenameWarning.Text = "";
-        Organize.Visibility = activeId == null ? Visibility.Collapsed : Visibility.Visible;
-        Earlier.IsEnabled = Collections.SelectedIndex > 0;
-        Later.IsEnabled = Collections.SelectedIndex < Collections.Items.Count - 1;
+        Organize.Visibility = list.SelectedIndex < 0 ? Visibility.Collapsed : Visibility.Visible;
+        Earlier.IsEnabled = list.SelectedIndex > 0;
+        Later.IsEnabled = list.SelectedIndex < list.Items.Count - 1;
+        if (list.SelectedItem != null) list.ScrollIntoView(list.SelectedItem);
         syncing = false;
     }
 
     private void Activate(Guid? id)
     {
         editor?.EndTitleEdit();
+        Ranking.ClearBoard();
+        boardId = null;
         activeId = id;
         invalidEdit = false;
         ShowImport();
@@ -212,9 +226,16 @@ public partial class MainWindow
 
     private void RenameClick(object sender, RoutedEventArgs e)
     {
-        if (Busy || activeId is not Guid id) return;
+        if (Busy || (boardId ?? activeId) is not Guid id) return;
         try
         {
+            if (boardId != null)
+            {
+                Session!.RenameBoard(id, RenameInput.Text);
+                Ranking.RefreshHeading();
+                RefreshSidebar();
+                return;
+            }
             Session!.Rename(id, RenameInput.Text);
             Heading.Text = Session.Current.Get(id).Name;
             Heading.ToolTip = Heading.Text;
@@ -225,14 +246,31 @@ public partial class MainWindow
 
     private void MoveCollectionClick(object sender, RoutedEventArgs e)
     {
-        if (Busy || activeId is not Guid id) return;
-        Session!.Move(id, sender == Earlier ? -1 : 1);
+        if (Busy) return;
+        int direction = sender == Earlier ? -1 : 1;
+        if (boardId is Guid board) Session!.MoveBoard(board, direction);
+        else if (activeId is Guid id) Session!.Move(id, direction);
         RefreshSidebar();
     }
 
     private void DeleteClick(object sender, RoutedEventArgs e)
     {
-        if (Busy || activeId is not Guid id || !confirmDelete(Session!.Current.Get(id).Name)) return;
+        if (Busy || Session == null) return;
+        if (boardId is Guid key)
+        {
+            var board = Session.Current.Board(key);
+            if (!confirmDelete(board.Name) || Busy) return;
+            Session.DeleteBoard(key);
+            Activate(board.CollectionId);
+            return;
+        }
+        if (activeId is not Guid id) return;
+        if (Session.Current.Boards.Any(b => b.CollectionId == id))
+        {
+            RenameWarning.Text = "Delete this collection’s boards first.";
+            return;
+        }
+        if (!confirmDelete(Session.Current.Get(id).Name) || Busy) return;
         Session.Delete(id);
         editors.Remove(id);
         Activate(Session.Current.Collections.FirstOrDefault()?.Id);
@@ -299,7 +337,11 @@ public partial class MainWindow
         SaveStatus.Foreground = (System.Windows.Media.Brush)Resources[invalidEdit || failed || Draft ? "WarningText" : "SuccessText"];
         SaveStatus.ToolTip = $"Saved revision {Session.Committed.Revision} of {Session.Current.Revision}";
         Recovery.Visibility = failed ? Visibility.Visible : Visibility.Collapsed;
-        AppBar.IsEnabled = Sidebar.IsEnabled = NoCollections.IsEnabled = !failed;
+        if (failed) BoardPrompt.Visibility = Visibility.Collapsed;
+        AppBar.IsEnabled = Sidebar.IsEnabled = NoCollections.IsEnabled = !failed && !NamingBoard;
+        NewBoard.IsEnabled = !invalidEdit;
+        SidebarNewBoard.IsEnabled = (activeId != null || boardId != null) && !invalidEdit;
+        Ranking.IsEnabled = !failed;
         LayoutSidebar();
         if (failed)
         {
@@ -319,6 +361,11 @@ public partial class MainWindow
         if (closingProject || Session?.Status != ProjectStatus.Failed || !confirmDiscard()) return;
         Session.Discard();
         editors.Clear();
+        if (boardId is Guid key && Session.Current.Boards.Any(b => b.Id == key))
+        {
+            ActivateBoard(key);
+            return;
+        }
         Activate(Session.Current.Collections.Any(c => c.Id == activeId) ? activeId : Session.Current.Collections.FirstOrDefault()?.Id);
     }
 
@@ -334,6 +381,9 @@ public partial class MainWindow
         {
             if (!await current.TryCloseAsync()) return false;
             current.Changed -= ProjectChanged;
+            Ranking.ClearBoard();
+            boardId = null;
+            Boards.ItemsSource = null;
             Session = null;
             activeId = null;
             invalidEdit = false;
@@ -360,6 +410,7 @@ public partial class MainWindow
         if (closingProject || Session == null) return;
         if (activeOperation != null) { activeOperation.Cancel(); return; }
         HideLookup();
+        BoardPrompt.Visibility = Visibility.Collapsed;
         if (await CloseCurrentAsync()) _ = Dispatcher.BeginInvoke(new Action(Close));
     }
 }

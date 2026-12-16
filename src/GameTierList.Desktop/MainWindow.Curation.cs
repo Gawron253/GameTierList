@@ -235,6 +235,7 @@ public partial class MainWindow
 
     private void CollectionKeyDown(object sender, KeyEventArgs e)
     {
+        if (NamingBoard) return;
         if (Session != null && Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.B)
         {
             ToggleSidebar(sender, e);

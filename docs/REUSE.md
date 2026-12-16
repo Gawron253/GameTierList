@@ -78,3 +78,9 @@ The local preview discloses the IDs and personal cache before the user starts. I
 ### GT-04B adapted desktop controls
 
 [VirtualizingTilePanel](../src/GameTierList.Desktop/Controls/VirtualizingTilePanel.cs) and [PosterGridListBox](../src/GameTierList.Desktop/Controls/PosterGridListBox.cs) were copied from `src/AnimeTierlist.Desktop/Controls/` at `4c7bf58deef7050ec510baed5212d91bbe6ee83e` with adapted namespaces. [The upstream MIT notice](../src/GameTierList.Desktop/AnimeTierlist.LICENSE.txt) ships in build and publish output. The reference picker, shell, collection view, ThemeManager, project session, storage and tests informed independent game-specific implementations. Reviewed the upstream third-party notice. These two controls use WPF only. No upstream media, non-framework dependencies or project data were copied. Check distribution notices for GameTierList's own dependencies before release.
+
+### GT-05 tier boards
+
+From the same read-only revision `4c7bf58deef7050ec510baed5212d91bbe6ee83e`, [Boards.cs](../src/GameTierList.Core/Boards.cs) adapts the tier colors, contrast and defaults from `src/AnimeTierlist.Core/Boards.cs`. [BoardDropCalculator](../src/GameTierList.Desktop/Controls/BoardDropCalculator.cs) uses the wrapping geometry from `src/AnimeTierlist.Desktop/Controls/BoardDropCalculator.cs`. Both use framework code only and the [MIT notice](../src/GameTierList.Desktop/AnimeTierlist.LICENSE.txt) ships with the app.
+
+Desktop `Views/BoardView.xaml`, `ViewModels/BoardViewModel.cs`, the core board tests and Desktop `BoardViewKeyboardTests.cs` informed the [ranking surface](../src/GameTierList.Desktop/BoardView.xaml), pre-removal insertion gaps and [focus tests](../tests/GameTierList.Desktop.Tests/BoardWindowTests.cs). The game model uses a single placement per local game ID. Pinned RGB thumbnails and optional grid credit stay in the local project. No new packages, external media, provider calls or archive formats were introduced.

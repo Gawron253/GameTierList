@@ -18,9 +18,10 @@ The first release takes a year of play from Steam Replay to an exported tier boa
 | GT-04A | Implemented locally · 447 offline cases passed | [Named projects, multiple collections and autosave](#gt-04a-projects-and-autosave). Bring existing `.gamerank` files into a project without changing the originals. |
 | GT-04B | Implemented locally · 450 offline cases passed | [Collection views and appearance](#gt-04b-collection-views-and-appearance) in the project workspace. |
 | GT-04C | Experimental local build · 487 offline cases passed | [Get Steam names and covers without a key](#gt-04c-steam-covers-without-a-key). Live access and coverage remain unverified. |
-| GT-05 onward | Planned | Create multiple independent boards in the project, then export a board as a PNG. |
+| GT-05 | Implemented locally · 504 offline cases passed | [Rank games](../README.md#rank-your-games) on independent boards with custom tiers and autosave. |
+| GT-06 | Next | Export a saved board as a PNG and verify on a clean Windows profile. |
 
-GT-05 tier boards are next. The project workspace replaces the standalone file workflow. Existing Replay import, explicit online lookup, local options and the [compatibility limits](REPLAY.md#follow-up-compatibility-and-metadata) carry forward.
+The project workspace replaces the standalone file workflow. Existing Replay import, explicit online lookup, local options and the [compatibility limits](REPLAY.md#follow-up-compatibility-and-metadata) carry forward.
 
 The owner authorizes [copying and adapting AnimeTierlist code and tests](REUSE.md#reuse-policy) across these milestones. Start with the working implementation where it fits, including complete components.
 
@@ -30,7 +31,7 @@ Follow [AnimeTierlist's project workflow](REUSE.md#project-workflow-reference). 
 
 1. **Start or resume.** Show **Open a project** with names and last saved times, **Create a project** with a name field, and a way to return to the project list. Manage a separate folder per project under `data/projects` beside the executable. If the location is read-only, let the user choose a writable data folder for the session. Prevent two writers from opening the same project.
 2. **Create a collection.** Inside a project, **New collection** opens the familiar Replay link or saved HTML flow. Detect the link year, preview games and suggest a name. Keep the existing count and classification checks. **Create collection** commits the reviewed draft once. Cancelling leaves the project unchanged. A repeated year must never silently replace a collection.
-3. **Organize the project.** Provide a collapsible sidebar with **Collections** and **Boards**, the active item, and actions to rename, reorder and delete with confirmation for deletion. Start with an empty Boards section until GT-05. Allow direct editing after reopening. Keep titles, inclusion, manual order and artwork independent across collections, even when two years share a Steam AppID. Keep play statistics on the source year.
+3. **Organize the project.** Provide a collapsible sidebar with **Collections** and **Boards**, the active item, and actions to rename, reorder and delete with confirmation for deletion. Allow direct editing after reopening. Keep titles, inclusion, manual order and artwork independent across collections, even when two years share a Steam AppID. Keep play statistics on the source year.
 4. **Save automatically.** Queue edits in order and commit them transactionally to the project's `project.sqlite`. Show Saving, Saved or Save failed for the relevant revision. Preserve undo/redo across navigation until project close. Pause dependent edits on failure and offer **Retry save** or **Discard unsaved changes**. Finish pending saves or resolve failures before closing or switching projects. A failed close keeps the project available. Never apply late lookup results to a different project or collection.
 5. **Import existing work.** Offer **Import collection** for [standalone .gamerank versions 1–3](WORKFLOW.md#sqlite-v1). Read and validate the source without modifying it. Preview and confirm a new named collection, preserving annual facts, skipped entries, manual order, review decisions, names, overrides, covers and grid credits when present. Handle ID or name conflicts explicitly without overwriting existing work. Import failures and cancellation leave both sides unchanged. Whole-project archives are a separate GT-11 feature.
 
@@ -170,7 +171,7 @@ A synthetic Replay containing four annual apps produced two unambiguous names an
 
 Focused checks passed 46 infrastructure cases for storage, editing and metadata and 26 desktop cases, including four image cases. Both 904 × 530 and 1044 × 666 content areas were rendered offscreen. Locked restore and the single-worker rebuild succeeded with zero warnings and errors. The full offline suite passed 272 of 272 with zero skips. A separate self-contained Windows x64 test host passed all 26 desktop cases using the packaged DLLs. Both README renders matched by SHA-256, as did all 407 files in the local test ZIP. The previous GT-03 archive hash was unchanged.
 
-No live Steam traffic, personal Replay, actual Steam library, physical input or native dialogs were used. Real Steam cache layouts and metadata coverage need verification. GT-03 can still open v1 files. Keep the original when saving a v2 copy. GT-05 has not started.
+No live Steam traffic, personal Replay, actual Steam library, physical input or native dialogs were used. Real Steam cache layouts and metadata coverage need verification. GT-03 can still open v1 files. Keep the original when saving a v2 copy. Boards were still pending at this checkpoint.
 
 ### 2026-12-16 · GT-04 online lookup
 
@@ -200,6 +201,12 @@ The GT-04A test build at `3068b5e` passed 42 packaged desktop tests. All 407 arc
 
 ### GT-04C verification
 
-The GT-04B package at `7e3e16e` passed 45 desktop cases and all 408 archived files matched. GT-04C defaults to Steam on explicit lookup, keeps previous options and shows unresolved fields separately. It validates templates, AppID, hashes, host, image type and dimensions. Tests cover partial replies, reordering, redirects, rate limits, credentials, project switch protection, cancellation and offline restart. [All 487 offline cases passed](WORKFLOW.md#gt-04c-steam-preview). Only public documentation and implementation reports informed this experimental path. No live endpoint, coverage, permission to cache or export rights were confirmed. GT-05 has not started.
+The GT-04B package at `7e3e16e` passed 45 desktop cases and all 408 archived files matched. GT-04C defaults to Steam on explicit lookup, keeps previous options and shows unresolved fields separately. It validates templates, AppID, hashes, host, image type and dimensions. Tests cover partial replies, reordering, redirects, rate limits, credentials, project switch protection, cancellation and offline restart. [All 487 offline cases passed](WORKFLOW.md#gt-04c-steam-preview). Only public documentation and implementation reports informed this experimental path. No live endpoint, coverage, permission to cache or export rights were confirmed. Boards were still pending at this checkpoint.
 
 The separate Windows x64 package built from `5012fa0` passed all 49 desktop tests with its packaged DLLs. All 408 ZIP entries and five README renders matched by SHA-256. The GT-04B and GT-04C packages contain the upstream MIT notice. Earlier test ZIP hashes were unchanged. The new archive SHA-256 is `A9F9CE875AA371A149A1807507DB23F73813F703CA1C0FDE6F5C6014C6DE4CC2`.
+
+### GT-05 · Tier boards
+
+Starting at `3c07ffe`, the [project upgrade and board checks](WORKFLOW.md#gt-05-tier-boards) verify multiple named rankings from one collection. Each board starts from included games in manual order and retains pinned titles, artwork and credit after the source changes. The sidebar supports rename, reorder and confirmed deletion. Rank with drag insertion, label clicks, digits or Ctrl+arrows. Customize, move and remove tiers. Move and tier history is independent per board. The project saves every revision and retains committed state through retry or discard.
+
+The 17 focused storage and 18 desktop cases passed, followed by all 504 offline tests. Checked the synthetic board, tier editor and project navigation at 904 × 530 and 1044 × 666, plus a light theme at 1280 × 720. No live requests, personal data or desktop input. Physical drag behavior and display scaling still need hands-on verification. PNG export belongs to GT-06. Reviewed updates to existing boards remain GT-07.

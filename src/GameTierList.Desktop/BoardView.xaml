@@ -1,0 +1,149 @@
+<UserControl x:Class="GameTierList.Desktop.BoardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:GameTierList.Desktop"
+             Foreground="{DynamicResource Ink}" PreviewKeyDown="BoardKey">
+    <UserControl.Resources>
+        <local:CoverConverter x:Key="BoardCover"/>
+        <DataTemplate x:Key="Face">
+            <Grid Width="48" Height="72" ClipToBounds="True">
+                <TextBlock Text="{Binding Title}" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" Margin="2" FontSize="11" MaxHeight="64"/>
+                <Image Source="{Binding Cover, Converter={StaticResource BoardCover}}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+            </Grid>
+        </DataTemplate>
+        <Style x:Key="Tile" TargetType="Button">
+            <Setter Property="Margin" Value="2,1"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Frame" BorderThickness="2" CornerRadius="4" BorderBrush="Transparent" Background="{DynamicResource Raised}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Secondary}"/>
+                            </Trigger>
+                            <Trigger Property="Tag" Value="selected">
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="Frame" Property="Background" Value="{DynamicResource AccentSurface}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <DataTemplate x:Key="Lane">
+            <Border CornerRadius="6" Background="{DynamicResource PanelBrush}" Margin="0,0,3,3">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="129"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{Binding Fill}" CornerRadius="6,0,0,6">
+                        <Grid>
+                            <Button Background="Transparent" BorderBrush="Transparent" Padding="4,4,28,0"
+                                    Foreground="{Binding Ink}" Click="SendToTier" ToolTip="{Binding Hint}"
+                                    AutomationProperties.Name="{Binding Hint}">
+                                <TextBlock Text="{Binding Tier.Name}" TextWrapping="Wrap" MaxHeight="42" TextTrimming="CharacterEllipsis"
+                                           TextAlignment="Center" FontWeight="Bold" FontSize="{Binding Size}"/>
+                            </Button>
+                            <TextBlock HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6,2" Foreground="{Binding Ink}"
+                                       FontSize="10" Opacity=".75" Text="{Binding Number}" IsHitTestVisible="False"/>
+                            <Button HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,5,0" Background="#17000000"
+                                    Foreground="{Binding Ink}" BorderBrush="Transparent" Click="TierEdit" Padding="5,4" Content="•••"
+                                    AutomationProperties.Name="{Binding EditLabel}" ToolTip="Edit, move or remove tier"/>
+                        </Grid>
+                    </Border>
+                    <Grid Grid.Column="1" MinHeight="78" Background="Transparent" Margin="4,0">
+                        <WrapPanel x:Name="Cards" VerticalAlignment="Center"/>
+                        <Canvas x:Name="Indicator" IsHitTestVisible="False" ClipToBounds="True"/>
+                    </Grid>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid>
+        <Grid x:Name="Surface" PreviewMouseMove="PointerMoved" PreviewMouseLeftButtonUp="PointerReleased"
+              LostMouseCapture="LostPointer" IsEnabledChanged="SurfaceEnabled">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <DockPanel Margin="0,10,0,10">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="Undo" Content="↶  Undo" Click="UndoClick" ToolTip="Undo (Ctrl+Z)"/>
+                    <Button x:Name="Redo" Content="↷  Redo" Margin="6,0,12,0" Click="RedoClick" ToolTip="Redo (Ctrl+Y)"/>
+                    <Button x:Name="AddTier" Content="+  Add tier" Click="TierEdit" Style="{DynamicResource Primary}"/>
+                </StackPanel>
+                <Border DockPanel.Dock="Right" Style="{DynamicResource Pill}" Margin="10,0,16,0">
+                    <TextBlock x:Name="Progress" FontWeight="SemiBold" Foreground="{DynamicResource Accent}"/>
+                </Border>
+                <StackPanel>
+                    <TextBlock x:Name="BoardTitle" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="20"/>
+                    <TextBlock x:Name="Source" TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{DynamicResource Secondary}"/>
+                </StackPanel>
+            </DockPanel>
+            <ScrollViewer Grid.Row="1" x:Name="RowsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          Focusable="False" PanningMode="VerticalOnly">
+                <StackPanel x:Name="Lanes"/>
+            </ScrollViewer>
+            <Border Grid.Row="2" x:Name="Tray" Margin="0,6,0,0" CornerRadius="6" Background="{DynamicResource PanelBrush}"
+                    BorderThickness="1" BorderBrush="{DynamicResource Line}">
+                <DockPanel>
+                    <Button Click="ReturnGame" Width="128" Margin="0" Padding="0" Background="{DynamicResource Raised}" BorderBrush="Transparent"
+                            ToolTip="Return selected game to its original place in Unranked (0)" AutomationProperties.Name="Return to Unranked">
+                        <StackPanel>
+                            <TextBlock Text="Unranked" FontSize="14" HorizontalAlignment="Center"/>
+                            <TextBlock x:Name="Remaining" Foreground="{DynamicResource Secondary}" FontSize="12" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Button>
+                    <Grid Margin="5,2" MinHeight="78">
+                        <TextBlock x:Name="Complete" Text="All games ranked" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource SuccessText}"/>
+                        <ScrollViewer x:Name="TrayScroll" PanningMode="HorizontalOnly" Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" PreviewMouseWheel="TrayWheel">
+                            <StackPanel x:Name="Pool" Orientation="Horizontal"/>
+                        </ScrollViewer>
+                    </Grid>
+                </DockPanel>
+            </Border>
+            <DockPanel Grid.Row="3" Margin="0,8,0,0">
+                <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource Secondary}" FontSize="12" Margin="10,0,0,0"
+                           Text="Drag a game or click a tier   ·   1–9 rank   ·   0 unrank   ·   Ctrl + arrows to move"/>
+                <TextBlock x:Name="SelectedGame" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+            </DockPanel>
+        </Grid>
+        <Border x:Name="Editor" Visibility="Collapsed" Background="#BB08090C" KeyboardNavigation.TabNavigation="Cycle">
+            <Border VerticalAlignment="Center" Width="410" Style="{DynamicResource Card}">
+                <StackPanel>
+                    <TextBlock x:Name="EditTitle" FontSize="20" FontWeight="SemiBold"/>
+                    <Label Content="Tier name" Target="{Binding ElementName=TierName}" Margin="0,12,0,0"/>
+                    <TextBox x:Name="TierName" MaxLength="80" AutomationProperties.Name="Tier name"/>
+                    <Label Content="Color" Target="{Binding ElementName=Hex}" Margin="0,12,0,0"/>
+                    <DockPanel>
+                        <TextBox x:Name="Hex" Width="92" MaxLength="7" AutomationProperties.Name="Color in hexadecimal"/>
+                        <UniformGrid x:Name="Palette" Rows="1" Margin="8,0,0,0"/>
+                    </DockPanel>
+                    <StackPanel x:Name="TierActions" Margin="0,15,0,0">
+                        <DockPanel>
+                            <Button x:Name="TierUp" Content="↑  Move up" Click="ShiftTier"/>
+                            <Button x:Name="TierDown" Content="↓  Move down" Click="ShiftTier" Margin="6,0"/>
+                            <Button x:Name="RemoveTier" HorizontalAlignment="Right" Content="Remove tier" Click="RemoveClick" Foreground="{DynamicResource WarningText}"/>
+                        </DockPanel>
+                        <TextBlock Text="Removing a tier returns its games to Unranked. You can undo it." Style="{DynamicResource Subtle}" Margin="0,6,0,0"/>
+                    </StackPanel>
+                    <TextBlock x:Name="EditError" Foreground="{DynamicResource WarningText}" TextWrapping="Wrap" Margin="0,7"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="Cancel" x:Name="CancelTier" Click="CancelTierClick" Margin="0,0,8,0"/>
+                        <Button x:Name="ApplyTier" Content="Apply" Click="ApplyClick" Style="{DynamicResource Primary}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
+</UserControl>

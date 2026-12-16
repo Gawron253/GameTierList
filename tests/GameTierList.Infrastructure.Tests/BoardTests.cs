@@ -172,13 +172,17 @@ public sealed class BoardTests : IAsyncLifetime
         Assert.Equal(retry ? 1 : 0, Start(true).Current.Boards.Length);
     }
 
-    [Fact]
-    public async Task InvalidStoredPlacementFailsClosedAndFreesLock()
+    [Theory]
+    [InlineData("UPDATE boards SET tiers=cast('[]' AS blob)")]
+    [InlineData("UPDATE board_art SET rgb=zeroblob(4)")]
+    [InlineData("UPDATE board_cards SET game='00000000000000000000000000000000' WHERE position=0")]
+    [InlineData("UPDATE board_cards SET position=100 WHERE position=0")]
+    public async Task InvalidStoredBoardFailsClosedAndFreesLock(string damage)
     {
         var session = Start();
         session.CreateBoard(session.Add("Winter", Sample()), "Rank");
         Assert.True(await session.TryCloseAsync());
-        Scalar("UPDATE boards SET tiers=cast('[]' AS blob)");
+        Scalar(damage);
         Assert.Throws<InvalidDataException>(() => Library.Open("Boards"));
         Assert.Throws<InvalidDataException>(() => Library.Open("Boards"));
     }

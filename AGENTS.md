@@ -19,9 +19,9 @@ dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filte
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ReplayImporterTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.CollectionStoreTests --filter-class GameTierList.Infrastructure.Tests.CollectionEditorTests --filter-class GameTierList.Infrastructure.Tests.GameDetailsTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ProviderHttpTests --filter-class GameTierList.Infrastructure.Tests.OnlineDetailsTests --filter-class GameTierList.Infrastructure.Tests.SteamGridDbTests --filter-class GameTierList.Infrastructure.Tests.WikidataNamesTests --filter-class GameTierList.Infrastructure.Tests.SteamStoreTests
-dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ProjectTests
+dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ProjectTests --filter-class GameTierList.Infrastructure.Tests.BoardTests
 dotnet build tests/GameTierList.Desktop.Tests --no-restore --disable-build-servers -m:1
-dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Project*' --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Views*'
+dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Project*' --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Views*' --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Board*'
 dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Online*'
 dotnet test --project tests/GameTierList.Desktop.Tests --no-build
 
@@ -32,7 +32,7 @@ git diff --check
 git diff --cached --check
 ```
 
-The GT-04C checks passed 487 offline cases with no skips. Use the [offscreen WPF checks](docs/WORKFLOW.md#offscreen-preview) for layout and preview behavior without taking over the desktop. Keep real Replay pages, share links, user identifiers, artwork, local projects and keys out of Git and test output.
+The GT-05 checks passed 504 offline cases with no skips. Use the [offscreen WPF checks](docs/WORKFLOW.md#offscreen-preview) for layout and preview behavior without taking over the desktop. Keep real Replay pages, share links, user identifiers, artwork, local projects and keys out of Git and test output.
 
 ## Boundaries
 
@@ -42,4 +42,5 @@ The GT-04C checks passed 487 offline cases with no skips. Use the [offscreen WPF
 - One local game ID can have a Steam AppID. Keep play statistics on the source year. Titles, cover URLs and the order in which downloads finish never identify or reorder games.
 - Import the annual summary. Top games, monthly rows, achievements and store records can overlap it. Only a verified headline for the selected year can certify a saved-page count. Manual comparisons alone require review.
 - Keep source observations, collection choices and board placements independent. Read [standalone v1–v3 files](docs/WORKFLOW.md#sqlite-v1) without modification. Confirm a new collection once. Use [managed projects](docs/WORKFLOW.md#managed-projects) for ordered transactional autosave. Hold the lock through close and show Saved only after commit.
+- [Boards](docs/WORKFLOW.md#gt-05-tier-boards) pin included games in manual order, titles and covers at creation. Key placements by local game ID within that board. Preserve separate histories and the first-board transactional project upgrade. Never refresh pins during a collection edit.
 - Copy and adapt suitable code from the read-only AnimeTierlist reference following the reuse and license notes. Keep this checkout independently buildable. No LiveChart dependencies or anime project migrations.
