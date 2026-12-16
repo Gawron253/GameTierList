@@ -30,13 +30,14 @@ The solution targets .NET 10 with nullable reference types and warnings as error
 
 For intentional dependency changes run `dotnet restore GameTierList.slnx --force-evaluate` once and inspect the lock files. A fresh checkout needs the locked restore below before using `--no-restore`. Package restore may need NuGet access.
 
-Run the relevant focused group first. Build the corresponding test project before using `--no-build`. These checks cover annual previews, rejection categories, saved pages and links, then the WPF window.
+Run the relevant focused group first. Build the corresponding test project before using `--no-build`. These checks cover annual previews, rejection categories, saved pages and browser links, public import with fake HTTP, then the WPF window.
 
 ```powershell
 dotnet build tests/GameTierList.Infrastructure.Tests --no-restore --disable-build-servers -m:1
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ReplayParserTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ReplayParserFailureTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.SavedReplayPageTests --filter-class GameTierList.Infrastructure.Tests.ReplayLinkTests
+dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ReplayImporterTests
 dotnet build tests/GameTierList.Desktop.Tests --no-restore --disable-build-servers -m:1
 dotnet test --project tests/GameTierList.Desktop.Tests --no-build
 ```
@@ -51,13 +52,15 @@ git diff --check
 git diff --cached --check
 ```
 
-On 2026-12-16, SDK 10.0.404 on Windows x64 passed 9 preview, 41 rejection, 73 page and link cases and one offscreen WPF case. The default worker again hit an access error writing an intermediate cache file. The isolated focused builds above succeeded. Locked restore and the single-worker rebuild passed with zero warnings and errors. The full offline suite passed 124 of 124 with no skips.
+On 2026-12-16, SDK 10.0.404 on Windows x64 passed 9 preview, 41 rejection, 73 page and browser link, 49 public import and 4 offscreen WPF cases. Locked restore and the single-worker rebuild passed with zero warnings and errors. The full offline suite passed 176 of 176 with no skips. The isolated builds avoid earlier worker access errors writing intermediate files.
+
+The [public import tests](../tests/GameTierList.Infrastructure.Tests/ReplayImporterTests.cs) use an injected HTTP handler. Keep assertions on the exact sequence of GETs, including zero requests for invalid input and no requests after denial, cancellation or an invalid redirect. Check both declared and streaming body limits. Compare ordered rows by field against the saved reader. Do not put live links in test cases or logs.
 
 Record the number of tests actually executed and any skips. When configuring Windows CI, mirror the locked commands with read-only repository permissions and no provider secrets. Add packaging after GT-06. No hosted jobs or release triggers are configured.
 
 ### Offscreen preview
 
-The [desktop test](../tests/GameTierList.Desktop.Tests/ReplayWindowTests.cs) builds the actual window on a WPF dispatcher without showing it. It reads a temporary synthetic page, checks visible AppIDs before and after toggling filters, exercises count and year warnings and checks layout at two sizes. To inspect just the app content, run this after the desktop test project builds.
+The [desktop tests](../tests/GameTierList.Desktop.Tests/ReplayWindowTests.cs) build the actual window on a WPF dispatcher without showing it. They read a temporary synthetic page, check visible AppIDs and warnings, and verify layout at two sizes. A fake transport and browser action exercise paste, Import, duplicate clicks, cancellation and explicit fallback. To inspect just the app content, run this after the desktop test project builds.
 
 ```powershell
 $env:GTL_PREVIEW_IMAGES = Join-Path $PWD 'artifacts\gt02-preview'
@@ -65,7 +68,7 @@ dotnet test --project tests/GameTierList.Desktop.Tests --no-build
 Remove-Item Env:GTL_PREVIEW_IMAGES
 ```
 
-Inspect `empty.png`, `preview.png`, `manual.png` and `mismatch.png` in the ignored output directory. This uses WPF rendering without screen capture or desktop input. It does not exercise browser launch, browser save behavior, native file selection, physical keyboard or mouse input. For an interactive run after building, use `dotnet run --project src/GameTierList.Desktop --no-build`.
+Inspect `empty.png`, `importing.png`, `denied.png`, `preview.png`, `manual.png` and `mismatch.png` in the ignored output directory. This uses WPF rendering without screen capture or desktop input. It does not exercise live Steam access, browser launch, browser save behavior, native file selection, physical keyboard or mouse input. For an interactive run after building, use `dotnet run --project src/GameTierList.Desktop --no-build`.
 
 ## Data flow and recovery
 

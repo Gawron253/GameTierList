@@ -12,17 +12,33 @@ namespace GameTierList.Desktop;
 
 public partial class MainWindow : Window
 {
+    private readonly ReplayImporter importer;
+    private readonly Action<Uri> launchBrowser;
     private CancellationTokenSource? activeRead;
     private ReplayPreview? preview;
 
-    public MainWindow()
+    public MainWindow() : this(new ReplayImporter(), uri =>
+        Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose()) { }
+
+    internal MainWindow(ReplayImporter importer, Action<Uri> launchBrowser)
     {
+        this.importer = importer;
+        this.launchBrowser = launchBrowser;
         InitializeComponent();
         Year.Text = DateTime.Today.Year.ToString(CultureInfo.InvariantCulture);
     }
 
+    private void LinkChanged(object sender, RoutedEventArgs e)
+    {
+        if (ReplayLink.ImportYear(Link.Text.Trim()) is int year)
+            Year.Text = year.ToString(CultureInfo.InvariantCulture);
+        InputsChanged(sender, e);
+    }
+
     private void OpenBrowser(object sender, RoutedEventArgs e)
     {
+        if (activeRead != null)
+            return;
         var input = Link.Text.Trim();
         var uri = ReplayLink.ForBrowser(input.Length == 0 ? "https://store.steampowered.com/replay/" : input);
         if (uri == null)
@@ -33,7 +49,7 @@ public partial class MainWindow : Window
 
         try
         {
-            Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+            launchBrowser(uri);
             Link.Clear();
             ShowMessage("When the Replay is visible, save the page as HTML only. Keep the saved file private.", false);
         }
@@ -43,29 +59,43 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void ChooseFile(object sender, RoutedEventArgs e)
+    private bool TryGetInputs(out int year, out int? gamesPlayed)
     {
-        if (activeRead != null)
-            return;
-        if (!int.TryParse(Year.Text, NumberStyles.None, CultureInfo.InvariantCulture, out int year) ||
+        gamesPlayed = null;
+        if (!int.TryParse(Year.Text, NumberStyles.None, CultureInfo.InvariantCulture, out year) ||
             year is < 2022 or > 2099)
         {
             ShowMessage("Enter the four-digit Replay year, starting with 2022.");
             Year.Focus();
-            return;
+            return false;
         }
 
-        int? gamesPlayed = null;
         if (Count.Text.Length > 0)
         {
             if (!int.TryParse(Count.Text, NumberStyles.None, CultureInfo.InvariantCulture, out int count))
             {
                 ShowMessage("Enter a nonnegative whole number for Games Played or leave it blank.");
                 Count.Focus();
-                return;
+                return false;
             }
             gamesPlayed = count;
         }
+        return true;
+    }
+
+    private async void ImportLink(object sender, RoutedEventArgs e)
+    {
+        if (activeRead != null || !TryGetInputs(out int year, out int? gamesPlayed))
+            return;
+
+        string link = Link.Text.Trim();
+        await RunPreviewAsync(token => importer.ImportAsync(link, year, gamesPlayed, token), fromLink: true);
+    }
+
+    private async void ChooseFile(object sender, RoutedEventArgs e)
+    {
+        if (activeRead != null || !TryGetInputs(out int year, out int? gamesPlayed))
+            return;
 
         var dialog = new OpenFileDialog
         {
@@ -79,31 +109,37 @@ public partial class MainWindow : Window
         await PreviewFileAsync(dialog.FileName, year, gamesPlayed);
     }
 
-    internal async Task PreviewFileAsync(string path, int year, int? gamesPlayed)
+    internal Task PreviewFileAsync(string path, int year, int? gamesPlayed) =>
+        RunPreviewAsync(async token =>
+        {
+            await using var stream = File.OpenRead(path);
+            return await SavedReplayPage.ReadAsync(stream, year, gamesPlayed, token).ConfigureAwait(false);
+        }, fromLink: false);
+
+    private async Task RunPreviewAsync(Func<CancellationToken, Task<ReplayResult>> read, bool fromLink)
     {
+        if (activeRead != null)
+            return;
+
         using var cancellation = new CancellationTokenSource();
         activeRead = cancellation;
         Inputs.IsEnabled = false;
         Cancel.Visibility = Visibility.Visible;
         Cancel.Focus();
-        ShowMessage("Reading the saved page…", false);
+        ShowMessage(fromLink ? "Importing public Replay…" : "Reading the saved page…", false);
         var token = cancellation.Token;
         try
         {
-            var result = await Task.Run(async () =>
-            {
-                await using var stream = File.OpenRead(path);
-                return await SavedReplayPage.ReadAsync(stream, year, gamesPlayed, token).ConfigureAwait(false);
-            }, token);
+            var result = await Task.Run(() => read(token), token);
             token.ThrowIfCancellationRequested();
             if (result is ReplayPreview ready)
                 ShowPreview(ready);
             else if (result is ReplayFailure failure)
-                ShowMessage(Explain(failure));
+                ShowMessage(Explain(failure) + (fromLink ? " You can use Open in browser and then Choose HTML file." : ""));
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            ShowMessage("Preview cancelled. Choose a file to try again.", false);
+            ShowMessage("Preview cancelled. No changes were saved.", false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -130,8 +166,8 @@ public partial class MainWindow : Window
             CountComparison.Mismatch when result.IsManualCountOnly =>
                 $"Count mismatch. You entered {result.GamesPlayed} for {result.Regular.Length} regular games. The headline is unverified.",
             CountComparison.Match => $"Games Played matches the regular game count ({result.GamesPlayed}).",
-            CountComparison.Mismatch => $"Count mismatch. Games Played shows {result.GamesPlayed}, but the annual list has {result.Regular.Length} regular games. Check the saved page.",
-            _ => "Games Played unverified. Check the selected year's headline. Enter its count and reopen the file to compare manually."
+            CountComparison.Mismatch => $"Count mismatch. Games Played shows {result.GamesPlayed}, but the annual list has {result.Regular.Length} regular games. Check the original Replay.",
+            _ => "Games Played unverified. Check the selected year's headline. Enter its count and preview again to compare manually."
         };
         if (result.IsEmpty)
             message += " The annual list is empty.";
@@ -175,7 +211,7 @@ public partial class MainWindow : Window
         preview = null;
         Games.ItemsSource = null;
         Heading.Text = "Replay preview";
-        Summary.Text = "Select a saved page to check your year.";
+        Summary.Text = "Import a public link or choose a saved page.";
         Results.Visibility = Visibility.Collapsed;
         Empty.Visibility = Visibility.Visible;
         SetNotice(text, warning);
@@ -189,9 +225,14 @@ public partial class MainWindow : Window
 
     private static string Explain(ReplayFailure failure) => failure.Error switch
     {
+        ReplayError.InvalidLink => "Paste a public HTTPS Steam Replay link with a year or an s.team Replay short link.",
+        ReplayError.RedirectRejected => "Steam redirected outside the supported Replay route or exceeded the redirect limit.",
+        ReplayError.RateLimited => "Steam is limiting requests. Wait before trying again.",
+        ReplayError.ImportTimedOut => "The Replay request timed out.",
+        ReplayError.NetworkFailure => "The Replay could not be retrieved. Check the link and your connection.",
         ReplayError.PageTooLarge => "This page exceeds the size or nesting limit. Save the Replay as HTML only (up to 16 MiB).",
         ReplayError.AccessRequired => "Replay unavailable. Sign in to Steam in your browser, check visibility and save the visible Replay.",
-        ReplayError.YearMismatch or ReplayError.InvalidYear => "The saved year could not be verified. Select the matching Replay year and file.",
+        ReplayError.YearMismatch or ReplayError.InvalidYear => "The year could not be verified. Select the matching Replay year.",
         ReplayError.AmbiguousPage => "Found multiple Replay records. Save a single Replay page and try again.",
         ReplayError.CountConflict when failure.ConflictingCounts is { } counts =>
             $"Your entry ({counts.Entered}) conflicts with Games Played ({counts.Headline}). The annual list has {counts.Regular} regular games. Check the original Replay.",
@@ -203,7 +244,7 @@ public partial class MainWindow : Window
     private void InputsChanged(object sender, RoutedEventArgs e)
     {
         if (preview != null)
-            ShowMessage("Reopen the file to check the new values.", false);
+            ShowMessage("Import a link or choose a file to check the new values.", false);
     }
 
     private void FilterChanged(object sender, RoutedEventArgs e) => RefreshRows();

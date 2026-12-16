@@ -8,8 +8,9 @@ The first milestone is a board you can export from a real year of play. A person
 | --- | --- | --- |
 | Repository and design | Prepared | [Workflow](WORKFLOW.md), [source review](REUSE.md) and [Replay contract](REPLAY.md) |
 | GT-01 | Complete | Claude and Neon accepted the offline parser. All 50 tests passed at `91b9086`. |
-| GT-02 | Saved HTML preview implemented | At `78fad8c`, 86 offline tests passed, including the offscreen WPF preview. One static English Replay was checked. Links open in the browser. |
-| GT-02 follow-up | Implemented | [Annual count and year selection](#before-gt-03) passed the offline checks. Real metadata coverage remains unknown. |
+| GT-02 | Saved HTML preview implemented | At `78fad8c`, 86 offline tests passed, including the offscreen WPF preview. One static English Replay was checked. |
+| GT-02 follow-up | Implemented | [Annual count and year selection](#before-gt-03) passed 124 offline tests at `7a4ba6d`. Real metadata coverage remains unknown. |
+| GT-02 link import | Implemented and checked offline | [Paste a public Replay link and click Import](REPLAY.md#import-from-a-shared-link). All 176 offline tests passed. Live import is unverified. |
 | GT-03 onward | Planned | SQLite v1 and explicit collection confirmation are next. |
 
 Implementation evidence refers to local branch `gt-01-replay-parser`. The review found cases outside the passing suite. The preview does not write to a project.
@@ -27,7 +28,7 @@ The 16 December 2026 review identified three tasks for the GT-02 follow-up. The 
 | ID | User outcome | Implementation and acceptance |
 | --- | --- | --- |
 | GT-01 | Get an accurate year of games | Build the offline parser and tests in [the first task](REPLAY.md). Prove the exact ID sets, classification, source order and invalid-input behavior. |
-| GT-02 | Preview a Replay | Extract from a user-saved page and evaluate direct link support, including short links. Show year, game count, optional demos and warnings in a minimal WPF window. Compare against an authorized reference locally. Closed access, layout changes, cancellation and count mismatches must leave the project untouched. |
+| GT-02 | Preview a Replay | Accept a saved page or one explicitly requested public Replay link, including a short link. Show the same year, game count, optional demos and warnings in WPF for both paths. Compare against an authorized reference locally. Closed access, layout changes, cancellation and count mismatches must leave the project untouched. |
 | GT-03 | Save and curate a collection | Require confirmation before saving. Resolve unknown flags and count disagreements explicitly. Include regular games by default. Support search, bulk selection, reordering and title overrides. Apply the [storage checks](#sqlite-v1-checks). |
 | GT-04 | Recognize the games | Join verified title and portrait sources by annual AppID. Keep games with missing metadata using an editable title fallback and a retryable placeholder. Add bounded image checks, a local cover picker and cached 2:3 thumbnails. Test missing games, malformed images, duplicate titles and reverse download order without changing selection or order. |
 | GT-05 | Rank games | Create a board from included games in order. Offer S, A, B, C and D tiers, Unranked, custom tier names, colors and order, drag and keyboard moves. Test moves across wrapped rows, undo/redo, save failure, reopen and collection edits after ranking. |
@@ -76,3 +77,9 @@ Direct downloads remain disabled under the [access decision](REPLAY.md#gt-02-acc
 The original reader failed 13 of the first 49 focused cases, including the hidden-count reproduction. [ReplayHeadline](../src/GameTierList.Infrastructure/ReplayHeadline.cs) now scopes comparisons to a unique active title for the chosen year. [SavedReplayPage](../src/GameTierList.Infrastructure/SavedReplayPage.cs) distinguishes cached years, invalid inputs, access denial and unsupported data. Manual comparisons alone require review. Tests cover hidden sign-in fields, duplicate matches, non-seekable streams, size and element limits and cancellation at end of input.
 
 [Focused checks](WORKFLOW.md#build-and-test) passed 9 preview, 41 rejection, 73 page and link cases and one offscreen WPF case. Locked restore and the single-worker rebuild succeeded with zero warnings and errors. The full offline suite passed 124 of 124 with no skips. The synthetic metadata check found titles for 3 of 5 annual IDs and portrait references for 2 of 5. No authorized local capture remained for fresh real-page measurements. Browser handoff is unchanged. GT-03 remains planned.
+
+### 2026-12-16 · GT-02 public link import
+
+The [project decision](REPLAY.md#import-from-a-shared-link) in `548b2f2` supersedes the earlier browser-only choice. [ReplayImporter](../src/GameTierList.Infrastructure/ReplayImporter.cs) requests one public page per explicit import with validated redirects, cancellation and bounded time and size. [Desktop](../src/GameTierList.Desktop/) reuses the saved-page preview and keeps browser launch and file selection explicit.
+
+The 49 importer cases passed using fake HTTP. All four offscreen WPF cases passed, including duplicate clicks, cancellation, denial and equivalent link and file previews. Locked restore and the single-worker rebuild passed with zero warnings and errors. All 176 offline tests passed with no skips. No live import or browser interaction was tested. The applicability of Valve's automation terms remains uncertain. GT-03 has not started.

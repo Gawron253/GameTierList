@@ -46,14 +46,26 @@ With an independently provided count of 2, assert regular IDs **[902, 17]**, dem
 
 ## GT-02 · Connect the preview to a real page
 
+### Import from a shared link
+
+**Decision, 16 December 2026.** The project owner approved a single user-initiated import of a publicly accessible Steam Replay. This supersedes the earlier browser-only choice. [Valve's Steam Subscriber Agreement, section 4.C](https://store.steampowered.com/subscriber_agreement/) restricts automation. Its application to this specific interaction remains uncertain. Valve has not confirmed an exception.
+
+- **One action, one Replay.** Pasting or editing a link sends nothing. A recognized link fills in the year locally. Clicking **Import** starts one retrieval. The window blocks overlapping submissions. There are no automatic retries, background refreshes, crawling or requests for related assets.
+- **Validate before connecting.** [ReplayLink](../src/GameTierList.Infrastructure/ReplayLink.cs) accepts HTTPS Store paths on `store.steampowered.com` under `/replay/` or `/yearinreview/` with a profile, year and optional share segment, or a short `s.team/yYY/…` link. Import supports the optional language parameter `l`. Generic or signed-in routes such as `my` are browser-only. The input and each raw redirect must pass validation before a request. Only absolute HTTPS and root-relative redirects are supported. Stay in the selected year. A short code can expand to a Store profile and a vanity name can resolve to a numeric Steam ID. Reject a different short code, a return from Store to short links or a switch between numeric profiles.
+- **Keep it anonymous.** [ReplayImporter](../src/GameTierList.Infrastructure/ReplayImporter.cs) uses a fresh HTTP transport without cookies, credentials, proxy or browser sessions. It reports fixed failure categories. GameTierList does not save or log links, tokens or page contents. The browser may keep history when explicitly opened.
+- **Reuse the saved-page preview.** The whole operation has a 30-second deadline and allows four validated redirects at most. Loops stop before a repeat request. Only a complete HTTP 200 HTML response without content encoding goes to the same inert, bounded 16 MiB reader. The same year, count, classification and review rules apply. Scripts and assets stay inactive.
+- **Keep the fallback explicit.** For private pages, denial, rate limits, timeouts or unsupported content, the preview explains the failure and offers **Open in browser** and **Choose HTML file**. Cancellation stops the operation. The app never launches the browser automatically or writes a project.
+
+[Fake HTTP tests](../tests/GameTierList.Infrastructure.Tests/ReplayImporterTests.cs) assert the exact request sequence and compare ordered rows and counts with the same saved HTML. [Offscreen WPF tests](../tests/GameTierList.Desktop.Tests/ReplayWindowTests.cs) check the button behavior and both fallbacks. No live Replay request was made to verify the importer. Live routing, service responses and availability remain unverified.
+
+### Saved HTML and preview checks
+
 - Accept a file selected by the user. Bound input size and nesting, parse inert HTML, then decode only the expected embedded data. Never execute scripts or load resources from the file. Verify the selected year and annual object. A sign-in page, inaccessible Replay or incompatible schema gets an actionable message.
-- Treat paste-a-link as the desired experience. Check supported access and [Valve's automation terms, section 4.C](https://store.steampowered.com/subscriber_agreement/) before enabling direct requests. Technical accessibility alone does not establish permission. If unresolved, offer opening the link in the user's browser and importing a saved page. Confirm that the saved file retains the required data.
-- For supported URL access, allow only recognized HTTPS Replay routes. Validate every redirect, including `s.team` short links, use bounded downloads and cancellation, and avoid credentials, cookies and background crawling. Never persist a share token in logs or project archives.
 - Compare the preview against a user-authorized sample locally, including IDs beyond the top ten. Record only non-identifying outcomes. Test cancellation, deliberate count drift, nested lookalike lists and unavailable metadata. Make confirmation explicit before any write.
 
 ### GT-02 access decision
 
-On 2026-12-16, [Valve's Steam Subscriber Agreement, section 4.C](https://store.steampowered.com/subscriber_agreement/) restricted automation. Permission for an in-app Replay downloader remains unresolved. [ReplayLink](../src/GameTierList.Infrastructure/ReplayLink.cs) accepts recognized HTTPS Steam Store Replay and year-in-review paths or `s.team/yYY/…` shares for an explicit browser launch. The browser handles navigation and sign-in. GameTierList does not fetch links, follow redirects, save URLs or use Steam credentials. The browser may keep history. Treat links and saved pages as private.
+The [shared-link decision](#import-from-a-shared-link) replaces the initial browser-only policy recorded in the GT-02 progress log. Sign-in remains in the user's own browser. Treat links and saved pages as private.
 
 ### Saved-page contract
 

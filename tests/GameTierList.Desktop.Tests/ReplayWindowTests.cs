@@ -1,16 +1,152 @@
 using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using GameTierList.Infrastructure;
 using Xunit;
 
 namespace GameTierList.Desktop.Tests;
 
 public sealed class ReplayWindowTests
 {
+    private const string SampleLink = "https://s.team/y26/example?l=english";
+
+    [Fact]
+    public Task OnlyAnExplicitImportStartsOneRequestAndMatchesTheFilePreview() => OnDispatcher(async () =>
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var fake = new PendingResponse();
+        var launches = new List<Uri>();
+        var window = new MainWindow(new ReplayImporter(() => fake, TimeSpan.FromSeconds(10)), launches.Add);
+        var path = Path.GetTempFileName();
+        try
+        {
+            var html = "<h1>STEAM REPLAY 2026</h1><div><div>2</div><div>Games Played</div></div>" + Page();
+            await File.WriteAllTextAsync(path, html, token);
+            window.Year.Text = "2024";
+            window.Link.Text = "https://s.team/";
+            window.Link.Text = SampleLink;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Assert.Equal("2026", window.Year.Text);
+            Assert.Empty(fake.Requests);
+            var finished = ClickImport(window);
+            await fake.Started.Task.WaitAsync(token);
+            Assert.False(window.Import.IsEnabled);
+            Assert.False(window.Choose.IsEnabled);
+            Assert.False(window.Browser.IsEnabled);
+            Assert.Equal(Visibility.Visible, window.Cancel.Visibility);
+            window.Import.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            await RenderAsync(window, "importing", 904, 530);
+            fake.Response.SetResult(new HttpResponseMessage
+            {
+                Content = new StringContent(html, Encoding.UTF8, "text/html")
+            });
+            await finished;
+            Assert.Equal([SampleLink], fake.Requests);
+            Assert.Empty(launches);
+            Assert.True(window.Inputs.IsEnabled);
+            Assert.Equal(Visibility.Collapsed, window.Cancel.Visibility);
+            Assert.Equal<uint>([902, 17], VisibleIds(window));
+            var linkRows = window.Games.Items.Cast<MainWindow.PreviewRow>().ToArray();
+            var linkSummary = (window.Heading.Text, window.Summary.Text, window.Status.Text);
+            await window.PreviewFileAsync(path, 2026, null);
+            Assert.Equal(linkRows, window.Games.Items.Cast<MainWindow.PreviewRow>());
+            Assert.Equal(linkSummary, (window.Heading.Text, window.Summary.Text, window.Status.Text));
+            Assert.Equal([SampleLink], fake.Requests);
+        }
+        finally
+        {
+            File.Delete(path);
+            window.Close();
+        }
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task CancellationAndDenialRestoreExplicitFallbacks(bool cancel) => OnDispatcher(async () =>
+    {
+        using var fake = new PendingResponse();
+        var launches = new List<Uri>();
+        var window = new MainWindow(new ReplayImporter(() => fake, TimeSpan.FromSeconds(10)), launches.Add);
+        try
+        {
+            window.Link.Text = SampleLink;
+            var finished = ClickImport(window);
+            await fake.Started.Task.WaitAsync(TestContext.Current.CancellationToken);
+            if (cancel)
+                window.Cancel.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            else
+                fake.Response.SetResult(new HttpResponseMessage(HttpStatusCode.Forbidden) { ReasonPhrase = SampleLink });
+            await finished;
+            Assert.Equal([SampleLink], fake.Requests);
+            Assert.Empty(launches);
+            Assert.Empty(window.Games.Items);
+            Assert.True(window.Choose.IsEnabled);
+            Assert.True(window.Browser.IsEnabled);
+            Assert.True(window.Import.IsEnabled);
+            Assert.DoesNotContain(SampleLink, window.Status.Text, StringComparison.Ordinal);
+            if (cancel)
+            {
+                Assert.True(fake.Cancelled);
+                Assert.Contains("cancelled", window.Status.Text, StringComparison.Ordinal);
+            }
+            else
+            {
+                Assert.Contains("Open in browser", window.Status.Text, StringComparison.Ordinal);
+                Assert.Contains("Choose HTML file", window.Status.Text, StringComparison.Ordinal);
+                await RenderAsync(window, "denied", 904, 530);
+                window.Browser.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                Assert.Equal(new Uri(SampleLink), Assert.Single(launches));
+                Assert.Equal([SampleLink], fake.Requests);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    private static Task ClickImport(MainWindow window)
+    {
+        var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        window.Inputs.IsEnabledChanged += (_, e) =>
+        {
+            if (e.NewValue is true)
+                finished.TrySetResult();
+        };
+        window.Import.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        return finished.Task.WaitAsync(TimeSpan.FromSeconds(8), TestContext.Current.CancellationToken);
+    }
+
+    private sealed class PendingResponse : HttpMessageHandler
+    {
+        public List<string> Requests { get; } = [];
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource<HttpResponseMessage> Response { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public bool Cancelled { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests.Add(request.RequestUri!.AbsoluteUri);
+            Started.TrySetResult();
+            try
+            {
+                return await Response.Task.WaitAsync(cancellationToken);
+            }
+            finally
+            {
+                Cancelled = cancellationToken.IsCancellationRequested;
+            }
+        }
+    }
+
     [Fact]
     public Task PreviewFiltersAndWarningsRenderWithoutShowingAWindow() => OnDispatcher(async () =>
     {

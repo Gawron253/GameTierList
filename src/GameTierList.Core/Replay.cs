@@ -28,7 +28,12 @@ public enum ReplayError
     UnsupportedPage,
     AmbiguousPage,
     CountConflict,
-    YearMismatch
+    YearMismatch,
+    InvalidLink,
+    RedirectRejected,
+    RateLimited,
+    NetworkFailure,
+    ImportTimedOut
 }
 
 public sealed record ReplayGame(

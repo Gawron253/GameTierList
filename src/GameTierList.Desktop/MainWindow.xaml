@@ -78,23 +78,17 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
         <ScrollViewer Background="#142238" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="24,18">
+            <StackPanel Margin="24,18,24,10">
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
                     <Path Fill="#68E4CC" Data="M0,0 H29 V6 H0Z M0,10 H22 V16 H0Z M0,20 H15 V26 H0Z"
                           VerticalAlignment="Center" Margin="0,2,12,0"/>
                     <TextBlock Text="GameTierList" Foreground="White" FontSize="24" FontWeight="Bold"/>
                 </StackPanel>
                 <StackPanel x:Name="Inputs">
-                    <TextBlock Text="1   Save your Replay" Foreground="White" FontSize="18" FontWeight="SemiBold"/>
-                    <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,14"
-                               Text="Open the link, then press Ctrl+S in your browser and choose HTML only."/>
-                    <Label Target="{Binding ElementName=Link}" Content="Replay _link (optional)"/>
-                    <TextBox x:Name="Link" MaxLength="2048" IsUndoEnabled="False"/>
-                    <Button Content="Open in _browser" Margin="0,10,0,0" Click="OpenBrowser"/>
-                    <Border Background="#35475D" Height="1" Margin="0,16"/>
-                    <TextBlock Text="2   Preview saved HTML" Foreground="White" FontSize="18" FontWeight="SemiBold"/>
-                    <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,14"
-                               Text="Enter the count if Games Played is missing or in another language."/>
+                    <Label Target="{Binding ElementName=Link}" Content="Public Replay _link" FontSize="18"/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10"
+                               Text="Paste a Steam link. Import requests one Replay without signing in."/>
+                    <TextBox x:Name="Link" IsUndoEnabled="False" TextChanged="LinkChanged" Margin="0,0,0,10"/>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="76"/>
@@ -110,10 +104,15 @@
                             <TextBox x:Name="Count" MaxLength="10" TextChanged="InputsChanged"/>
                         </StackPanel>
                     </Grid>
-                    <Button x:Name="Choose" Content="_Choose HTML file…" Margin="0,12,0,0" Background="#68E4CC" Foreground="#10273A"
-                            Click="ChooseFile" IsDefault="True"/>
+                    <Button x:Name="Import" Content="_Import" Margin="0,12,0,0" Background="#68E4CC" Foreground="#10273A"
+                            Click="ImportLink"/>
+                    <Border Background="#35475D" Height="1" Margin="0,12"/>
+                    <TextBlock Text="Saved HTML" Foreground="White" FontSize="18" FontWeight="SemiBold"/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,10"
+                               Text="For private pages, open in your browser and save as HTML only with Ctrl+S."/>
+                    <Button x:Name="Browser" Content="Open in _browser" Click="OpenBrowser"/>
+                    <Button x:Name="Choose" Content="_Choose HTML file…" Margin="0,8,0,0" Click="ChooseFile"/>
                 </StackPanel>
-                <Button x:Name="Cancel" Content="Cancel preview" Visibility="Collapsed" Margin="0,10,0,0" Click="CancelRead"/>
             </StackPanel>
         </ScrollViewer>
         <Grid Grid.Column="1" Margin="28">
@@ -126,10 +125,13 @@
             </Grid.RowDefinitions>
             <TextBlock x:Name="Heading" Text="Replay preview" FontSize="27" FontWeight="SemiBold"/>
             <TextBlock x:Name="Summary" Grid.Row="1" FontSize="16" TextWrapping="Wrap" Margin="0,7,0,16"
-                       Foreground="#425772" Text="Select a saved page to check your year."/>
+                       Foreground="#425772" Text="Import a public link or choose a saved page."/>
             <Border x:Name="Notice" Grid.Row="2" Background="#E2ECFA" Padding="14,12" CornerRadius="6">
-                <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                           Text="The preview shows every annual entry, including games without a title or cover."/>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" x:Name="Cancel" Content="_Cancel" Visibility="Collapsed" Margin="10,0,0,0" Click="CancelRead"/>
+                    <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" VerticalAlignment="Center"
+                               Text="The preview shows every annual entry, including games without a title or cover."/>
+                </DockPanel>
             </Border>
             <StackPanel x:Name="Empty" Grid.Row="3" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Path HorizontalAlignment="Center" Stroke="#7794B2" StrokeThickness="2" StrokeLineJoin="Round"
@@ -155,7 +157,7 @@
                 </DataGrid>
             </DockPanel>
             <TextBlock Grid.Row="4" Margin="0,16,0,0" Foreground="#526780" FontSize="13" TextWrapping="Wrap"
-                       Text="Preview only. The file stays on this PC and no project changes are saved."/>
+                       Text="Preview only. GameTierList saves no links, pages or project changes."/>
         </Grid>
     </Grid>
 </Window>
