@@ -11,6 +11,36 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/GameTierList.Desktop;component/Themes/Workspace.xaml"/>
             </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="ProjectListStyle" TargetType="ListBox">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+                <Setter Property="ItemContainerStyle">
+                    <Setter.Value>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Tile" CornerRadius="5" Padding="10,9" Margin="0,1" Background="Transparent">
+                                            <ContentPresenter/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Tile" Property="Background" Value="{StaticResource Raised}"/>
+                                            </Trigger>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="Tile" Property="Background" Value="{StaticResource AccentSurface}"/>
+                                                <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </Setter.Value>
+                </Setter>
+            </Style>
             <local:CoverConverter x:Key="CoverImage"/>
             <DataTemplate x:Key="CoverPreview">
                 <Grid Width="24" Height="36" Background="{StaticResource Raised}">
@@ -61,12 +91,12 @@
             </DataTemplate>
         </ResourceDictionary>
     </Window.Resources>
-    <Grid Background="{StaticResource CanvasBrush}">
+    <Grid x:Name="Shell" SizeChanged="ShellSizeChanged" Background="{StaticResource CanvasBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="46"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,0">
+        <Border x:Name="AppBar" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,0">
             <DockPanel>
                 <Button x:Name="Back" DockPanel.Dock="Right" VerticalAlignment="Center" Visibility="Collapsed"
                         Style="{StaticResource Quiet}" Content="←  _Back to import" Click="BackToImport"/>
@@ -79,7 +109,13 @@
                     <Button x:Name="FindDetails" Content="Find names &amp; covers…" Click="FindDetailsClick" Margin="0,0,12,0"
                             ToolTip="Fill missing names and covers online or from a local Steam folder. Nothing is sent until you start a lookup."/>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <DockPanel x:Name="ProjectBar" Visibility="Collapsed" DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <Button x:Name="MenuToggle" Content="☰  Collections" ToolTip="Toggle sidebar (Ctrl+B)" Click="ToggleSidebar"/>
+                    <TextBlock x:Name="ActiveProject" MaxWidth="125" FontWeight="SemiBold" Margin="12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="SaveStatus" Foreground="{StaticResource SuccessText}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                    <Button x:Name="NewCollection" Margin="12,0,0,0" Content="+  New collection" Style="{StaticResource Quiet}" Click="NewCollectionClick"/>
+                </DockPanel>
+                <StackPanel x:Name="Brand" Orientation="Horizontal" VerticalAlignment="Center">
                     <Path Fill="{StaticResource Accent}" Data="M0,0 H22 V4 H0Z M0,7 H16 V11 H0Z M0,14 H10 V18 H0Z" Margin="0,2,10,0"/>
                     <TextBlock Text="GameTierList" FontSize="16" FontWeight="SemiBold"/>
                     <Border Style="{StaticResource Pill}" Margin="12,0,0,0">
@@ -88,14 +124,14 @@
                 </StackPanel>
             </DockPanel>
         </Border>
-        <Grid Grid.Row="1" Margin="18,0,18,12">
+        <Grid x:Name="Workspace" Grid.Row="1" Margin="18,0,18,12">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
             <DockPanel x:Name="PreviewHeader" Visibility="Collapsed" Margin="0,10,0,0">
-                <TextBlock x:Name="Heading" FontSize="19" FontWeight="SemiBold"/>
+                <TextBlock x:Name="Heading" MaxWidth="365" TextTrimming="CharacterEllipsis" FontSize="19" FontWeight="SemiBold"/>
                 <TextBlock x:Name="Summary" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Secondary}"/>
             </DockPanel>
             <Border x:Name="Notice" Grid.Row="1" Visibility="Collapsed" Margin="0,8,0,0" Padding="12,7" CornerRadius="6">
@@ -111,8 +147,8 @@
             <ScrollViewer x:Name="Start" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                           VerticalAlignment="Center" Focusable="False">
                 <StackPanel x:Name="Inputs" MaxWidth="820" Margin="8,6">
-                    <TextBlock Text="Your game collections" FontSize="24" FontWeight="SemiBold"/>
-                    <TextBlock Text="Start with a Steam Replay or pick up where you left off." Foreground="{StaticResource Secondary}" Margin="0,4,0,18"/>
+                    <TextBlock x:Name="ImportHeading" Text="Your game collections" FontSize="24" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="ImportSubheading" Text="Start with a Steam Replay or pick up where you left off." Foreground="{StaticResource Secondary}" Margin="0,4,0,18"/>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="1.45*"/>
@@ -141,8 +177,8 @@
                         </Border>
                         <Border Grid.Column="2" Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Text="Open a collection" FontSize="16" FontWeight="SemiBold"/>
-                                <TextBlock Text="Continue with a .gamerank file on this PC. No Steam connection needed."
+                                <TextBlock x:Name="LegacyTitle" Text="Open a collection" FontSize="16" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="LegacyHelp" Text="Continue with a .gamerank file on this PC. No Steam connection needed."
                                            TextWrapping="Wrap" Foreground="{StaticResource Secondary}" Margin="0,12,0,16"/>
                                 <Button x:Name="OpenCollection" Content="Open _collection…" Click="OpenCollectionClick" HorizontalAlignment="Left"/>
                             </StackPanel>
@@ -170,6 +206,7 @@
                 <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
                     <Button DockPanel.Dock="Right" x:Name="SaveCollection" Content="_Save collection…" Click="SaveCollectionClick"
                             Style="{StaticResource Primary}" Margin="12,0,0,0"/>
+                    <TextBox DockPanel.Dock="Right" x:Name="CollectionName" MaxLength="80" Width="182" Tag="Collection name" AutomationProperties.Name="New collection name" Visibility="Collapsed" TextChanged="CollectionNameChanged"/>
                     <Button DockPanel.Dock="Right" x:Name="EditCopy" Content="_Edit a copy" Click="EditCopyClick" Visibility="Collapsed"/>
                     <Button DockPanel.Dock="Right" x:Name="Discard" Content="_Discard changes" Click="DiscardClick" Visibility="Collapsed"/>
                     <Button DockPanel.Dock="Right" x:Name="FindIssue" Content="Show _issue" Margin="0,0,10,0"
@@ -279,6 +316,109 @@
             </DockPanel>
         </Grid>
         <!-- Covers the disabled workspace. Nothing here runs until a button is chosen. -->
+        <StackPanel x:Name="NoCollections" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
+            <TextBlock Text="Your first collection" FontSize="26" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+            <TextBlock Text="Start with a Steam Replay or import an existing .gamerank file." Margin="0,8,0,22" Foreground="{StaticResource Secondary}"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <Button Content="+  New collection" Style="{StaticResource Primary}" Click="NewCollectionClick" Margin="0,0,10,0"/>
+                <Button Content="Import collection…" Click="OpenCollectionClick"/>
+            </StackPanel>
+        </StackPanel>
+        <Button Grid.Row="1" x:Name="Shade" Background="#99000000" BorderThickness="0" Visibility="Collapsed"
+                Click="ToggleSidebar" AutomationProperties.Name="Dismiss sidebar"/>
+        <Border Grid.Row="1" x:Name="Sidebar" Width="248" HorizontalAlignment="Left" Visibility="Collapsed"
+                Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0" Padding="14">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Bottom">
+                    <TextBlock Text="Boards" FontSize="15" FontWeight="SemiBold" Margin="0,18,0,6"/>
+                    <TextBlock Text="No boards yet" Style="{StaticResource Subtle}" Margin="0,0,0,16"/>
+                    <Button Content="Close project" x:Name="CloseProject" Click="CloseProjectClick" HorizontalAlignment="Stretch"/>
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Collections" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                <Button DockPanel.Dock="Top" Content="+  New collection" Click="NewCollectionClick" Style="{StaticResource Primary}"/>
+                <Button DockPanel.Dock="Top" x:Name="ImportOld" Content="Import collection…" Click="OpenCollectionClick"
+                        ToolTip="Preview a standalone .gamerank file" Margin="0,6,0,12"/>
+                <StackPanel DockPanel.Dock="Bottom" x:Name="Organize" Margin="0,8,0,0">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Rename" x:Name="RenameCollection" Click="RenameClick" Margin="5,0,0,0"/>
+                        <TextBox x:Name="RenameInput" AutomationProperties.Name="Collection name" MaxLength="80"/>
+                    </DockPanel>
+                    <TextBlock x:Name="RenameWarning" Foreground="{StaticResource WarningText}" TextWrapping="Wrap"/>
+                    <DockPanel Margin="0,5,0,0">
+                        <Button x:Name="Earlier" Content="↑" AutomationProperties.Name="Move collection up" Click="MoveCollectionClick" Margin="0,0,6,0"/>
+                        <Button x:Name="Later" Content="↓" AutomationProperties.Name="Move collection down" Click="MoveCollectionClick"/>
+                        <Button x:Name="DeleteCollection" Content="Delete…" Foreground="{StaticResource WarningText}" HorizontalAlignment="Right" Click="DeleteClick"/>
+                    </DockPanel>
+                </StackPanel>
+                <ListBox x:Name="Collections" Style="{StaticResource ProjectListStyle}" SelectionChanged="SwitchCollection"
+                         AutomationProperties.Name="Collections" DisplayMemberPath="Name"/>
+            </DockPanel>
+        </Border>
+        <Border Grid.RowSpan="2" x:Name="Picker" Visibility="Collapsed" Background="{StaticResource CanvasBrush}">
+            <Grid MaxWidth="900" Margin="36,24">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <StackPanel Margin="0,0,0,20">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Fill="{StaticResource Accent}" Data="M0,0 H29 V5 H0Z M0,9 H21 V14 H0Z M0,18 H13 V23 H0Z" Margin="0,5,12,0"/>
+                        <TextBlock Text="GameTierList" FontSize="27" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <TextBlock Text="Keep your Replay collections together in a project. Changes save automatically on this PC." Margin="0,8,0,0" Foreground="{StaticResource Secondary}"/>
+                </StackPanel>
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="Open a project" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                            <Button DockPanel.Dock="Bottom" x:Name="OpenProject" Content="_Open project" Click="OpenProjectClick" HorizontalAlignment="Left" Margin="0,14,0,0"/>
+                            <Grid>
+                                <TextBlock x:Name="EmptyProjects" Style="{StaticResource Subtle}" Text="Your projects will appear here." HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <ListBox x:Name="ProjectList" AutomationProperties.Name="Open a project" Style="{StaticResource ProjectListStyle}"
+                                         MouseDoubleClick="OpenProjectClick">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding SavedText, StringFormat=Last saved {0}}" FontSize="12" Foreground="{StaticResource Secondary}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Create a project" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,15"/>
+                            <Label Target="{Binding ElementName=ProjectName}" Content="_Project name"/>
+                            <TextBox x:Name="ProjectName" MaxLength="80" Tag="My games" AutomationProperties.Name="Project name" KeyDown="NameKey"/>
+                            <Button x:Name="CreateProject" Content="_Create project" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0,14,0,14" Click="OpenProjectClick"/>
+                            <TextBlock Text="Add collections from Steam Replay or bring in older .gamerank files." Style="{StaticResource Subtle}"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+                <StackPanel Grid.Row="2" Margin="0,14,0,0">
+                    <TextBlock x:Name="PickerError" TextWrapping="Wrap" Foreground="{StaticResource WarningText}" AutomationProperties.LiveSetting="Polite"/>
+                    <DockPanel Margin="0,4,0,0">
+                        <Button x:Name="ChooseRoot" DockPanel.Dock="Right" Content="Choose data folder…" Style="{StaticResource Quiet}" Click="ChooseRootClick"/>
+                        <TextBlock x:Name="RootLabel" VerticalAlignment="Center" Foreground="{StaticResource Secondary}" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+        <Border x:Name="Recovery" Panel.ZIndex="10" Grid.RowSpan="2" Background="#BF08090C" Visibility="Collapsed">
+            <Border Width="480" VerticalAlignment="Center" Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Save failed" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource WarningText}"/>
+                    <TextBlock x:Name="FailureMessage" Margin="0,8,0,18" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="RetryProject" Style="{StaticResource Primary}" Content="Retry save" Click="RetryClick" Margin="0,0,8,0"/>
+                        <Button x:Name="DiscardProject" Content="Discard unsaved changes" Click="DiscardProjectClick"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Border>
         <Grid x:Name="LookupPanel" Grid.RowSpan="2" Visibility="Collapsed" Background="#D90B0D12"
               KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
             <Grid.Resources>
@@ -376,7 +516,7 @@
                             </StackPanel.Style>
                             <TextBlock Text="Find names &amp; covers" FontSize="18" FontWeight="SemiBold"/>
                             <TextBlock Style="{StaticResource Subtle}" Margin="0,3,0,14"
-                                       Text="Your edits stay intact. Undo reverses this lookup. Save the collection to keep the results."/>
+                                       x:Name="LookupHint" Text="Your edits stay intact. Undo reverses this lookup. Save the collection to keep the results."/>
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>

@@ -21,7 +21,7 @@ public partial class MainWindow
         selectedId = null;
         issue = null;
         FindIssue.Visibility = Visibility.Collapsed;
-        rows = [.. entries.Select((entry, index) => new PreviewRow(entry, index))];
+        rows = [.. entries.Select((entry, index) => new PreviewRow(entry, index, editor?.GamesOnly == true))];
         int demos = rows.Count(r => r.Source.Kind == GameKind.Demo);
         int playtests = rows.Count(r => r.Source.Kind == GameKind.Playtest);
         Demos.Content = $"_Demos ({demos})";
@@ -84,6 +84,7 @@ public partial class MainWindow
     {
         RemoveCover.Visibility = editor != null && Games.SelectedItem is PreviewRow { Cover: not null }
             ? Visibility.Visible : Visibility.Collapsed;
+        if (Session != null) LayoutSidebar();
         int position = Games.SelectedIndex;
         bool movable = sortedColumn == null && editor != null && Games.SelectedItem is PreviewRow row && Matches(Filter, row);
         MoveUp.IsEnabled = movable && position > 0;
@@ -128,6 +129,8 @@ public partial class MainWindow
         if (e.TargetObject is TextBox title)
         {
             editor!.Rename(row.GameId, row.Title);
+            UpdateSaveState();
+            Autosave();
             // Keep the text box alive while typing, even when the new title no
             // longer matches. The bulk scope already uses the updated title.
             if (!title.IsKeyboardFocusWithin && (sortedColumn == TitleColumn || !Matches(Filter, row)))
@@ -177,6 +180,7 @@ public partial class MainWindow
         bool gridFocused = Games.IsKeyboardFocusWithin;
         rows = [.. current.Entries.Select((entry, index) => new PreviewRow(entry, index, current.GamesOnly))];
         RefreshRows(revealSelection: true);
+        Autosave();
         if (gridFocused) Games.Focus();
     }
 
@@ -221,6 +225,12 @@ public partial class MainWindow
 
     private void CollectionKeyDown(object sender, KeyEventArgs e)
     {
+        if (Session != null && Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.B)
+        {
+            ToggleSidebar(sender, e);
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Escape && Search.IsKeyboardFocusWithin)
         {
             Search.Clear();

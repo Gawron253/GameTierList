@@ -45,7 +45,7 @@ public partial class MainWindow
     private void BeginReview(CollectionSnapshot source)
     {
         baseline = source;
-        editor = new CollectionEditor(source);
+        editor = activeId is Guid id ? editors[id] : new CollectionEditor(source);
         DetailTools.Visibility = Visibility.Visible;
         ModeLabel.Text = "Review";
         ChoiceColumn.Visibility = TitleColumn.Visibility = Visibility.Visible;
@@ -81,6 +81,12 @@ public partial class MainWindow
         Feedback.Text = total + " " + (problem ?? (editor!.GamesOnly
             ? "All non-games skipped. Untick Games only to restore choices."
             : "Edit titles or check rows to include them."));
+        if (Draft && problem == null && (!CollectionSnapshot.IsValidTitle(CollectionName.Text.Trim()) ||
+            Session!.Current.Collections.Any(item => string.Equals(item.Name, CollectionName.Text.Trim(), StringComparison.OrdinalIgnoreCase))))
+        {
+            problem = "Choose a unique collection name without links.";
+            Feedback.Text = problem;
+        }
         SaveCollection.IsEnabled = problem == null;
     }
 
@@ -116,14 +122,14 @@ public partial class MainWindow
 
     private void EditCopyClick(object sender, RoutedEventArgs e)
     {
-        if (durable == null || activeOperation != null) return;
+        if (Session != null || durable == null || activeOperation != null) return;
         ShowPreview(new ReplayPreview(durable.Year, durable.Entries.Select(entry => entry.Observation),
             durable.GamesPlayed) { IsManualCountOnly = durable.IsManualCountOnly }, durable);
     }
 
     private void DiscardClick(object sender, RoutedEventArgs e)
     {
-        if (activeOperation != null) return;
+        if (Session != null || activeOperation != null) return;
         if (durable != null)
             ShowSaved(durable, "Changes discarded. Your saved collection is unchanged.");
         else
@@ -148,6 +154,7 @@ public partial class MainWindow
 
     private async void SaveCollectionClick(object sender, RoutedEventArgs e)
     {
+        if (Session != null) { CreateDraft(); return; }
         if (baseline == null || activeOperation != null || !SaveCollection.IsEnabled || savePath() is not { } path)
             return;
         editor!.EndTitleEdit();
@@ -183,7 +190,14 @@ public partial class MainWindow
 
     private async void OpenCollectionClick(object sender, RoutedEventArgs e)
     {
-        if (activeOperation != null || openPath() is not { } path) return;
+        if (Busy || openPath() is not { } path) return;
+        if (Session != null)
+        {
+            if (!LeaveEditor()) return;
+            Activate(null);
+            Start.Visibility = Back.Visibility = Visibility.Visible;
+            NoCollections.Visibility = Visibility.Collapsed;
+        }
         using var cancellation = new CancellationTokenSource();
         activeOperation = cancellation;
         SetBusy(true);
@@ -192,7 +206,8 @@ public partial class MainWindow
         {
             var saved = await Task.Run(() => CollectionStore.Open(path, cancellation.Token), cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
-            ShowSaved(saved, "Collection opened offline.");
+            if (Session != null) ShowPreview(Preview(saved), saved);
+            else ShowSaved(saved, "Collection opened offline.");
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
@@ -206,6 +221,7 @@ public partial class MainWindow
         {
             activeOperation = null;
             SetBusy(false);
+            UpdateSaveState();
         }
     }
 
@@ -214,6 +230,7 @@ public partial class MainWindow
 
     private void SetBusy(bool busy)
     {
+        ProjectBar.IsEnabled = Sidebar.IsEnabled = !busy && !LookupOpen;
         Results.IsEnabled = Back.IsEnabled = !busy && !LookupOpen;
         Inputs.IsEnabled = OpenCollection.IsEnabled = !busy;
         // The lookup panel covers the workspace and has its own cancel button.
@@ -222,6 +239,11 @@ public partial class MainWindow
 
     private void WindowClosing(object? sender, CancelEventArgs e)
     {
+        if (!Picker.IsEnabled || Session != null)
+        {
+            CloseProjectWindow(e);
+            return;
+        }
         if (activeOperation != null && baseline != null)
         {
             activeOperation.Cancel();

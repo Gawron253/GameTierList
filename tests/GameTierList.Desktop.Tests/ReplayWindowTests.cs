@@ -261,7 +261,7 @@ public sealed partial class ReplayWindowTests
     [Fact]
     public Task PreviewFiltersAndWarningsRenderWithoutShowingAWindow() => OnDispatcher(async () =>
     {
-        var window = new MainWindow();
+        var window = new MainWindow(new ReplayImporter(), _ => Assert.Fail());
         var path = Path.GetTempFileName();
         try
         {

@@ -18,11 +18,13 @@ public partial class MainWindow : Window
     private CancellationTokenSource? activeOperation;
 
     public MainWindow() : this(new ReplayImporter(), uri =>
-        Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose()) { }
+        Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose(),
+        dataRoot: Path.Combine(AppContext.BaseDirectory, "data")) { }
 
     internal MainWindow(ReplayImporter importer, Action<Uri> launchBrowser, CollectionStore? store = null,
         Func<string?>? savePath = null, Func<string?>? openPath = null, Func<bool>? confirmDiscard = null,
-        Func<string?>? chooseFolder = null, Func<string?>? chooseCover = null, IOnlineDetails? online = null)
+        Func<string?>? chooseFolder = null, Func<string?>? chooseCover = null, IOnlineDetails? online = null,
+        string? dataRoot = null, Func<string, bool>? confirmDelete = null, Func<string?>? chooseRoot = null)
     {
         this.online = online ?? new OnlineDetails(CoverImages.DecodeOnline);
         this.chooseFolder = chooseFolder ?? ChooseSteamFolder;
@@ -34,9 +36,13 @@ public partial class MainWindow : Window
         this.openPath = openPath ?? ChooseCollection;
         this.confirmDiscard = confirmDiscard ?? (() => MessageBox.Show(this, "Discard your unsaved changes?",
             "GameTierList", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes);
+        this.confirmDelete = confirmDelete ?? (name => MessageBox.Show(this, $"Delete “{name}” and its games from this project?",
+            "Delete collection", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes);
+        this.chooseRoot = chooseRoot ?? ChooseDataFolder;
         InitializeComponent();
         ConfigureHeaders();
         FileYear.Text = DateTime.Today.Year.ToString(CultureInfo.InvariantCulture);
+        if (dataRoot != null) PickProject(dataRoot);
     }
 
     private void LinkChanged(object sender, RoutedEventArgs e)
@@ -145,7 +151,7 @@ public partial class MainWindow : Window
 
         using var cancellation = new CancellationTokenSource();
         activeOperation = cancellation;
-        Inputs.IsEnabled = OpenCollection.IsEnabled = false;
+        SetBusy(true);
         ShowMessage(fromLink ? "Importing public Replay…" : "Reading the saved page…", false);
         Cancel.Visibility = Visibility.Visible;
         Cancel.Focus();
@@ -176,8 +182,9 @@ public partial class MainWindow : Window
         finally
         {
             activeOperation = null;
-            Inputs.IsEnabled = OpenCollection.IsEnabled = true;
-            Cancel.Visibility = Visibility.Collapsed;
+            SetBusy(false);
+            UpdateSaveState();
+            ProjectChanged();
         }
     }
 
@@ -209,6 +216,7 @@ public partial class MainWindow : Window
         SetNotice(message, result.CanAcceptAutomatically ? NoticeKind.Success : NoticeKind.Warning);
         Results.Visibility = Visibility.Visible;
         BeginReview(saved ?? CollectionSnapshot.FromPreview(result));
+        if (Session != null && activeId == null) PrepareDraft(result.Year, saved != null);
         Back.Focus();
     }
 
@@ -233,6 +241,11 @@ public partial class MainWindow : Window
 
     private void BackToImport(object sender, RoutedEventArgs e)
     {
+        if (Session != null)
+        {
+            if (LeaveEditor()) Activate(Session.Current.Collections.FirstOrDefault()?.Id);
+            return;
+        }
         if (activeOperation != null || (HasChanges && !confirmDiscard()))
             return;
         ShowImport();
@@ -243,6 +256,7 @@ public partial class MainWindow : Window
     private void ShowMessage(string text, bool warning = true)
     {
         ShowImport();
+        if (Session != null) Back.Visibility = Visibility.Visible;
         SetNotice(text, warning ? NoticeKind.Warning : NoticeKind.Info);
     }
 

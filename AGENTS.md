@@ -19,7 +19,9 @@ dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filte
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ReplayImporterTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.CollectionStoreTests --filter-class GameTierList.Infrastructure.Tests.CollectionEditorTests --filter-class GameTierList.Infrastructure.Tests.GameDetailsTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ProviderHttpTests --filter-class GameTierList.Infrastructure.Tests.OnlineDetailsTests --filter-class GameTierList.Infrastructure.Tests.SteamGridDbTests --filter-class GameTierList.Infrastructure.Tests.WikidataNamesTests
+dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ProjectTests
 dotnet build tests/GameTierList.Desktop.Tests --no-restore --disable-build-servers -m:1
+dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Project*'
 dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Online*'
 dotnet test --project tests/GameTierList.Desktop.Tests --no-build
 
@@ -30,7 +32,7 @@ git diff --check
 git diff --cached --check
 ```
 
-The GT-04 game details checks passed 433 offline cases with no skips. Use the [offscreen WPF checks](docs/WORKFLOW.md#offscreen-preview) for layout and preview behavior without taking over the desktop. Keep real Replay pages, share links, user identifiers, artwork, local projects and keys out of Git and test output.
+The GT-04A project checks passed 447 offline cases with no skips. Use the [offscreen WPF checks](docs/WORKFLOW.md#offscreen-preview) for layout and preview behavior without taking over the desktop. Keep real Replay pages, share links, user identifiers, artwork, local projects and keys out of Git and test output.
 
 ## Boundaries
 
@@ -39,5 +41,5 @@ The GT-04 game details checks passed 433 offline cases with no skips. Use the [o
 - [Online details](docs/REPLAY.md#optional-online-details) require a separate explicit lookup. Send only missing AppIDs to the selected service, and a user-supplied key only to the SteamGridDB API. Restrict image requests to validated returned grids. No redirects, silent enrichment, service switching or automatic retries. Preserve edits and offline folder and image choices. Use synthetic data and fake HTTP only.
 - One local game ID can have a Steam AppID. Keep play statistics on the source year. Titles, cover URLs and the order in which downloads finish never identify or reorder games.
 - Import the annual summary. Top games, monthly rows, achievements and store records can overlap it. Only a verified headline for the selected year can certify a saved-page count. Manual comparisons alone require review.
-- Keep source observations, collection choices and board placements independent. Open [SQLite v1–v3](docs/WORKFLOW.md#sqlite-v1) read-only and save to a new file. Report success only after commit and publication.
-- Use AnimeTierlist as a read-only reference. Keep this checkout independently buildable. No LiveChart dependencies or anime project migrations.
+- Keep source observations, collection choices and board placements independent. Read [standalone v1–v3 files](docs/WORKFLOW.md#sqlite-v1) without modification. Confirm a new collection once. Use [managed projects](docs/WORKFLOW.md#managed-projects) for ordered transactional autosave. Hold the lock through close and show Saved only after commit.
+- Copy and adapt suitable code from the read-only AnimeTierlist reference following the reuse and license notes. Keep this checkout independently buildable. No LiveChart dependencies or anime project migrations.

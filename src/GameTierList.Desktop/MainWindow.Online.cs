@@ -22,7 +22,10 @@ public partial class MainWindow
         if (!CanEdit) return;
         editor!.EndTitleEdit();
         RefreshTitleView();
+        LookupHint.Text = activeId != null ? "This fills gaps only. Changes save automatically. Undo reverses this lookup." :
+            "Your edits stay intact. Undo reverses this lookup. Create the collection to keep results.";
         LookupPanel.Visibility = Visibility.Visible;
+        ProjectBar.IsEnabled = Sidebar.IsEnabled = false;
         Results.IsEnabled = Back.IsEnabled = false;
         ResetLookup();
         (UseSteamGrid.IsChecked == true ? UseSteamGrid : UseWikidata).Focus();
@@ -32,6 +35,7 @@ public partial class MainWindow
     {
         if (!LookupOpen) return;
         LookupPanel.Visibility = Visibility.Collapsed;
+        ProjectBar.IsEnabled = Sidebar.IsEnabled = activeOperation == null;
         Results.IsEnabled = Back.IsEnabled = activeOperation == null;
     }
 

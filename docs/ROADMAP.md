@@ -15,12 +15,12 @@ The first release takes a year of play from Steam Replay to an exported tier boa
 | GT-03 save and reopen | Accepted at `cb6e0da` | [Review, save and reopen one year offline](../README.md#save-and-reopen-a-collection). Independent verification passed all 241 offline tests. |
 | GT-03 curation | Implemented locally at `a86b921` | [Find and arrange games](../README.md#find-and-arrange-games), review inclusion and save manual order. [All 260 offline cases passed](WORKFLOW.md#build-and-test). |
 | GT-04 | Implemented locally at `f272187` | [Find names and covers](../README.md#find-names-and-covers) without a Steam install. All 433 offline tests passed. Live provider coverage remains unverified. |
-| GT-04A | In progress | [Named projects, multiple collections and autosave](#gt-04a-projects-and-autosave). Bring existing `.gamerank` files into a project without changing the originals. |
+| GT-04A | Implemented locally · 447 offline cases passed | [Named projects, multiple collections and autosave](#gt-04a-projects-and-autosave). Bring existing `.gamerank` files into a project without changing the originals. |
 | GT-04B | Planned | [Collection views and appearance](#gt-04b-collection-views-and-appearance) in the project workspace. |
 | GT-04C | Planned before GT-05 | [Get Steam names and covers without a key](#gt-04c-steam-covers-without-a-key). Live access and coverage remain unverified. |
 | GT-05 onward | Planned | Create multiple independent boards in the project, then export a board as a PNG. |
 
-The current GT-04 build still asks for a new file to save a collection or edit a copy. GT-04A replaces that workflow. Existing Replay import, explicit online lookup, local options and the [compatibility limits](REPLAY.md#follow-up-compatibility-and-metadata) carry forward.
+The project workspace replaces the standalone file workflow. Existing Replay import, explicit online lookup, local options and the [compatibility limits](REPLAY.md#follow-up-compatibility-and-metadata) carry forward.
 
 The owner authorizes [copying and adapting AnimeTierlist code and tests](REUSE.md#reuse-policy) across these milestones. Start with the working implementation where it fits, including complete components.
 
@@ -189,3 +189,7 @@ The owner requested AnimeTierlist's project model. GT-04A and GT-04B now precede
 ### 2026-12-16 · Steam artwork and code reuse
 
 The owner requested a Steam lookup without a personal key before GT-05 and approved copying and adapting working AnimeTierlist components. GT-04C is planned. The GT-04 build at `f272187` still requires SteamGridDB for online covers.
+
+### GT-04A verification
+
+The project picker, sidebar, import confirmation and direct editor use [managed project storage](WORKFLOW.md#managed-projects). Verified distinct edits for two years sharing AppIDs, durable ordering, history across navigation, cancellation, read-only v1–v3 imports and copies, exclusive access, an unwritable root, recovery and overlapping close requests. Both supported layouts were rendered offscreen. All 447 tests passed. Tests used synthetic inputs and simulated transaction interruptions. Project archives and boards are still planned. Undo/redo covers game edits within each collection. Deletion uses explicit confirmation and is permanent.
