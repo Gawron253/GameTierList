@@ -116,7 +116,11 @@ public partial class MainWindow
         LayoutSidebar();
     }
 
-    private void ShellSizeChanged(object sender, SizeChangedEventArgs e) => LayoutSidebar();
+    private void ShellSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        LayoutSidebar();
+        FitInspector();
+    }
 
     private void LayoutSidebar()
     {

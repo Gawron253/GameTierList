@@ -44,7 +44,7 @@ dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filte
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ProviderHttpTests --filter-class GameTierList.Infrastructure.Tests.OnlineDetailsTests --filter-class GameTierList.Infrastructure.Tests.SteamGridDbTests --filter-class GameTierList.Infrastructure.Tests.WikidataNamesTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ProjectTests
 dotnet build tests/GameTierList.Desktop.Tests --no-restore --disable-build-servers -m:1
-dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Project*'
+dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Project*' --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Views*'
 dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Online*'
 dotnet test --project tests/GameTierList.Desktop.Tests --no-build
 ```
@@ -132,3 +132,7 @@ Saving at least one SteamGridDB portrait adds a nullable positive `steam_grid_id
 ## Ready for a local release
 
 From a clean writable folder on a Windows machine without a development SDK, launch the packaged app, import a test year, curate, rank, restart offline and export. Verify keyboard navigation, scaled display, a missing cover, interrupted save and a failed export over an existing file. Record results for that exact package and check redistributable notices.
+
+### GT-04B views
+
+The [view tests](../tests/GameTierList.Desktop.Tests/ViewTests.cs) share the real WPF window and a temporary project. Inspect `inspector-1044.png`, `poster-columns-904.png`, `light-cards.png` and `table-detail-904.png`. Include the upstream MIT notice in local builds. The project and view group passed all nine cases. Locked restore and rebuild succeeded with zero warnings and errors. The suite passed 450 cases without skips. Windows high contrast and system preferences were simulated. Test actual Windows preference changes, UI Automation and physical input separately.

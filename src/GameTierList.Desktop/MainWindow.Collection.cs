@@ -21,7 +21,7 @@ public partial class MainWindow
     private CollectionEditor? editor;
     private PreviewRow[] rows = [];
 
-    internal sealed class PreviewRow(CollectionEntry entry, int index, bool gamesOnly = false)
+    internal sealed class PreviewRow(CollectionEntry entry, int index, bool gamesOnly = false) : INotifyPropertyChanged
     {
         public Guid GameId { get; } = entry.GameId;
         public ReplayGame Source { get; } = entry.Observation;
@@ -34,7 +34,20 @@ public partial class MainWindow
         public Cover? Cover { get; } = entry.Cover;
         public string? CoverCredit { get; } = entry.Cover?.SteamGridId is long id ? string.Create(CultureInfo.InvariantCulture,
             $"SteamGridDB · Grid #{id}\nCredit: https://www.steamgriddb.com/grid/{id}") : null;
-        public string Title { get; set; } = entry.Title;
+        private string title = entry.Title;
+        public event PropertyChangedEventHandler? PropertyChanged;
+        public string Title
+        {
+            get => title;
+            set
+            {
+                if (title == value) return;
+                title = value;
+                PropertyChanged?.Invoke(this, new(nameof(Title)));
+            }
+        }
+        private static string Flag(bool? value) => value switch { true => "Yes", false => "No", _ => "—" };
+        public string Stats => $"Sessions   {Sessions}    ·    Playtime   {Share}\nController   {Flag(Source.PlayedController)}\nVR   {Flag(Source.PlayedVr)}    ·    Deck   {Flag(Source.PlayedDeck)}";
         public bool? Included { get; } = entry.Included;
         public bool CanToggle { get; } = !gamesOnly || entry.Observation.Kind == GameKind.Game;
     }

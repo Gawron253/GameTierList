@@ -21,7 +21,7 @@ dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filte
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ProviderHttpTests --filter-class GameTierList.Infrastructure.Tests.OnlineDetailsTests --filter-class GameTierList.Infrastructure.Tests.SteamGridDbTests --filter-class GameTierList.Infrastructure.Tests.WikidataNamesTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ProjectTests
 dotnet build tests/GameTierList.Desktop.Tests --no-restore --disable-build-servers -m:1
-dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Project*'
+dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Project*' --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Views*'
 dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Online*'
 dotnet test --project tests/GameTierList.Desktop.Tests --no-build
 
@@ -32,7 +32,7 @@ git diff --check
 git diff --cached --check
 ```
 
-The GT-04A project checks passed 447 offline cases with no skips. Use the [offscreen WPF checks](docs/WORKFLOW.md#offscreen-preview) for layout and preview behavior without taking over the desktop. Keep real Replay pages, share links, user identifiers, artwork, local projects and keys out of Git and test output.
+The GT-04B project and view checks passed 450 offline cases with no skips. Use the [offscreen WPF checks](docs/WORKFLOW.md#offscreen-preview) for layout and preview behavior without taking over the desktop. Keep real Replay pages, share links, user identifiers, artwork, local projects and keys out of Git and test output.
 
 ## Boundaries
 

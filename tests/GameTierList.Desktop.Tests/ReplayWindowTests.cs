@@ -629,7 +629,7 @@ public sealed partial class ReplayWindowTests
         }
         if (window.Notice.Visibility == Visibility.Visible)
             Assert.True(window.Status.ActualHeight > 0);
-        if (window.Results.Visibility == Visibility.Visible)
+        if (window.Results.Visibility == Visibility.Visible && !Shown(window.PosterArea))
         {
             Assert.True(window.Games.ActualHeight > 100);
             Assert.True(window.Games.Columns[0].ActualWidth >= 56);
@@ -648,6 +648,16 @@ public sealed partial class ReplayWindowTests
             }
         }
 
+        if (Shown(window.PosterArea))
+        {
+            Assert.True(window.Posters.ActualHeight > 85);
+            foreach (var item in new FrameworkElement[] {window.Posters, window.ViewSwitch, window.CardSize, window.Details,
+                window.ShowHeaders, window.Inspector, window.SaveCollection, window.Search, window.UndoEdit}.Where(Shown))
+            {
+                var bounds = item.TransformToAncestor(root).TransformBounds(new Rect(item.RenderSize));
+                Assert.True(bounds.Width > 0 && bounds.Height > 0 && new Rect(size).Contains(bounds), item.Name);
+            }
+        }
         if (window.LookupPanel.Visibility == Visibility.Visible)
         {
             List<FrameworkElement> controls = [window.UseSteamGrid, window.UseWikidata, window.OpenKeyPage, window.ApiKey, window.LookupScope,

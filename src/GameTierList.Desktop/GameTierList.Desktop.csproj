@@ -5,6 +5,7 @@
     <OutputType>WinExe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <None Update="AnimeTierlist.LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="GameTierList.Desktop.Tests" />
     <ProjectReference Include="../GameTierList.Infrastructure/GameTierList.Infrastructure.csproj" />
   </ItemGroup>

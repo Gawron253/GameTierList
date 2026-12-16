@@ -239,8 +239,8 @@ public partial class MainWindow
     private void SetLookupNotice(string text, NoticeKind kind)
     {
         var (surface, ink) = NoticeColors(kind);
-        LookupNotice.Background = (Brush)Resources[surface];
-        LookupStatus.Foreground = (Brush)Resources[ink];
+        LookupNotice.SetResourceReference(BackgroundProperty, surface);
+        LookupStatus.SetResourceReference(ForegroundProperty, ink);
         LookupNotice.Visibility = Visibility.Visible;
         LookupStatus.Text = text;
     }

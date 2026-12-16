@@ -16,7 +16,7 @@ The first release takes a year of play from Steam Replay to an exported tier boa
 | GT-03 curation | Implemented locally at `a86b921` | [Find and arrange games](../README.md#find-and-arrange-games), review inclusion and save manual order. [All 260 offline cases passed](WORKFLOW.md#build-and-test). |
 | GT-04 | Implemented locally at `f272187` | [Find names and covers](../README.md#find-names-and-covers) without a Steam install. All 433 offline tests passed. Live provider coverage remains unverified. |
 | GT-04A | Implemented locally · 447 offline cases passed | [Named projects, multiple collections and autosave](#gt-04a-projects-and-autosave). Bring existing `.gamerank` files into a project without changing the originals. |
-| GT-04B | Planned | [Collection views and appearance](#gt-04b-collection-views-and-appearance) in the project workspace. |
+| GT-04B | Implemented locally · 450 offline cases passed | [Collection views and appearance](#gt-04b-collection-views-and-appearance) in the project workspace. |
 | GT-04C | Planned before GT-05 | [Get Steam names and covers without a key](#gt-04c-steam-covers-without-a-key). Live access and coverage remain unverified. |
 | GT-05 onward | Planned | Create multiple independent boards in the project, then export a board as a PNG. |
 
@@ -193,3 +193,7 @@ The owner requested a Steam lookup without a personal key before GT-05 and appro
 ### GT-04A verification
 
 The project picker, sidebar, import confirmation and direct editor use [managed project storage](WORKFLOW.md#managed-projects). Verified distinct edits for two years sharing AppIDs, durable ordering, history across navigation, cancellation, read-only v1–v3 imports and copies, exclusive access, an unwritable root, recovery and overlapping close requests. Both supported layouts were rendered offscreen. All 447 tests passed. Tests used synthetic inputs and simulated transaction interruptions. Project archives and boards are still planned. Undo/redo covers game edits within each collection. Deletion uses explicit confirmation and is permanent.
+
+### GT-04B verification
+
+The GT-04A test build at `3068b5e` passed 42 packaged desktop tests. All 407 archive files matched the build. GT-04B adapts the [virtualized controls](REUSE.md#gt-04b-adapted-desktop-controls). The 130-game tests verify recycling, missing covers, keyboard movement, title editing, selection, sorted and filtered bulk changes, undo and offline reopen across both views at both sizes. Display options are session-only. [Verification limits](WORKFLOW.md#gt-04b-views) include physical keyboard and Windows theme transitions.

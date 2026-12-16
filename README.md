@@ -53,6 +53,16 @@ Select **Start lookup** to send the displayed number of Steam AppIDs to that ser
 
 **Compatibility** · No API key is needed to import, save or reopen. Projects have their own format. Older app versions cannot open them. Keep your original standalone files.
 
+### Switch views
+
+Select **Posters** for covers or **Table** for rows. Choose Compact, Standard or Large cards. Use **Columns** in the poster view to sort or filter. Both views share the same selection, edits and manual order.
+
+![Game covers and the details panel with synthetic examples](docs/images/posters.png)
+
+Use arrow keys, Home and End to navigate cards, Space to include or skip and Enter to edit the title. **Details** shows the selected game's cover, Steam AppID, source position and available statistics. A dash means Steam didn’t supply the value. In a narrow table, close Details to see the last two columns again.
+
+The **Theme** button in the project picker or sidebar cycles through Dark, Light and System for this run. Windows High Contrast takes precedence.
+
 ### Find and arrange games
 
 ![The collection sidebar with names, order and project controls](docs/images/curation.png)

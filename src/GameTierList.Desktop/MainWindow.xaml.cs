@@ -40,7 +40,10 @@ public partial class MainWindow : Window
             "Delete collection", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes);
         this.chooseRoot = chooseRoot ?? ChooseDataFolder;
         InitializeComponent();
+        CardSize.ItemsSource = new[] { "Compact", "Standard", "Large" };
+        CardSize.SelectedIndex = 1;
         ConfigureHeaders();
+        Loaded += MonitorTheme;
         FileYear.Text = DateTime.Today.Year.ToString(CultureInfo.InvariantCulture);
         if (dataRoot != null) PickProject(dataRoot);
     }
@@ -233,7 +236,9 @@ public partial class MainWindow : Window
         rows = [];
         ModeLabel.Text = "Preview";
         OpenCollection.Visibility = Visibility.Visible;
-        Games.ItemsSource = null;
+        Games.ItemsSource = Posters.ItemsSource = null;
+        GameInfo.DataContext = null;
+        Inspector.Visibility = Visibility.Collapsed;
         PreviewHeader.Visibility = Results.Visibility = Back.Visibility = Notice.Visibility = Visibility.Collapsed;
         Start.Visibility = Visibility.Visible;
         Status.Text = string.Empty;
@@ -265,8 +270,8 @@ public partial class MainWindow : Window
     private void SetNotice(string text, NoticeKind kind)
     {
         var (surface, ink) = NoticeColors(kind);
-        Notice.Background = (Brush)Resources[surface];
-        Status.Foreground = (Brush)Resources[ink];
+        Notice.SetResourceReference(BackgroundProperty, surface);
+        Status.SetResourceReference(ForegroundProperty, ink);
         Notice.Visibility = Visibility.Visible;
         Status.Text = text;
     }

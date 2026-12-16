@@ -19,6 +19,9 @@ public partial class MainWindow
     {
         changingView = true;
         selectedId = null;
+        ViewTools.Visibility = Session != null ? Visibility.Visible : Visibility.Collapsed;
+        Inspector.Visibility = Visibility.Collapsed;
+        ConfigureView();
         issue = null;
         FindIssue.Visibility = Visibility.Collapsed;
         rows = [.. entries.Select((entry, index) => new PreviewRow(entry, index, editor?.GamesOnly == true))];
@@ -40,13 +43,17 @@ public partial class MainWindow
         Games.ItemsSource = visible;
         var selected = visible.FirstOrDefault(row => row.GameId == selectedId);
         Games.SelectedItem = selected;
+        Posters.ItemsSource = posterView ? visible : null;
+        Posters.SelectedItem = selected;
+        if (posterView && (selected != null || visible.Length != 0)) Posters.ScrollIntoView(selected ?? visible[0]);
+        UpdateInspector();
         changingView = false;
-        if (selected != null && revealSelection)
+        if (!posterView && selected != null && revealSelection)
         {
             Games.CurrentCell = new DataGridCellInfo(selected, Games.Columns[0]);
             Games.ScrollIntoView(selected);
         }
-        else if (selected == null && visible.Length != 0)
+        else if (!posterView && selected == null && visible.Length != 0)
             Games.ScrollIntoView(visible[0]);
         UpdateTools();
         UpdateSaveState();
@@ -95,6 +102,7 @@ public partial class MainWindow
     {
         if (changingView || e.OriginalSource != Games) return;
         if (Games.SelectedItem is PreviewRow row) selectedId = row.GameId;
+        UpdateInspector();
         UpdateMoveButtons();
     }
 
@@ -118,7 +126,7 @@ public partial class MainWindow
         selectedId = issue.GameId;
         ResetFilters(showExtras: true);
         RefreshRows(revealSelection: true);
-        Games.Focus();
+        if (posterView) FocusPoster(); else Games.Focus();
     }
 
     private void ReviewUpdated(object sender, DataTransferEventArgs e)
@@ -178,10 +186,12 @@ public partial class MainWindow
         change(current);
         if (ReferenceEquals(previous, current.Entries) && GamesOnly.IsChecked == current.GamesOnly) return;
         bool gridFocused = Games.IsKeyboardFocusWithin;
+        bool posterFocused = Posters.IsKeyboardFocusWithin;
         rows = [.. current.Entries.Select((entry, index) => new PreviewRow(entry, index, current.GamesOnly))];
         RefreshRows(revealSelection: true);
         Autosave();
         if (gridFocused) Games.Focus();
+        if (posterFocused && posterView) FocusPoster();
     }
 
     private void InclusionClick(object sender, RoutedEventArgs e)
