@@ -66,6 +66,41 @@ public sealed class CollectionEditor(CollectionSnapshot original)
             Apply(entries.SetItem(index, entry with { Included = included }));
     }
 
+    public void SetCover(Guid id, Cover? cover)
+    {
+        int index = entries.FindIndex(e => e.GameId == id);
+        var entry = entries[index];
+        if (Equals(entry.Cover, cover)) return;
+        if (cover != null && entry.Cover == null && entries.Count(e => e.Cover != null) >= Cover.MaxPerCollection)
+            throw new InvalidDataException();
+        Apply(entries.SetItem(index, entry with { Cover = cover }));
+    }
+
+    // One undoable operation. Results may arrive in any order. Never let a
+    // refresh replace an existing source title, manual override or chosen image.
+    public void FillMissing(IEnumerable<GameDetails> details)
+    {
+        var byApp = details.ToDictionary(d => d.AppId);
+        int room = Cover.MaxPerCollection - entries.Count(e => e.Cover != null);
+        var next = entries.ToBuilder();
+        for (int i = 0; i < entries.Count; i++)
+        {
+            var entry = entries[i];
+            if (!byApp.TryGetValue(entry.Observation.AppId, out var item)) continue;
+            var title = entry.SourceTitle ?? (item.Title != null && CollectionSnapshot.IsValidTitle(item.Title) ? item.Title : null);
+            var cover = entry.Cover;
+            if (cover == null && item.Cover != null && room > 0)
+            {
+                cover = item.Cover;
+                room--;
+            }
+            if (title != entry.SourceTitle || !Equals(cover, entry.Cover))
+                next[i] = entry with { SourceTitle = title, Cover = cover };
+        }
+        var changed = next.ToImmutable();
+        if (changed != entries) Apply(changed);
+    }
+
     public void SetMatches(CollectionFilter filter, bool included)
     {
         var next = entries.ToBuilder();
@@ -119,7 +154,9 @@ public sealed class CollectionEditor(CollectionSnapshot original)
         CountReviewed = countReviewed,
         Entries = [.. entries.Select(entry =>
         {
-            var title = entry.Title.Trim();
+            // An independently discovered source name can equal a prior manual edit.
+            if (entry.TitleOverride == null || entry.TitleOverride == entry.DefaultTitle) return entry;
+            var title = entry.TitleOverride.Trim();
             return entry with { TitleOverride = title == entry.DefaultTitle ? null : title };
         })]
     };

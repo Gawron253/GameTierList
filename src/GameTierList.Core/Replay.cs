@@ -96,6 +96,8 @@ public sealed record ReplayPreview : ReplayResult
 
     public int Year { get; }
     public int? GamesPlayed { get; }
+    public ImmutableDictionary<uint, string> Titles { get; init; } = ImmutableDictionary<uint, string>.Empty;
+    public ImmutableDictionary<uint, string> PortraitNames { get; init; } = ImmutableDictionary<uint, string>.Empty;
     public bool IsManualCountOnly { get; init; }
     public ImmutableArray<ReplayGame> Regular { get; }
     public ImmutableArray<ReplayGame> Demos { get; }

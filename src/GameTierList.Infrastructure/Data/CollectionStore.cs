@@ -153,9 +153,34 @@ public sealed class CollectionStore
             title.Value = (object?)entry.TitleOverride ?? DBNull.Value;
             command.ExecuteNonQuery();
         }
+        if (collection.Entries.Any(e => e.SourceTitle != null || e.Cover != null))
+            WriteDetails(command, collection, token);
         beforeCommit?.Invoke(db, transaction);
         token.ThrowIfCancellationRequested();
         transaction.Commit();
+    }
+
+    private static void WriteDetails(SqliteCommand command, CollectionSnapshot collection, CancellationToken token)
+    {
+        command.Parameters.Clear();
+        command.CommandText = Schema.AddDetails;
+        command.ExecuteNonQuery();
+        command.CommandText = "INSERT INTO details VALUES ($id, $title, $rgb, $checksum)";
+        var id = command.Parameters.Add("$id", SqliteType.Text);
+        var title = command.Parameters.Add("$title", SqliteType.Text);
+        var rgb = command.Parameters.Add("$rgb", SqliteType.Blob);
+        var checksum = command.Parameters.Add("$checksum", SqliteType.Blob);
+        command.Prepare();
+        foreach (var entry in collection.Entries)
+        {
+            token.ThrowIfCancellationRequested();
+            if (entry.SourceTitle == null && entry.Cover == null) continue;
+            id.Value = entry.GameId.ToString("N");
+            title.Value = (object?)entry.SourceTitle ?? DBNull.Value;
+            rgb.Value = entry.Cover is { } cover ? cover.Pixels.ToArray() : DBNull.Value;
+            checksum.Value = entry.Cover is { } image ? image.Checksum.ToArray() : DBNull.Value;
+            command.ExecuteNonQuery();
+        }
     }
 
     private static bool HasRollbackHeader(FileStream file)
@@ -188,9 +213,11 @@ public sealed class CollectionStore
             return command.ExecuteScalar() is long number ? number : throw new InvalidDataException();
         }
 
-        if (Scalar("PRAGMA application_id") != Schema.ApplicationId || Scalar("PRAGMA user_version") != Schema.Version ||
+        long version = Scalar("PRAGMA user_version");
+        bool hasDetails = version == Schema.DetailsVersion;
+        if (Scalar("PRAGMA application_id") != Schema.ApplicationId || (!hasDetails && version != Schema.Version) ||
             Scalar("SELECT count(*) FROM sqlite_schema WHERE type IN ('view','trigger') OR sql LIKE 'CREATE VIRTUAL%'") != 0 ||
-            Scalar("SELECT count(*) FROM pragma_table_list WHERE schema='main' AND type='table' AND strict=1") != 5 ||
+            Scalar("SELECT count(*) FROM pragma_table_list WHERE schema='main' AND type='table' AND strict=1") != (hasDetails ? 6 : 5) ||
             Scalar("SELECT count(*) FROM annual") != 1 || Scalar("SELECT count(*) FROM reviews") != 1)
             throw new InvalidDataException();
 
@@ -232,11 +259,52 @@ public sealed class CollectionStore
                 OptionalFlag(reader, 10));
             entries.Add(new(id, row, Flag(reader, 11), reader.IsDBNull(12) ? null : reader.GetString(12)));
         }
+        reader.Close();
+        if (hasDetails) ReadDetails(command, entries, token);
         if (entries.Count != count || HasCompanion(source)) throw new InvalidDataException();
         var result = new CollectionSnapshot(year, gamesPlayed, manual, reviewed, [.. entries]);
         result.ValidateForSave();
         token.ThrowIfCancellationRequested();
         return result;
+    }
+
+    private static void ReadDetails(SqliteCommand command, List<CollectionEntry> entries, CancellationToken token)
+    {
+        var indices = new Dictionary<Guid, int>();
+        for (int i = 0; i < entries.Count; i++)
+            if (!indices.TryAdd(entries[i].GameId, i)) throw new InvalidDataException();
+
+        command.Parameters.Clear();
+        // Keep damaged or oversized cache blobs out of managed memory. A bad
+        // thumbnail may be replaced without losing the underlying game.
+        command.CommandText = """
+            SELECT game_id, source_title,
+                CASE WHEN typeof(rgb)='blob' AND length(rgb)=$bytes THEN rgb END,
+                CASE WHEN typeof(checksum)='blob' AND length(checksum)=32 THEN checksum END
+            FROM details
+            """;
+        command.Parameters.AddWithValue("$bytes", Cover.ByteCount);
+        using var reader = command.ExecuteReader();
+        int images = 0;
+        while (reader.Read())
+        {
+            token.ThrowIfCancellationRequested();
+            if (reader.GetValue(0) is not string key || !Guid.TryParseExact(key, "N", out var id) ||
+                !indices.Remove(id, out int index) || reader.GetValue(1) is not (DBNull or string))
+                throw new InvalidDataException();
+            Cover? cover = null;
+            if (reader.GetValue(2) is byte[] pixels && reader.GetValue(3) is byte[] digest)
+            {
+                if (++images > Cover.MaxPerCollection) throw new InvalidDataException();
+                var candidate = new Cover(pixels);
+                if (candidate.Checksum.SequenceEqual(digest)) cover = candidate;
+            }
+            entries[index] = entries[index] with
+            {
+                SourceTitle = reader.IsDBNull(1) ? null : reader.GetString(1),
+                Cover = cover
+            };
+        }
     }
 
     private static int Integer(SqliteDataReader reader, int index) =>

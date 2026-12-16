@@ -5,7 +5,9 @@ namespace GameTierList.Core;
 
 public sealed record CollectionEntry(Guid GameId, ReplayGame Observation, bool? Included, string? TitleOverride)
 {
-    public string DefaultTitle => "Steam App " + Observation.AppId.ToString(CultureInfo.InvariantCulture);
+    public string? SourceTitle { get; init; }
+    public Cover? Cover { get; init; }
+    public string DefaultTitle => SourceTitle ?? "Steam App " + Observation.AppId.ToString(CultureInfo.InvariantCulture);
     public string Title => TitleOverride ?? DefaultTitle;
 }
 
@@ -27,7 +29,7 @@ public sealed record CollectionSnapshot(int Year, int? GamesPlayed, bool IsManua
                 GameKind.Game => true,
                 GameKind.Unclassified => null,
                 _ => false
-            }, null))]);
+            }, null) { SourceTitle = preview.Titles.GetValueOrDefault(row.AppId) })]);
     }
 
     public static bool IsValidTitle(string title) => !string.IsNullOrWhiteSpace(title) && title.Length <= TitleLimit &&
@@ -50,7 +52,7 @@ public sealed record CollectionSnapshot(int Year, int? GamesPlayed, bool IsManua
     {
         if (Year is < 1 or > 9999 || GamesPlayed < 0 || (IsManualCountOnly && GamesPlayed == null) ||
             Entries.IsDefaultOrEmpty || (RequiresCountReview && !CountReviewed) ||
-            !Entries.Any(e => e.Included == true))
+            !Entries.Any(e => e.Included == true) || Entries.Count(e => e.Cover != null) > Cover.MaxPerCollection)
             throw new InvalidDataException("Incomplete collection.");
 
         var ids = new HashSet<Guid>();
@@ -63,6 +65,7 @@ public sealed record CollectionSnapshot(int Year, int? GamesPlayed, bool IsManua
                 row.AppId == 0 || !apps.Add(row.AppId) || row.SourceOrdinal < 0 ||
                 row.SourceOrdinal >= Entries.Length || !ordinals.Add(row.SourceOrdinal) ||
                 row.TotalPlaytimePercentageX100 is < 0 or > 10000 || row.TotalSessions < 0 ||
+                (entry.SourceTitle != null && !IsValidTitle(entry.SourceTitle)) ||
                 (entry.TitleOverride != null && !IsValidTitle(entry.TitleOverride)))
                 throw new InvalidDataException("Invalid collection entry.");
         }

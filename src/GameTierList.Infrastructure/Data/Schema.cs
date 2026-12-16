@@ -5,6 +5,20 @@ internal static class Schema
     internal const int ApplicationId = 0x47544C31; // GTL1
     internal const int Version = 1;
 
+    internal const int DetailsVersion = 2;
+
+    internal static readonly string AddDetails = FormattableString.Invariant($"""
+        PRAGMA user_version = {DetailsVersion};
+        CREATE TABLE details (
+            game_id TEXT PRIMARY KEY REFERENCES games,
+            source_title TEXT,
+            rgb BLOB,
+            checksum BLOB,
+            CHECK ((rgb IS NULL AND checksum IS NULL) OR
+                (length(rgb)={GameTierList.Core.Cover.ByteCount} AND length(checksum)=32))
+        ) STRICT;
+        """);
+
     internal static readonly string Create = FormattableString.Invariant($"""
         PRAGMA application_id = {ApplicationId};
         PRAGMA user_version = {Version};
