@@ -14,10 +14,10 @@ The first milestone is a board you can export from a real year of play. A person
 | GT-02 opening screen | Implemented | [Paste a link and choose Import games](../README.md#import-your-games). The app detects the year and checks it against the page. [All 206 offline tests passed](WORKFLOW.md#build-and-test). |
 | GT-03 save and reopen | Accepted at `cb6e0da` | [Review, save and reopen one year offline](../README.md#save-and-reopen-a-collection). Independent verification passed all 241 offline tests. |
 | GT-03 curation | Implemented locally at `a86b921` | [Find and arrange games](../README.md#find-and-arrange-games), review inclusion and save manual order. [All 260 offline cases passed](WORKFLOW.md#build-and-test). |
-| GT-04 | Implemented locally at `5e4ad0c` | [Recognize games and choose covers](../README.md#find-names-and-covers). All 272 offline tests passed. Real coverage remains unverified. |
+| GT-04 | Implemented locally at `f272187` | [Find names and covers](../README.md#find-names-and-covers) without a Steam install. All 433 offline tests passed. Live provider coverage remains unverified. |
 | GT-05 onward | Planned | Ranking on tier boards is next. |
 
-The preview uses matching embedded names or editable placeholders and offers a local Steam folder lookup and cover picker. Saving is explicit. The [compatibility limits](REPLAY.md#follow-up-compatibility-and-metadata) still apply.
+The preview uses matching embedded names or editable placeholders. A separate action can fill gaps from SteamGridDB or Wikidata. Local Steam folders and manual covers remain optional. Saving is explicit. The [compatibility limits](REPLAY.md#follow-up-compatibility-and-metadata) still apply.
 
 ## Before GT-03
 
@@ -34,7 +34,7 @@ The 16 December 2026 review identified three tasks for the GT-02 follow-up. The 
 | GT-01 | Get an accurate year of games | Build the offline parser and tests in [the first task](REPLAY.md). Prove the exact ID sets, classification, source order and invalid-input behavior. |
 | GT-02 | Preview a Replay | Accept a saved page or one explicitly requested public Replay link, including a short link. Show the same year, game count, optional demos and warnings in WPF for both paths. Compare against an authorized reference locally. Closed access, layout changes, cancellation and count mismatches must leave the project untouched. |
 | GT-03 | Save and curate a collection | Require confirmation before saving. Resolve unknown flags and count disagreements explicitly. Include regular games by default. Support search, bulk selection, reordering and title overrides. Apply the [storage checks](#sqlite-v1-checks). |
-| GT-04 | Recognize the games | Join verified title and portrait sources by annual AppID. Keep games with missing metadata using an editable title fallback and a retryable placeholder. Add bounded image checks, a local cover picker and cached 2:3 thumbnails. Test missing games, malformed images, duplicate titles and reverse download order without changing selection or order. |
+| GT-04 | Recognize the games | Use exact annual AppIDs for embedded, online and local details. Basic provider lookup moved here from GT-09. Keep games with missing metadata using an editable title fallback and a retryable placeholder. Add bounded image checks, a local cover picker and cached 2:3 thumbnails. Test missing games, malformed images, duplicate titles and reverse download order without changing selection or order. |
 | GT-05 | Rank games | Create a board from included games in order. Offer S, A, B, C and D tiers, Unranked, custom tier names, colors and order, drag and keyboard moves. Test moves across wrapped rows, undo/redo, save failure, reopen and collection edits after ranking. |
 | GT-06 | Export and run offline | Render a PNG from the saved board, optionally including Unranked. Verify order, long titles, missing art, high DPI and off-screen rows. Package a self-contained win-x64 build. Exercise the full flow on a clean Windows profile, then reopen, edit and export disconnected. |
 
@@ -51,7 +51,7 @@ The 16 December 2026 review identified three tasks for the GT-02 follow-up. The 
 | --- | --- | --- |
 | 1 · GT-07 | Multiple boards and reviewed refresh | Rank the same games differently for enjoyment, story, gameplay, graphics, soundtrack and disappointments. Preview collection changes and opt each board into updates separately. A refresh preserves manual edits, pinned artwork and existing placements. |
 | 2 · GT-08 | Manual collections and game status | Add a game by Steam AppID or as a local entry. Track Backlog, Playing, Completed or Dropped with separate replaying and 100% indicators. Filter without changing the order. Reconcile a local entry with a store match only after review. |
-| 3 · GT-09 | SteamGridDB artwork | Choose among alternative 2:3 grids, keep attribution and restore the original. A missing key, cancellation or late response leaves the chosen cover intact. |
+| 3 · GT-09 | Alternative SteamGridDB artwork | Extend the GT-04 lookup with a choice of 2:3 grids, retain attribution and restore the original. A missing key, cancellation or late response leaves the chosen cover intact. |
 | 4 · GT-10 | Multiple years and personal statistics | Combine years by AppID and display the observations saved since GT-03 without requiring reimport. Distinguish games played that year from games released that year. Show missing release dates as unknown. Never add percentages across years. |
 | 5 · GT-11 | Project sharing and selected covers | Export a versioned project archive and an ordered cover folder with a manifest. Test a round trip, missing art, invalid paths and interrupted writes. Preview personal data before sharing. Omit credentials and raw source pages. |
 | 6 · GT-12 | Game details and links | Add Steam Store and SteamDB links, descriptions, developers, genres, screenshots and optional PCGamingWiki information such as HDR, ultrawide and engine. Show source and retrieval date. A missing field stays unknown. |
@@ -130,10 +130,20 @@ A separate local win-x64 test build from `a86b921` includes the .NET 10.0.15 des
 
 ### 2026-12-16 · GT-04 game details
 
-From the clean GT-03 tip `7311a77`, `ecd8f89` added [annual AppID joins and local Steam lookup](REPLAY.md#gt-04--game-details) and [v2 project storage](WORKFLOW.md#sqlite-v2-and-local-images). `5e4ad0c` added the picker, thumbnail display, cancellation and undoable edits. The existing public import still retrieves only one Replay. Reverse-order results are tested with synthetic records. There is no artwork downloader.
+From the clean GT-03 tip `7311a77`, `ecd8f89` added [annual AppID joins and local Steam lookup](REPLAY.md#gt-04--game-details) and [v2 project storage](WORKFLOW.md#sqlite-v2-and-local-images). `5e4ad0c` added the picker, thumbnail display, cancellation and undoable edits. The existing public import still retrieves only one Replay. Reverse-order results are tested with synthetic records. That build read artwork locally.
 
 A synthetic Replay containing four annual apps produced two unambiguous names and two eligible portrait references. These figures describe the test fixture only. Folder tests separately covered direct, legacy and hashed cache layouts, missing or corrupt images, conflicting names, duplicate titles, cancellation, retry, failed save and preservation of the old file. The editor keeps user overrides and skipped games. Tests compared IDs, choices, order and pixels on reopen after deleting the source files. A separate 130-row check followed the displayed pixels through scrolling and sorting.
 
 Focused checks passed 46 infrastructure cases for storage, editing and metadata and 26 desktop cases, including four image cases. Both 904 × 530 and 1044 × 666 content areas were rendered offscreen. Locked restore and the single-worker rebuild succeeded with zero warnings and errors. The full offline suite passed 272 of 272 with zero skips. A separate self-contained Windows x64 test host passed all 26 desktop cases using the packaged DLLs. Both README renders matched by SHA-256, as did all 407 files in the local test ZIP. The previous GT-03 archive hash was unchanged.
 
 No live Steam traffic, personal Replay, actual Steam library, physical input or native dialogs were used. Real Steam cache layouts and metadata coverage need verification. GT-03 can still open v1 files. Keep the original when saving a v2 copy. GT-05 has not started.
+
+### 2026-12-16 · GT-04 online lookup
+
+From `bc9d08d`, `f272187` adds [optional online details](REPLAY.md#optional-online-details). SteamGridDB supplies names and a portrait with a personal key. Wikidata supplies names without a key. Both work by AppID independently of installed games. Setup shows the scope before sending anything. The app keeps manual edits, selections and annual records intact, supports cancellation and partial retry, and saves [grid credit in v3](WORKFLOW.md#sqlite-v3-and-grid-credit). GT-05 tier boards remain next.
+
+[Focused checks](WORKFLOW.md#build-and-test) passed 197 infrastructure and 36 WPF cases. Ten desktop cases cover the online flow including separate fake Replay and provider requests, generated PNG/JPEG decoding, late cancellation, partial results, undo, redo, save and offline reopen. Both 904 × 530 and 1044 × 666 layouts rendered offscreen. Locked restore and the single-worker rebuild passed with zero warnings and errors. The full offline suite passed 433 of 433 with no skips.
+
+The separate self-contained Windows x64 test build at `f272187` passed all 36 desktop tests with the packaged DLLs. SHA-256 checks matched all three README renders and all 407 ZIP entries. The earlier GT-03 and GT-04 test archives kept their original hashes. The build remains local.
+
+No personal Replay, actual provider requests, API keys, installed games or desktop interaction were used in these tests. Real responses, coverage, provider access and artwork permissions need separate verification. The local lookup remains available offline. GT-09 retains alternative grid selection.

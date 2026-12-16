@@ -18,7 +18,9 @@ dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filte
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.SavedReplayPageTests --filter-class GameTierList.Infrastructure.Tests.ReplayLinkTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ReplayImporterTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.CollectionStoreTests --filter-class GameTierList.Infrastructure.Tests.CollectionEditorTests --filter-class GameTierList.Infrastructure.Tests.GameDetailsTests
+dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ProviderHttpTests --filter-class GameTierList.Infrastructure.Tests.OnlineDetailsTests --filter-class GameTierList.Infrastructure.Tests.SteamGridDbTests --filter-class GameTierList.Infrastructure.Tests.WikidataNamesTests
 dotnet build tests/GameTierList.Desktop.Tests --no-restore --disable-build-servers -m:1
+dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Online*'
 dotnet test --project tests/GameTierList.Desktop.Tests --no-build
 
 dotnet restore GameTierList.slnx --locked-mode
@@ -28,13 +30,14 @@ git diff --check
 git diff --cached --check
 ```
 
-The GT-04 game details checks passed 272 offline cases with no skips. Use the [offscreen WPF checks](docs/WORKFLOW.md#offscreen-preview) for layout and preview behavior without taking over the desktop. Keep real Replay pages, share links, user identifiers, artwork, local projects and keys out of Git and test output.
+The GT-04 game details checks passed 433 offline cases with no skips. Use the [offscreen WPF checks](docs/WORKFLOW.md#offscreen-preview) for layout and preview behavior without taking over the desktop. Keep real Replay pages, share links, user identifiers, artwork, local projects and keys out of Git and test output.
 
 ## Boundaries
 
 - Under `src/GameTierList.*`, Core owns Replay classification, identity and ranking rules. Infrastructure handles external formats, assets and SQLite. Desktop owns WPF. Introduce Application for coordination when needed.
-- Follow the [shared-link decision](docs/REPLAY.md#import-from-a-shared-link). Only a click on **Import games** may request one public Replay, with bounded validated redirects. No cookies, credentials, retries, crawling or automatic browser launch. Keep the shared HTML reader inert and offline. [Game details](docs/REPLAY.md#gt-04--game-details) use embedded data and explicit local folder or image choices. No asset downloads. Test with fake HTTP only.
+- Follow the [shared-link decision](docs/REPLAY.md#import-from-a-shared-link). Only a click on **Import games** may request one public Replay, with bounded validated redirects. No cookies, credentials, retries, crawling or automatic browser launch. Keep the shared HTML reader inert and offline. Import uses embedded data only.
+- [Online details](docs/REPLAY.md#optional-online-details) require a separate explicit lookup. Send only missing AppIDs to the selected service, and a user-supplied key only to the SteamGridDB API. Restrict image requests to validated returned grids. No redirects, silent enrichment, service switching or automatic retries. Preserve edits and offline folder and image choices. Use synthetic data and fake HTTP only.
 - One local game ID can have a Steam AppID. Keep play statistics on the source year. Titles, cover URLs and the order in which downloads finish never identify or reorder games.
 - Import the annual summary. Top games, monthly rows, achievements and store records can overlap it. Only a verified headline for the selected year can certify a saved-page count. Manual comparisons alone require review.
-- Keep source observations, collection choices and board placements independent. [SQLite v1 and v2](docs/WORKFLOW.md#sqlite-v1) open read-only and saves to a new file. Report success only after commit and publication.
+- Keep source observations, collection choices and board placements independent. Open [SQLite v1–v3](docs/WORKFLOW.md#sqlite-v1) read-only and save to a new file. Report success only after commit and publication.
 - Use AnimeTierlist as a read-only reference. Keep this checkout independently buildable. No LiveChart dependencies or anime project migrations.

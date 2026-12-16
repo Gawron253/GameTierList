@@ -2,7 +2,7 @@
 
 See your year on Steam in one list. Import your [Steam Replay](https://store.steampowered.com/replay/) to see how many games you played, how many sessions you had and where your playtime went.
 
-**Windows preview** · Find, select and arrange games, then save a collection you can reopen offline. Use names from the Replay, look up missing details in a local Steam folder or choose your own covers. Tier boards are next. [Run the preview](#run-the-preview) if you’re starting from the source code.
+**Windows preview** · Find, select and arrange games, then save a collection you can reopen offline. Look up missing names and covers even if Steam and your games aren’t installed. Tier boards are next. [Run the preview](#run-the-preview) if you’re starting from the source code.
 
 ![GameTierList with Steam Replay import and Open collection side by side](docs/images/import.png)
 
@@ -27,14 +27,22 @@ Open a standalone `.gamerank` file saved by GameTierList. If a database tool has
 
 ### Find names and covers
 
-GameTierList uses matching names from supported Replay records. Some games may still appear as `Steam App <AppID>`. You can edit any title.
+In review or **Edit a copy**, choose **Find names & covers…**. GameTierList keeps names from the Replay, details already in the collection and your own edits. Importing and reopening never start a lookup.
 
-1. In review or **Edit a copy**, choose **Find names & covers…**. Select the local Steam folder that contains `steamapps` or `appcache`. You can repeat this for another Steam library.
-2. The lookup fills missing details across the year, including hidden and skipped rows. It keeps existing images and manual titles. **Undo** reverses the lookup in one step. No additional downloads are made.
-3. Click **+** beside a title or click its cover to pick a local PNG or JPEG up to 8 MiB. Hover to see a larger preview. To clear a cover, select its row and choose **Remove cover**. Missing images never prevent saving.
-4. Save to a new file. Covers are center-cropped to 200 × 300 pixels. Up to 800 covers can be included. The original images stay untouched.
+![Choose a source and see how many Steam AppIDs will be sent](docs/images/lookup.png)
 
-**Compatibility** · This build reads GT-03 files. A new collection with imported names or covers uses format v2 and needs GT-04 or newer to reopen. Keep your original if you still use the older app.
+- **SteamGridDB** finds names and covers. Choose **Open preferences**, sign in to [SteamGridDB](https://www.steamgriddb.com/profile/preferences) and generate your own API key under **API**. Paste it into the masked box. The app keeps the key until you close the window and sends it only to the SteamGridDB API.
+- **Wikidata** finds names without a key. Community labels can differ from Steam’s names. Some games have no match.
+
+Select **Start lookup** to send the displayed number of Steam AppIDs to that service. This includes hidden and skipped rows with missing details. GameTierList never sends the service your Replay link, account ID, play statistics or library files. SteamGridDB covers come from its image server.
+
+**Cancel lookup** discards that attempt. If a service stops early, you can keep partial results and choose **Try again** for remaining gaps. **Undo** reverses one lookup. You can always edit a title, including a placeholder like `Steam App 902`.
+
+**Offline options** · Choose **Use a local Steam folder offline…** for a folder containing `steamapps` or `appcache`. Click **+** or a cover to pick your own PNG or JPEG up to 8 MiB. Select the row and choose **Remove cover** to clear it. Hover for a larger preview and the SteamGridDB grid number when available.
+
+**Saving** · Save a new file to keep results offline. It holds up to 800 center-cropped 200 × 300 covers. Keep downloaded art private and check [SteamGridDB’s terms](https://www.steamgriddb.com/terms) before sharing. Missing details never block saving.
+
+**Compatibility** · No API key is needed to import, save or reopen. This build reads v1 and v2 collections. A file with SteamGridDB artwork uses v3 and needs this build or newer. Keep your original for older versions.
 
 ### Find and arrange games
 
@@ -53,7 +61,7 @@ Compare the game count with **Games Played** on the same year’s Replay. Demos 
 
 ### What gets saved?
 
-Pasting a link sends nothing. **Import games** requests that Replay from Steam without signing you in. Saved files are read offline. Only an explicit save creates a collection. The file contains your annual game history, including skipped rows, available statistics, count review, choices, imported names, title edits and cover thumbnails. Treat it as private. GameTierList leaves out the Replay link, profile, HTML, original image files and source paths. Your browser may keep its own history and files.
+Pasting a link sends nothing. **Import games** requests that Replay from Steam without signing you in. Saved files are read offline. Only an explicit save creates a collection. The file contains your annual game history, including skipped rows, available statistics, count review, choices, imported names, title edits and cover thumbnails. Treat it as private. GameTierList leaves out the Replay link, profile, HTML, API key, original image files and source paths. Your browser may keep its own history and files.
 
 ## Run the preview
 

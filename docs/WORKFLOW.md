@@ -32,7 +32,7 @@ The solution targets .NET 10 with nullable reference types and warnings as error
 
 For intentional dependency changes run `dotnet restore GameTierList.slnx --force-evaluate` once and inspect the lock files. A fresh checkout needs the locked restore below before using `--no-restore`. Package restore may need NuGet access.
 
-Run the relevant focused group first. Build the corresponding test project before using `--no-build`. These checks cover annual previews, rejection categories, saved pages and browser links, public import with fake HTTP, then the WPF window.
+Run the relevant focused group first. Build the corresponding test project before using `--no-build`. These checks cover annual previews, rejection categories, saved pages and browser links, public import, collection storage, providers with fake HTTP and the WPF window.
 
 ```powershell
 dotnet build tests/GameTierList.Infrastructure.Tests --no-restore --disable-build-servers -m:1
@@ -41,7 +41,9 @@ dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filte
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.SavedReplayPageTests --filter-class GameTierList.Infrastructure.Tests.ReplayLinkTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ReplayImporterTests
 dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.CollectionStoreTests --filter-class GameTierList.Infrastructure.Tests.CollectionEditorTests --filter-class GameTierList.Infrastructure.Tests.GameDetailsTests
+dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.ProviderHttpTests --filter-class GameTierList.Infrastructure.Tests.OnlineDetailsTests --filter-class GameTierList.Infrastructure.Tests.SteamGridDbTests --filter-class GameTierList.Infrastructure.Tests.WikidataNamesTests
 dotnet build tests/GameTierList.Desktop.Tests --no-restore --disable-build-servers -m:1
+dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Online*'
 dotnet test --project tests/GameTierList.Desktop.Tests --no-build
 ```
 
@@ -55,7 +57,7 @@ git diff --check
 git diff --cached --check
 ```
 
-On 2026-12-16, SDK 10.0.404 on Windows x64 passed 9 preview, 41 rejection, 101 page and browser link, 49 public import, 30 collection storage, 8 collection editor, 8 game details and 26 offscreen WPF cases. Locked restore and the single-worker rebuild passed with zero warnings and errors. The full offline suite passed 272 of 272 with no skips. The isolated builds avoid earlier worker access errors writing intermediate files.
+On 2026-12-16, SDK 10.0.404 on Windows x64 passed 197 focused infrastructure cases (46 storage/editor/details, 27 HTTP, 6 coordination, 81 SteamGridDB, 37 Wikidata) and 36 desktop cases, including 10 online cases. Locked restore and the single-worker rebuild succeeded with zero warnings and errors. The full offline suite passed 433 of 433 with no skips, including the 200 parser and import cases.
 
 The [public import tests](../tests/GameTierList.Infrastructure.Tests/ReplayImporterTests.cs) use an injected HTTP handler. Keep assertions on the exact sequence of GETs, including zero requests for invalid input and no requests after denial, cancellation or an invalid redirect. Check both declared and streaming body limits. Compare ordered rows by field against the saved reader. Do not put live links in test cases or logs.
 
@@ -66,7 +68,7 @@ Record the number of tests actually executed and any skips. When configuring Win
 The [desktop tests](../tests/GameTierList.Desktop.Tests/ReplayWindowTests.cs) build the actual window on a WPF dispatcher without showing it. They read a temporary synthetic page, check visible AppIDs and warnings, and verify layout at two sizes. A fake transport and browser action exercise paste, year detection, **Import games**, duplicate clicks, cancellation and explicit fallback. To inspect just the app content, run this after the desktop test project builds.
 
 ```powershell
-$env:GTL_PREVIEW_IMAGES = Join-Path $PWD 'artifacts\gt03-preview'
+$env:GTL_PREVIEW_IMAGES = Join-Path $PWD 'artifacts\gt04-preview'
 dotnet test --project tests/GameTierList.Desktop.Tests --no-build
 Remove-Item Env:GTL_PREVIEW_IMAGES
 ```
@@ -78,6 +80,8 @@ Inspect the collection flow at both sizes in `review-904.png`, `choices-904.png`
 For curation alone run `dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Curation*'`. The 11 cases in [curation](../tests/GameTierList.Desktop.Tests/CollectionCurationTests.cs) and [table controls](../tests/GameTierList.Desktop.Tests/CollectionTableTests.cs) exercise a virtualized 130-row list, manual and sorted views, filtered moves, pending decisions, Games only, keyboard commands, failure recovery and ordered SQLite comparisons. Inspect `filtered-904.png`, `pending-904.png`, `sorted-904.png` and their `1044` counterparts. Refresh the [curation image](images/curation.png) from the verified `sorted-1044.png`. Header tests hit-test the rendered WPF visuals offscreen. They do not simulate OS-level keyboard or pointer input.
 
 For the [GT-04 desktop checks](../tests/GameTierList.Desktop.Tests/CoverTests.cs), use `dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-method 'GameTierList.Desktop.Tests.ReplayWindowTests.Covers*'`. Check `details-904.png`, `covers-904.png`, `offline-covers-904.png` and their larger counterparts. The tests generate temporary geometric pixels without reading any personal library. The [infrastructure tests](../tests/GameTierList.Infrastructure.Tests/GameDetailsTests.cs) use synthetic manifests, cache directories, StoreItem records and real temporary SQLite files.
+
+For the setup and retry flow use the `Online*` method filter above. Check `online-key-904.png`, `online-names-904.png`, `online-partial-904.png` and their larger counterparts. Refresh the [lookup screenshot](images/lookup.png) from the empty key form. Never use a real key. [The integration check](../tests/GameTierList.Desktop.Tests/OnlineIntegrationTests.cs) sends a synthetic Replay and a generated portrait through separate fake HTTP handlers, the production decoder, WPF and a new temporary SQLite file. No OS input or real provider calls are required.
 
 ### SQLite v1
 
@@ -95,7 +99,11 @@ The [storage tests](../tests/GameTierList.Infrastructure.Tests/CollectionStoreTe
 
 ### SQLite v2 and local images
 
-New files use v2 only when at least one source title or cover exists. The extra strict `details` table stores a source title, normalized RGB24 thumbnail and SHA-256 checksum by local game ID. Manual titles stay in `choices` and take precedence. No source path, manifest, portrait hint, original image or Replay page is stored. Invalid thumbnail lengths or checksums leave the game available with a missing image. Reading either version is side-effect-free. V1-only builds reject v2. Edits always target a new file.
+New files with source titles or covers use v2 unless a SteamGridDB cover requires v3. The extra strict `details` table stores a source title, normalized RGB24 thumbnail and SHA-256 checksum by local game ID. Manual titles stay in `choices` and take precedence. No source path, manifest, portrait hint, original image or Replay page is stored. Invalid thumbnail lengths or checksums leave the game available with a missing image. Opening remains read-only. V1-only builds reject v2. Edits always target a new file.
+
+### SQLite v3 and grid credit
+
+Saving at least one SteamGridDB portrait adds a nullable positive `steam_grid_id` to `details` and sets user_version to 3. Credit follows the cover through undo and reopen. A local replacement drops that credit. The app builds a tooltip from the number without opening a connection. Older readers reject v3. No stored URL, API key, original download, external cache or in-place migration is required.
 
 [Local lookup](REPLAY.md#gt-04--game-details) and [image decoding](../src/GameTierList.Desktop/CoverImages.cs) run on a worker. PNG and JPEG files are capped at 8 MiB, 8,192 pixels per edge and 16 million pixels. Cancellation is checked between files and before applying the batch. A native decode already in progress may finish first. Center crops are cached as 200 × 300 pixels at 180,000 bytes each, with a limit of 800 covers per collection. Display bitmaps are reused by immutable cover identity. Original resolution, EXIF orientation and transparency are not preserved. Reopening requires neither the source folder nor an image codec for the saved pixels.
 

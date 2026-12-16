@@ -12,7 +12,7 @@ The GT-03 review and opening screen use the visual conventions of the pinned `4c
 
 ## GT-04 image handling
 
-The desktop and storage code are independent implementations. The reusable ideas here are bounded decoding, a content checksum and immutable thumbnails. GameTierList stores normalized 2:3 pixels in the collection instead of requiring a directory of original artwork. It uses WPF imaging and existing SQLite dependencies. It does not port an external cache, image downloader or provider client. See [local images](WORKFLOW.md#sqlite-v2-and-local-images).
+The desktop and storage code are independent implementations. The reusable ideas here are bounded decoding, a content checksum and immutable thumbnails. GameTierList stores normalized 2:3 pixels in the collection instead of requiring a directory of original artwork. It uses WPF imaging and existing SQLite dependencies. It does not port an external cache, image downloader or provider client. The online clients use the .NET HTTP and JSON libraries. See [storage](WORKFLOW.md#sqlite-v2-and-local-images) and [online details](REPLAY.md#optional-online-details).
 
 ## Port candidates
 
@@ -40,7 +40,9 @@ For any substantial port, record the upstream file and revision, retain the [MIT
 | Source | Intended use and fallback |
 | --- | --- |
 | Steam Replay and Store | [Replay contract](REPLAY.md). Prefer metadata supplied with the year. Use supported lookups only when available. Keep local titles and images usable without them. |
-| [SteamGridDB](https://github.com/SteamGridDB/node-steamgriddb#get-grids-by-steam-app-id) | Optional keyed API for portraits by Steam AppID. Review access, caching and artwork terms before shipping. Allow a local image instead. |
+| [SteamGridDB](https://github.com/SteamGridDB/node-steamgriddb#get-grids-by-steam-app-id) | GT-04 uses the keyed [v2 API](https://www.steamgriddb.com/api/v2) by Steam AppID for names and a portrait. Retain the grid number. See the [terms and limits](REPLAY.md#optional-online-details) before distribution. GT-09 can add alternate choices. |
+| [Wikidata](https://www.wikidata.org/wiki/Property:P1733) | GT-04 uses a [key-free query](https://www.wikidata.org/wiki/Wikidata:SPARQL_query_service/API) for an unambiguous English or default label. [Structured data is CC0](https://www.wikidata.org/wiki/Wikidata:Licensing). |
+| [Steam catalogue](https://partner.steamgames.com/doc/webapi/IStoreService#GetAppList) | GetAppList requires a key and pages through a catalogue. It has no exact AppID filter. Do not fetch a catalogue to fill a few gaps. |
 | [PCGamingWiki](https://www.pcgamingwiki.com/wiki/API) | Start with links. Check current Cargo authentication, limits and attribution before enabling structured queries by Steam AppID. |
 | [SteamDB](https://steamdb.info/faq/) | User-opened links only. The FAQ disallows scraping. |
 | [Steam Web API](https://partner.steamgames.com/doc/webapi/IPlayerService#GetOwnedGames) | Evaluate GetOwnedGames for the library feature. Check [key requirements](https://steamcommunity.com/dev) and visibility first. An owned-games list cannot establish the Replay year. |
