@@ -3,7 +3,6 @@ using System.Data.Common;
 using System.Globalization;
 using System.IO;
 using System.Windows;
-using System.Windows.Media;
 using GameTierList.Core;
 using GameTierList.Infrastructure.Data;
 using Microsoft.Win32;
@@ -22,11 +21,8 @@ public partial class MainWindow
     private CollectionEditor? editor;
     private PreviewRow[] rows = [];
 
-    internal sealed class PreviewRow(CollectionEntry entry, int index)
+    internal sealed class PreviewRow(CollectionEntry entry, int index, bool gamesOnly = false)
     {
-        private static readonly string[] KnownChoices = ["Include", "Skip"];
-        private static readonly string[] UnknownChoices = ["Choose…", "Include", "Skip"];
-
         public Guid GameId { get; } = entry.GameId;
         public ReplayGame Source { get; } = entry.Observation;
         public int Position { get; } = index + 1;
@@ -35,10 +31,9 @@ public partial class MainWindow
         public string Kind => Source.Kind.ToString();
         public string Sessions => Source.TotalSessions?.ToString(CultureInfo.CurrentCulture) ?? "—";
         public string Share => Source.TotalPlaytimePercentageX100 is int share ? $"{share / 100m:F2}%" : "—";
-        public IReadOnlyList<string> Choices => Source.Kind == GameKind.Unclassified ? UnknownChoices : KnownChoices;
         public string Title { get; set; } = entry.Title;
-        public string Choice { get; set; } = entry.Included switch { true => "Include", false => "Skip", null => "Choose…" };
-        public bool? Included => Choice switch { "Include" => true, "Skip" => false, _ => null };
+        public bool? Included { get; } = entry.Included;
+        public bool CanToggle { get; } = !gamesOnly || entry.Observation.Kind == GameKind.Game;
     }
 
     private bool HasChanges => baseline != null &&
@@ -50,7 +45,8 @@ public partial class MainWindow
         editor = new CollectionEditor(source);
         ModeLabel.Text = "Review";
         ChoiceColumn.Visibility = TitleColumn.Visibility = Visibility.Visible;
-        SavedTitleColumn.Visibility = EditCopy.Visibility = Visibility.Collapsed;
+        TitleColumn.CellTemplate = (DataTemplate)Resources["EditableTitle"];
+        EditCopy.Visibility = Visibility.Collapsed;
         ReviewOptions.Visibility = SaveCollection.Visibility = Visibility.Visible;
         CountReview.Visibility = source.RequiresCountReview ? Visibility.Visible : Visibility.Collapsed;
         CountReview.IsChecked = source.CountReviewed;
@@ -69,16 +65,18 @@ public partial class MainWindow
         issue = rows.FirstOrDefault(row => row.Included == null) ??
             rows.FirstOrDefault(row => !CollectionSnapshot.IsValidTitle(row.Title));
         FindIssue.Visibility = issue == null ? Visibility.Collapsed : Visibility.Visible;
-        string? problem = issue is { Included: null } ? "Choose Include or Skip for each unclassified entry."
+        string? problem = issue is { Included: null } ? $"{rows.Count(r => r.Included == null)} pending. " +
+                (editor!.GamesOnly ? "Skip each unknown or turn off Games only to include it." : "Check to include or press Skip for each unknown.")
             : issue != null && CollectionSnapshot.HasIncompleteCharacter(issue.Title)
                 ? $"Retype the incomplete character in the title for row #{issue.Position}."
             : issue != null ? $"Check the title for {issue.Kind.ToLowerInvariant()} #{issue.Position}. Enter a name without links."
             : baseline.RequiresCountReview && CountReview.IsChecked != true ? "Review the count above before saving."
             : selected == 0 ? "Include at least one entry to save a collection."
             : null;
-        Feedback.Text = problem ?? (hidden > 0
-            ? $"{selected} selected, including {hidden} hidden by filters."
-            : $"{selected} selected. Edit titles and choose which games to include.");
+        string total = hidden > 0 ? $"{selected} selected, including {hidden} hidden." : $"{selected} selected.";
+        Feedback.Text = total + " " + (problem ?? (editor!.GamesOnly
+            ? "All non-games skipped. Untick Games only to restore choices."
+            : "Edit titles or check rows to include them."));
         SaveCollection.IsEnabled = problem == null;
     }
 
@@ -98,13 +96,14 @@ public partial class MainWindow
         PreviewHeader.Visibility = Results.Visibility = Back.Visibility = Visibility.Visible;
         ModeLabel.Text = "Collection";
         Heading.Text = $"{saved.Year} collection";
-        ChoiceColumn.Visibility = TitleColumn.Visibility = Visibility.Collapsed;
-        SavedTitleColumn.Visibility = EditCopy.Visibility = Visibility.Visible;
+        ChoiceColumn.Visibility = Visibility.Collapsed;
+        TitleColumn.CellTemplate = (DataTemplate)Resources["SavedTitle"];
+        EditCopy.Visibility = Visibility.Visible;
         ReviewOptions.Visibility = CountReview.Visibility = SaveCollection.Visibility = Discard.Visibility = Visibility.Collapsed;
         Games.IsEnabled = Filters.IsEnabled = true;
         StartList(saved.Entries.Where(e => e.Included == true), showExtras: true);
         Summary.Text = $"{Quantity(rows.Length, "entry", "entries")} included   ·   {saved.Entries.Length - rows.Length} skipped";
-        SetNotice(message, Brushes.Honeydew);
+        SetNotice(message, NoticeKind.Success);
         Feedback.Text = saved.RequiresCountReview
             ? "The original Replay count was unverified or mismatched. You reviewed it before saving."
             : "Edit a copy to change titles or include skipped games.";
@@ -183,7 +182,7 @@ public partial class MainWindow
         using var cancellation = new CancellationTokenSource();
         activeOperation = cancellation;
         SetBusy(true);
-        SetNotice("Opening collection…", Brushes.AliceBlue);
+        SetNotice("Opening collection…", NoticeKind.Info);
         try
         {
             var saved = await Task.Run(() => CollectionStore.Open(path, cancellation.Token), cancellation.Token);

@@ -97,7 +97,7 @@ public sealed partial class ReplayWindowTests
                 expected[i] = expected[i] with { TitleOverride = title };
             }
             await ScrollTo(window, 1);
-            CellControl<ComboBox>(window, window.ChoiceColumn, 1).SelectedItem = "Skip";
+            HideGroup(CellControl<CheckBox>(window, window.ChoiceColumn, 1));
             expected[1] = expected[1] with { Included = false };
             HideGroup(window.Demos);
             HideGroup(window.Playtests);
@@ -184,7 +184,7 @@ public sealed partial class ReplayWindowTests
             Assert.Empty(window.Search.Text);
             Assert.Equal(0, window.Games.SelectedIndex);
             await RenderAsync(window, "find-issue", 904, 530);
-            CellControl<ComboBox>(window, window.ChoiceColumn, 0).SelectedItem = "Skip";
+            Click(CellControl<Button>(window, window.ChoiceColumn, 0));
             Assert.False(window.SaveCollection.IsEnabled);
             Check(window.CountReview);
             Assert.True(window.SaveCollection.IsEnabled);

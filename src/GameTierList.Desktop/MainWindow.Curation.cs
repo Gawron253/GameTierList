@@ -11,7 +11,8 @@ public partial class MainWindow
     private bool changingView;
     private Guid? selectedId;
     private PreviewRow? issue;
-    private CollectionFilter Filter => new(Search.Text, Demos.IsChecked == true, Playtests.IsChecked == true);
+    private static bool Matches(CollectionFilter filter, PreviewRow row) =>
+        filter.Matches(row.Source, row.Title, row.Included, row.Position);
     private bool CanEdit => editor != null && activeOperation == null && Games.IsEnabled;
 
     private void StartList(IEnumerable<CollectionEntry> entries, bool showExtras)
@@ -20,14 +21,14 @@ public partial class MainWindow
         selectedId = null;
         issue = null;
         FindIssue.Visibility = Visibility.Collapsed;
-        Search.Clear();
         rows = [.. entries.Select((entry, index) => new PreviewRow(entry, index))];
-        bool hasDemos = rows.Any(r => r.Source.Kind == GameKind.Demo);
-        bool hasPlaytests = rows.Any(r => r.Source.Kind == GameKind.Playtest);
-        Demos.IsEnabled = hasDemos;
-        Playtests.IsEnabled = hasPlaytests;
-        Demos.IsChecked = showExtras && hasDemos;
-        Playtests.IsChecked = showExtras && hasPlaytests;
+        int demos = rows.Count(r => r.Source.Kind == GameKind.Demo);
+        int playtests = rows.Count(r => r.Source.Kind == GameKind.Playtest);
+        Demos.Content = $"_Demos ({demos})";
+        Playtests.Content = $"_Playtests ({playtests})";
+        Demos.IsEnabled = demos > 0;
+        Playtests.IsEnabled = playtests > 0;
+        ResetFilters(showExtras);
         RefreshRows();
     }
 
@@ -35,7 +36,7 @@ public partial class MainWindow
     {
         changingView = true;
         var filter = Filter;
-        var visible = rows.Where(row => filter.Matches(row.Source, row.Title)).ToArray();
+        var visible = SortRows(rows.Where(row => Matches(filter, row))).ToArray();
         Games.ItemsSource = visible;
         var selected = visible.FirstOrDefault(row => row.GameId == selectedId);
         Games.SelectedItem = selected;
@@ -58,13 +59,15 @@ public partial class MainWindow
         bool canInclude = false, canSkip = false;
         foreach (var row in rows)
         {
-            if (!filter.Matches(row.Source, row.Title)) continue;
+            if (!Matches(filter, row)) continue;
             matches++;
-            if (row.Source.Kind == GameKind.Unclassified) continue;
+            if (editor?.CanBulkEdit(row.Source.Kind) != true) continue;
             classified++;
             canInclude |= row.Included == false;
             canSkip |= row.Included == true;
         }
+        GamesOnly.IsChecked = editor?.GamesOnly == true;
+        BulkScope.Text = editor?.GamesOnly == true ? "Game matches" : "Classified matches";
         MatchCount.Text = $"{matches} of {rows.Length}";
         ClearSearch.IsEnabled = Search.Text.Length != 0;
         IncludeMatches.Content = $"Include {classified}";
@@ -79,7 +82,7 @@ public partial class MainWindow
     private void UpdateMoveButtons()
     {
         int position = Games.SelectedIndex;
-        bool movable = editor != null && Games.SelectedItem is PreviewRow row && Filter.Matches(row.Source, row.Title);
+        bool movable = sortedColumn == null && editor != null && Games.SelectedItem is PreviewRow row && Matches(Filter, row);
         MoveUp.IsEnabled = movable && position > 0;
         MoveDown.IsEnabled = movable && position < Games.Items.Count - 1;
     }
@@ -109,9 +112,7 @@ public partial class MainWindow
         if (!CanEdit || issue == null) return;
         changingView = true;
         selectedId = issue.GameId;
-        Search.Clear();
-        if (issue.Source.Kind == GameKind.Demo) Demos.IsChecked = true;
-        if (issue.Source.Kind == GameKind.Playtest) Playtests.IsChecked = true;
+        ResetFilters(showExtras: true);
         RefreshRows(revealSelection: true);
         Games.Focus();
     }
@@ -126,14 +127,12 @@ public partial class MainWindow
             editor!.Rename(row.GameId, row.Title);
             // Keep the text box alive while typing, even when the new title no
             // longer matches. The bulk scope already uses the updated title.
-            if (!title.IsKeyboardFocusWithin && !Filter.Matches(row.Source, row.Title))
+            if (!title.IsKeyboardFocusWithin && (sortedColumn == TitleColumn || !Matches(Filter, row)))
             {
                 RefreshRows();
                 return;
             }
         }
-        else if (e.TargetObject is ComboBox)
-            editor!.Choose(row.GameId, row.Included);
         UpdateTools();
         UpdateSaveState();
     }
@@ -142,7 +141,25 @@ public partial class MainWindow
     {
         if (changingView || editor == null) return;
         editor.EndTitleEdit();
-        if (sender is TextBox { DataContext: PreviewRow row } && !Filter.Matches(row.Source, row.Title))
+        if (sender is not TextBox { DataContext: PreviewRow row } ||
+            (sortedColumn != TitleColumn && Matches(Filter, row))) return;
+        // A click on a checkbox must finish before changing the row under the pointer.
+        if (Mouse.LeftButton == MouseButtonState.Pressed)
+            AddHandler(MouseLeftButtonUpEvent, new MouseButtonEventHandler(FinishTitleClick), true);
+        else RefreshTitleView();
+    }
+
+    private void FinishTitleClick(object sender, MouseButtonEventArgs e)
+    {
+        RemoveHandler(MouseLeftButtonUpEvent, new MouseButtonEventHandler(FinishTitleClick));
+        RefreshTitleView();
+    }
+
+    private void RefreshTitleView()
+    {
+        if (!CanEdit) return;
+        var filter = Filter;
+        if (!SortRows(rows.Where(r => Matches(filter, r))).SequenceEqual(Games.Items.Cast<PreviewRow>()))
             RefreshRows();
     }
 
@@ -153,12 +170,34 @@ public partial class MainWindow
         var previous = current.Entries;
         current.EndTitleEdit();
         change(current);
-        if (ReferenceEquals(previous, current.Entries)) return;
+        if (ReferenceEquals(previous, current.Entries) && GamesOnly.IsChecked == current.GamesOnly) return;
         bool gridFocused = Games.IsKeyboardFocusWithin;
-        rows = [.. current.Entries.Select((entry, index) => new PreviewRow(entry, index))];
+        rows = [.. current.Entries.Select((entry, index) => new PreviewRow(entry, index, current.GamesOnly))];
         RefreshRows(revealSelection: true);
         if (gridFocused) Games.Focus();
     }
+
+    private void InclusionClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is CheckBox { DataContext: PreviewRow row }) ToggleRow(row);
+    }
+
+    private void ToggleRow(PreviewRow row)
+    {
+        if (!row.CanToggle) return;
+        selectedId = row.GameId;
+        ApplyEdit(current => current.Choose(row.GameId, row.Included != true));
+    }
+
+    private void SkipPendingClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: PreviewRow row } || row.Included != null) return;
+        selectedId = row.GameId;
+        ApplyEdit(current => current.Choose(row.GameId, false));
+    }
+
+    private void GamesOnlyClick(object sender, RoutedEventArgs e) =>
+        ApplyEdit(current => current.SetGamesOnly(GamesOnly.IsChecked == true));
 
     private void BulkClick(object sender, RoutedEventArgs e) =>
         ApplyEdit(current => current.SetMatches(Filter, sender == IncludeMatches));
@@ -167,7 +206,7 @@ public partial class MainWindow
 
     private void MoveSelected(int direction)
     {
-        if (Games.SelectedItem is PreviewRow row)
+        if (sortedColumn == null && Games.SelectedItem is PreviewRow row)
             ApplyEdit(current => current.Move(row.GameId, Filter, direction));
     }
 
@@ -179,20 +218,35 @@ public partial class MainWindow
 
     private void CollectionKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Escape && Search.IsKeyboardFocusWithin)
+        {
+            Search.Clear();
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.Space && (e.OriginalSource is not (DataGridCell or DataGridRow or DataGrid) || !Games.IsKeyboardFocusWithin))
+            return; // Let native checkboxes, buttons and text fields handle Space.
         if (HandleCollectionKey(e.Key, Keyboard.Modifiers)) e.Handled = true;
     }
 
     internal bool HandleCollectionKey(Key key, ModifierKeys modifiers)
     {
-        if (Results.Visibility != Visibility.Visible || !Filters.IsEnabled || modifiers != ModifierKeys.Control)
+        if (Results.Visibility != Visibility.Visible || !Filters.IsEnabled)
             return false;
+        if (key == Key.Space && modifiers == ModifierKeys.None && CanEdit && Games.SelectedItem is PreviewRow { CanToggle: true } row)
+        {
+            ToggleRow(row);
+            return true;
+        }
+        if (modifiers != ModifierKeys.Control) return false;
         if (key == Key.F)
         {
             Search.Focus();
             Search.SelectAll();
             return true;
         }
-        if (!CanEdit || Search.IsKeyboardFocusWithin) return false;
+        if (!CanEdit || Search.IsKeyboardFocusWithin || kindFilter.IsKeyboardFocusWithin ||
+            inclusionFilter.IsKeyboardFocusWithin || columnInputs.Values.Any(input => input.IsKeyboardFocusWithin)) return false;
         switch (key)
         {
             case Key.Z: ApplyEdit(current => current.Undo()); break;

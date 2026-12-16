@@ -145,7 +145,7 @@ public sealed partial class ReplayWindowTests
             Assert.Equal(Visibility.Visible, window.Back.Visibility);
             // Separate imports assign fresh local IDs. Compare all displayed values and annual facts.
             static object[] Displayed(MainWindow view) => [.. view.Games.Items.Cast<MainWindow.PreviewRow>()
-                .Select(r => new { r.Source, r.Position, r.Title, r.Choice })];
+                .Select(r => new { r.Source, r.Position, r.Title, r.Included })];
             var linkRows = Displayed(window);
             var linkSummary = (window.Heading.Text, window.Summary.Text, window.Status.Text);
             await window.PreviewFileAsync(path, 2026, null);
@@ -345,9 +345,9 @@ public sealed partial class ReplayWindowTests
             Assert.Equal<uint>([902, 17], VisibleIds(window));
             Assert.Contains("mismatch", window.Status.Text, StringComparison.Ordinal);
             Assert.False(window.SaveCollection.IsEnabled);
-            var choice = CellControl<ComboBox>(window, window.ChoiceColumn, 0);
-            Assert.Equal("Choose…", choice.SelectedItem);
-            choice.SelectedItem = "Skip";
+            Assert.Null(CellControl<CheckBox>(window, window.ChoiceColumn, 0).IsChecked);
+            Click(CellControl<Button>(window, window.ChoiceColumn, 0));
+            await RenderAsync(window, $"resolved-{width}", width, height);
             var title = CellControl<TextBox>(window, window.TitleColumn, 1);
             Assert.Equal("Steam App 17", title.Text);
             title.SetCurrentValue(TextBox.TextProperty, "My game");
@@ -357,9 +357,9 @@ public sealed partial class ReplayWindowTests
             Assert.True(window.SaveCollection.IsEnabled);
             Check(window.Demos);
             await RenderAsync(window, $"choices-{width}", width, height);
-            var demo = CellControl<ComboBox>(window, window.ChoiceColumn, 1);
-            Assert.Equal("Skip", demo.SelectedItem);
-            demo.SelectedItem = "Include";
+            var demo = CellControl<CheckBox>(window, window.ChoiceColumn, 1);
+            Assert.False(demo.IsChecked);
+            Check(demo);
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Assert.Contains("2 selected", window.Feedback.Text, StringComparison.Ordinal);
             window.Demos.IsChecked = false;
@@ -394,8 +394,8 @@ public sealed partial class ReplayWindowTests
             await RenderAsync(window, $"edit-{width}", width, height);
             Assert.Equal<uint>([902, 45, 17, 68], VisibleIds(window));
             Assert.True(window.CountReview.IsChecked);
-            Assert.Equal("Skip", CellControl<ComboBox>(window, window.ChoiceColumn, 0).SelectedItem);
-            Assert.Equal("Include", CellControl<ComboBox>(window, window.ChoiceColumn, 1).SelectedItem);
+            Assert.False(CellControl<CheckBox>(window, window.ChoiceColumn, 0).IsChecked);
+            Assert.True(CellControl<CheckBox>(window, window.ChoiceColumn, 1).IsChecked);
             CellControl<TextBox>(window, window.TitleColumn, 2).SetCurrentValue(TextBox.TextProperty, "Discard me");
             await ClickAndWait(window, window.SaveCollection);
             Assert.Contains("already exists", window.Feedback.Text, StringComparison.Ordinal);
@@ -569,7 +569,9 @@ public sealed partial class ReplayWindowTests
     {
         var content = column.GetCellContent(window.Games.Items[index]);
         Assert.NotNull(content);
-        return Assert.IsType<T>(VisualTreeHelper.GetChild(content, 0));
+        var child = VisualTreeHelper.GetChild(content, 0);
+        if (child is StackPanel panel) return Assert.Single(panel.Children.OfType<T>());
+        return Assert.IsType<T>(child);
     }
 
     private static IEnumerable<uint> VisibleIds(MainWindow window) =>
@@ -635,9 +637,9 @@ public sealed partial class ReplayWindowTests
             Assert.True(columnsWidth <= window.Games.ActualWidth + 1, $"{columnsWidth} in {window.Games.ActualWidth}");
             List<FrameworkElement> controls = [window.Back, window.SaveCollection, window.EditCopy, window.Discard,
                 window.CountReview, window.Feedback, window.FindIssue, window.Search, window.ClearSearch,
-                window.MatchCount, window.Demos, window.Playtests];
+                window.MatchCount, window.Demos, window.Playtests, window.ResetView, window.ManualOrder];
             if (window.ReviewOptions.Visibility == Visibility.Visible)
-                controls.AddRange([window.IncludeMatches, window.SkipMatches, window.MoveUp, window.MoveDown, window.UndoEdit, window.RedoEdit]);
+                controls.AddRange([window.GamesOnly, window.IncludeMatches, window.SkipMatches, window.MoveUp, window.MoveDown, window.UndoEdit, window.RedoEdit]);
             foreach (var control in controls.Where(control => control.Visibility == Visibility.Visible))
             {
                 var bounds = control.TransformToAncestor(root).TransformBounds(new Rect(control.RenderSize));

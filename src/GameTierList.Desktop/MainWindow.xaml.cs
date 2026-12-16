@@ -31,6 +31,7 @@ public partial class MainWindow : Window
         this.confirmDiscard = confirmDiscard ?? (() => MessageBox.Show(this, "Discard your unsaved changes?",
             "GameTierList", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes);
         InitializeComponent();
+        ConfigureHeaders();
         FileYear.Text = DateTime.Today.Year.ToString(CultureInfo.InvariantCulture);
     }
 
@@ -200,7 +201,7 @@ public partial class MainWindow : Window
             message += " The annual list is empty.";
         if (!result.Unknown.IsEmpty)
             message += " Steam did not identify every entry as a game, demo or playtest.";
-        SetNotice(message, result.CanAcceptAutomatically ? Brushes.Honeydew : Brushes.PapayaWhip);
+        SetNotice(message, result.CanAcceptAutomatically ? NoticeKind.Success : NoticeKind.Warning);
         Results.Visibility = Visibility.Visible;
         BeginReview(saved ?? CollectionSnapshot.FromPreview(result));
         Back.Focus();
@@ -236,12 +237,21 @@ public partial class MainWindow : Window
     private void ShowMessage(string text, bool warning = true)
     {
         ShowImport();
-        SetNotice(text, warning ? Brushes.PapayaWhip : Brushes.AliceBlue);
+        SetNotice(text, warning ? NoticeKind.Warning : NoticeKind.Info);
     }
 
-    private void SetNotice(string text, Brush background)
+    private enum NoticeKind { Info, Success, Warning }
+
+    private void SetNotice(string text, NoticeKind kind)
     {
-        Notice.Background = background;
+        var (surface, ink) = kind switch
+        {
+            NoticeKind.Success => ("SuccessSurface", "SuccessText"),
+            NoticeKind.Warning => ("WarningSurface", "WarningText"),
+            _ => ("AccentSurface", "Accent")
+        };
+        Notice.Background = (Brush)Resources[surface];
+        Status.Foreground = (Brush)Resources[ink];
         Notice.Visibility = Visibility.Visible;
         Status.Text = text;
     }
