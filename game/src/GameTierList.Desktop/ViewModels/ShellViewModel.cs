@@ -410,7 +410,16 @@ public sealed partial class ShellViewModel : ObservableObject
         }
 
         var session = await ProjectSession.OpenAsync(store, CancellationToken.None);
-        var next = new ProjectViewModel(name, session, _services, AppServices.ForProject(store.ProjectDirectory), store);
+        ProjectViewModel next;
+        try
+        {
+            next = new ProjectViewModel(name, session, _services, AppServices.ForProject(store.ProjectDirectory), store);
+        }
+        catch
+        {
+            await session.DisposeAsync();
+            throw;
+        }
         next.PropertyChanged += OnProjectPropertyChanged;
         Project = next;
         OnPropertyChanged(nameof(Title));

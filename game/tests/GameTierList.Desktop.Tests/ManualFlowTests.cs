@@ -216,4 +216,48 @@ public sealed partial class GameFlowTests
         }
         finally { root.Delete(true); }
     }
+
+    [Theory]
+    [InlineData("UPDATE collection_entries SET info = X'7B'")]
+    [InlineData("UPDATE collection_entries SET info = CAST('{}' AS BLOB)")]
+    [InlineData("DROP TABLE collection_entries")]
+    public Task DamagedProjectsReportFailureAndReleaseTheLock(string damage) => Ui.RunAsync(async () =>
+    {
+        var root = Directory.CreateTempSubdirectory("gt-damage-");
+        var app = new AppServices(root.FullName) { Dialogs = new FakeDialogs { PromptResult = "Weekend" } };
+        var shell = new ShellViewModel(app) { NewProjectName = "Library" };
+        try
+        {
+            await shell.CreateProjectCommand.ExecuteAsync(null);
+            var project = Assert.IsType<ProjectViewModel>(shell.Project);
+            project.Acquisition.CreateManualCommand.Execute(null);
+            var vm = Assert.IsType<CollectionViewModel>(project.Content);
+            vm.NewGameTitle = "Island";
+            vm.AddGameCommand.Execute(null);
+            Assert.True(await shell.CloseProjectAsync());
+            var folder = Path.Combine(app.ProjectsFolder, "Library");
+            var file = Path.Combine(folder, SqliteProjectStore.DatabaseFileName);
+            await using (var db = new SqliteConnection(new SqliteConnectionStringBuilder
+            {
+                DataSource = file, Mode = SqliteOpenMode.ReadWrite, Pooling = false
+            }.ToString()))
+            {
+                db.Open();
+                using var cmd = db.CreateCommand();
+                cmd.CommandText = damage;
+                Assert.True(cmd.ExecuteNonQuery() >= 0);
+            }
+            await shell.OpenProjectCommand.ExecuteAsync("Library");
+            Assert.Null(shell.Project);
+            Assert.Contains("could not be opened", shell.Status, StringComparison.Ordinal);
+            Assert.False(File.Exists(Path.Combine(folder, SqliteProjectStore.LockFileName)));
+            await using var opened = await SqliteProjectStore.OpenAsync(folder, CancellationToken.None);
+        }
+        finally
+        {
+            if (shell.Project != null) await shell.CloseProjectAsync();
+            app.Dispose();
+            root.Delete(true);
+        }
+    });
 }

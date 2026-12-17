@@ -366,6 +366,20 @@ public sealed partial class CollectionViewModel : ObservableObject
 
     internal ProjectServices Services => _project.Services;
 
+    private CollectionState? _renderedCollection;
+
+    internal void OnProjectChanged(ProjectState state)
+    {
+        if (state.Collections.TryGetValue(Id, out var current) && ReferenceEquals(current, _renderedCollection))
+        {
+            // Save progress and unrelated edits do not change the immutable rows or their observations.
+            UpdateReferencingBoards(state);
+            NotifyMutationCommands();
+            return;
+        }
+        Refresh(state);
+    }
+
     /// <summary>Applies the current project revision to the view, keeping entry view models (and loaded thumbnails) stable.</summary>
     public void Refresh(ProjectState state)
     {
@@ -397,13 +411,10 @@ public sealed partial class CollectionViewModel : ObservableObject
                 {
                     view = new EntryViewModel(this, entry.Item);
                 }
-                else
+                else if (!ReferenceEquals(Entries[i], view))
                 {
-                    var from = Entries.IndexOf(view);
-                    if (from != i)
-                    {
-                        Entries.Move(from, i);
-                    }
+                    // Only a move needs a search. Checking each unchanged row with IndexOf was quadratic.
+                    Entries.Move(Entries.IndexOf(view), i);
                 }
 
                 var observed = state.Observation(entry.AcceptedOccurrence);
@@ -428,6 +439,7 @@ public sealed partial class CollectionViewModel : ObservableObject
                 Entries.Remove(removed);
             }
 
+            _renderedCollection = collection;
             NoCoverCount = noCover;
             NeedsAttentionCount = attention;
             if (HasViewChanges)
@@ -771,6 +783,7 @@ public sealed partial class CollectionViewModel : ObservableObject
                 return;
             }
 
+            var requested = collection.Entries.ToDictionary(e => e.Item);
             var result = _project.Execute("Find names and covers", current =>
             {
                 var source = current.Collection(Id);
@@ -778,7 +791,7 @@ public sealed partial class CollectionViewModel : ObservableObject
                 for (int i = 0; i < entries.Count; i++)
                 {
                     var e = entries[i];
-                    if (!results.TryGetValue(e.Item, out var found) || e != collection.Entry(e.Item)) continue;
+                    if (!results.TryGetValue(e.Item, out var found) || e != requested.GetValueOrDefault(e.Item)) continue;
                     if (found.Art != null && e.Cover == null)
                     {
                         current = current.WithAsset(found.Art);

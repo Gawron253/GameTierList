@@ -171,8 +171,16 @@ public sealed class ProjectSession : IAsyncDisposable
     public static async Task<ProjectSession> OpenAsync(IProjectStore store, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(store);
-        var data = await store.LoadAsync(cancellationToken).ConfigureAwait(false);
-        return new ProjectSession(store, ProjectState.FromData(data));
+        try
+        {
+            var data = await store.LoadAsync(cancellationToken).ConfigureAwait(false);
+            return new ProjectSession(store, ProjectState.FromData(data));
+        }
+        catch
+        {
+            await store.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
     }
 
     /// <summary>
@@ -742,11 +750,11 @@ public sealed class ProjectSession : IAsyncDisposable
                 continue;
             }
 
+            var covered = old.Entries.Where(e => e.Cover != null).ToDictionary(e => e.Item, e => e.AcceptedOccurrence);
+            if (covered.Count == 0) continue;
             foreach (var entry in collection.Entries)
             {
-                var index = old.IndexOf(entry.Item);
-                var previous = index >= 0 ? old.Entries[index] : null;
-                if (previous is { Cover: not null } && entry.Cover is null && previous.AcceptedOccurrence == entry.AcceptedOccurrence)
+                if (entry.Cover is null && covered.TryGetValue(entry.Item, out var previous) && previous == entry.AcceptedOccurrence)
                 {
                     var key = new EntryKey(collection.Id, entry.Item);
                     _evidence.Remove(key);

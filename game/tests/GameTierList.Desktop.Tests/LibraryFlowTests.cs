@@ -145,14 +145,15 @@ public sealed partial class GameFlowTests
             project.NewCollectionCommand.Execute(null);
             acq.PickLibraryCommand.Execute(null);
             dialogs.OpenFile = Path.Combine(root.FullName, "products.json");
-            string[] list = ["Moonlit Isles", "Moonlit Isles", "Pocket Garden", "Summer Coast", "Winter Market"];
+            string[] list = ["Moonlit Isles", "Moonlit Isles", "Pocket Garden", "Summer Coast", "Winter Market",
+                .. Enumerable.Range(1, 70).Select(n => $"New edition {n}")];
             object products = store == LibraryStore.GOG
                 ? list.Select((title, n) => new { title, id = 200 + n, appid = 777 }).ToArray()
                 : list.Select((title, n) => new { title, @namespace = $"world-{n}", catalogItemId = "base", appid = 777 }).ToArray();
             await File.WriteAllTextAsync(dialogs.OpenFile, JsonSerializer.Serialize(new { store = store.ToString(), games = products }));
             await acq.ReadLibraryCommand.ExecuteAsync(null);
             var rows = acq.VisibleLibrary.ToArray();
-            Assert.Equal(5, rows.Length);
+            Assert.Equal(75, rows.Length);
             Assert.All(rows, r => Assert.Null(r.Chosen.SteamId));
             Assert.True(rows[0].CanLink && rows[1].CanLink);
             Assert.False(rows[2].CanLink);
@@ -165,7 +166,20 @@ public sealed partial class GameFlowTests
             Assert.Contains("same Steam", acq.LibraryNotice, StringComparison.Ordinal);
             Assert.Single(project.Session.Current.Collections);
             Selector(rows[1]).SelectedIndex = 0;
-            rows[^1].Keep = false;
+            var review = FindChildren<ListBox>(view).Single(list => ReferenceEquals(list.ItemsSource, acq.VisibleLibrary));
+            var scrolling = FindChildren<ScrollViewer>(review).First();
+            scrolling.ScrollToEnd();
+            await RenderAsync(window, $"{store}-end", width, height);
+            Assert.NotNull(review.ItemContainerGenerator.ContainerFromItem(rows[^1]));
+            Assert.True(scrolling.VerticalOffset > 0);
+            Assert.Null(review.ItemContainerGenerator.ContainerFromItem(rows[0]));
+            rows[0].EditionIndex = -1;
+            Assert.Equal(existing, rows[0].Chosen);
+            scrolling.ScrollToTop();
+            await RenderAsync(window, $"{store}-back", width, height);
+            Assert.Equal(1, Selector(rows[0]).SelectedIndex);
+            Assert.Equal(0, Selector(rows[1]).SelectedIndex);
+            foreach (var other in rows.Skip(4)) other.Keep = false;
             acq.LibrarySearch = "Garden";
             Assert.Single(acq.VisibleLibrary);
             await RenderAsync(window, $"{store}-filtered", width, height);
@@ -207,6 +221,75 @@ public sealed partial class GameFlowTests
             await shell.OpenProjectCommand.ExecuteAsync("Library");
             Verify(shell.Project!.Session.Current);
             Assert.Equal(0, catalog.Calls);
+        }
+        finally
+        {
+            if (shell.Project != null) await shell.CloseProjectAsync();
+            window.DataContext = null;
+            window.Close();
+            app.Dispose();
+            root.Delete(true);
+        }
+    });
+
+
+    [Fact]
+    public Task SteamLibraryAtLimit() => Ui.RunAsync(async () =>
+    {
+        const int width = 904, height = 530;
+        var root = Directory.CreateTempSubdirectory("gt-library-");
+        var dialogs = new FakeDialogs { PromptResult = "Weekend games" };
+        var catalog = new Catalog();
+        var app = new AppServices(root.FullName, new ReplayImporter(() => new PageHandler(), TimeSpan.FromSeconds(5)), catalog)
+            { Dialogs = dialogs };
+        var shell = new ShellViewModel(app) { NewProjectName = "Library" };
+        var window = new MainWindow { Width = width, Height = height, DataContext = shell };
+        try
+        {
+            await shell.CreateProjectCommand.ExecuteAsync(null);
+            var project = Assert.IsType<ProjectViewModel>(shell.Project);
+            var acq = project.Acquisition;
+            dialogs.OpenFile = Path.Combine(root.FullName, "large.json");
+            var games = Enumerable.Range(1, LibraryFile.MaxGames).Select(appid => new { appid, name = $"Island {appid}" });
+            await File.WriteAllTextAsync(dialogs.OpenFile, JsonSerializer.Serialize(new { response = new { games } }));
+            var timings = new List<string>();
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            void Mark(string step)
+            {
+                timings.Add($"{step} {watch.ElapsedMilliseconds} ms");
+                watch.Restart();
+            }
+            acq.PickLibraryCommand.Execute(null);
+            await acq.ReadLibraryCommand.ExecuteAsync(null);
+            Assert.Equal(LibraryFile.MaxGames, acq.VisibleLibrary.Count);
+            await RenderAsync(window, "limit-review", width, height);
+            Mark("Read and render review");
+            acq.ImportLibraryCommand.Execute(null);
+            var vm = Assert.IsType<CollectionViewModel>(project.Content);
+            Assert.Equal(LibraryFile.MaxGames, vm.Entries.Count);
+            await RenderAsync(window, "limit-games", width, height);
+            Mark("Create and render");
+            await project.Session.FlushAsync();
+            Mark("Finish saving");
+            vm.Entries[^1].Status = GameStatus.Playing;
+            Mark("Set last status");
+            await project.Session.FlushAsync();
+            await RenderAsync(window, "limit-edited", width, height);
+            Mark("Save and render edit");
+            Assert.True(await shell.CloseProjectAsync());
+            watch.Restart();
+            await shell.OpenProjectCommand.ExecuteAsync("Library");
+            var opened = shell.Project!;
+            opened.SelectedCollection = Assert.Single(opened.Collections);
+            await RenderAsync(window, "limit-open", width, height);
+            Mark("Reopen and render");
+            var saved = opened.Session.Current.Collection(vm.Id);
+            Assert.Equal(LibraryFile.MaxGames, saved.Entries.Length);
+            Assert.Equal(GameStatus.Playing, saved.Entries[^1].Status);
+            Assert.Equal(Enumerable.Range(1, LibraryFile.MaxGames).Select(id => new GameId(id)), saved.Entries.Select(e => e.Item));
+            Assert.Equal(0, catalog.Calls);
+            if (Environment.GetEnvironmentVariable("GTL_PREVIEW_IMAGES") is { Length: > 0 } path)
+                await File.WriteAllLinesAsync(Path.Combine(path, "library-timings.txt"), timings);
         }
         finally
         {

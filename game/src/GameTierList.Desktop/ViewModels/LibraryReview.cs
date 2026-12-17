@@ -20,10 +20,18 @@ public sealed partial class LibraryChoice(LibraryGame game, string? existing, Ed
     public string Identity => game.Product ?? $"Steam AppID {game.Item}";
     public IReadOnlyList<EditionOption> Editions => options;
     public bool CanLink => options.Length > 1;
-    [ObservableProperty] private int _editionIndex;
+    private int _editionIndex;
+    public int EditionIndex
+    {
+        get => _editionIndex;
+        set
+        {
+            // Detaching or rebinding a ComboBox can clear selection. Only a real option changes the match.
+            if (value >= 0 && value < Editions.Count && SetProperty(ref _editionIndex, value)) update();
+        }
+    }
     public GameId Chosen => EditionIndex > 0 && EditionIndex < options.Length && options[EditionIndex].Steam is { } id
         ? id : game.Item;
-    partial void OnEditionIndexChanged(int value) => update();
     public string? Match => existing == null ? null : $"Same AppID in project   ·   {existing}";
     [ObservableProperty] private bool _keep = true;
     partial void OnKeepChanged(bool value) => update();

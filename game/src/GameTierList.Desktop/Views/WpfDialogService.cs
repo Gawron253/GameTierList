@@ -97,7 +97,7 @@ public sealed class WpfDialogService(Window owner, OverlayHost overlays, ThemeMa
 
     public string? ChooseOpenFile(string title, string filter)
     {
-        var dialog = new Microsoft.Win32.OpenFileDialog { Title = title, Filter = filter, CheckFileExists = true };
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = title, Filter = filter, AddToRecent = false, CheckFileExists = true };
         return dialog.ShowDialog(owner) == true ? dialog.FileName : null;
     }
 

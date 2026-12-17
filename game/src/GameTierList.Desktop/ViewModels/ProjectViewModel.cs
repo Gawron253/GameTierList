@@ -954,7 +954,7 @@ public sealed partial class ProjectViewModel : ObservableObject, IAsyncDisposabl
 
         foreach (var view in _collectionViews.Values)
         {
-            view.Refresh(state);
+            view.OnProjectChanged(state);
         }
 
         foreach (var view in _boardViews.Values)

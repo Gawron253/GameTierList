@@ -141,6 +141,11 @@ public sealed class SqliteProjectStore : IProjectStore
             ObjectDisposedException.ThrowIf(_disposed, this);
             return await Task.Run(() => ProjectReader.Read(_connection), cancellationToken).ConfigureAwait(false);
         }
+        catch (Exception ex) when (ex is SqliteException or System.Text.Json.JsonException or InvalidDataException
+            or FormatException or ArgumentException or InvalidCastException or OverflowException or KeyNotFoundException)
+        {
+            throw new ProjectStoreException("Project data is damaged or incompatible. Try a backup.", ex);
+        }
         finally
         {
             _writeGate.Release();
