@@ -47,7 +47,7 @@ Inside a collection choose **Find names & covers**. Opening this panel makes no 
 
 ## Reviewed updates
 
-Choose **Update from Replay** in the collection menu. Import the same year, select new entries and choose **Review update**. Existing inclusion choices stay in place. Newly discovered games start excluded or undecided. Missing entries remain flagged in the collection. Keep manual order or adopt source order, then choose **Apply update**. The [refresh logic](../game/src/GameTierList.Core/Collections.cs) preserves custom titles and selected art. The displayed change count currently includes reordered source rows.
+Choose **Update from Replay** in the collection menu. Import the same year, select new entries and choose **Review update**. Existing inclusion choices stay in place. Newly discovered games start excluded or undecided. Missing entries remain flagged in the collection. Keep manual order or adopt source order, then choose **Apply update**. The [refresh logic](../game/src/GameTierList.Core/Collections.cs) preserves custom titles and selected art. The review compares play facts by AppID and shows source order separately. A missing value differs from zero or false.
 
 Each board has a separate **Update** action. Review membership and choose whether to keep pins, fill only missing or damaged covers, or refresh all titles and covers. Updating one board leaves the others untouched.
 

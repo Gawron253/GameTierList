@@ -278,7 +278,7 @@ public static class CollectionOperations
         var reappeared = state.Entries.Where(e => e.SourceMissing && candidate.Contains(e.Item)).Select(e => e.Item).ToImmutableArray();
 
         var titleChanges = ImmutableArray.CreateBuilder<TitleChange>();
-        var candidateChanges = ImmutableArray.CreateBuilder<SteamAppId>();
+        var statisticChanges = ImmutableArray.CreateBuilder<SteamAppId>();
         foreach (var entry in state.Entries)
         {
             if (candidate.TryGetFirstOccurrence(entry.Item, out var next))
@@ -290,11 +290,10 @@ public static class CollectionOperations
                     titleChanges.Add(new TitleChange(entry.Item, current.Titles, latest.Titles));
                 }
 
-                // New or changed image candidates matter to entries that still need a cover; selected covers keep
-                // their provenance when the refresh is applied.
-                if (current.Facts != latest.Facts)
+                // Order has its own comparison below. Keep all nullable play facts in record equality.
+                if (current.Facts != latest.Facts with { SourceOrdinal = current.Ordinal })
                 {
-                    candidateChanges.Add(entry.Item);
+                    statisticChanges.Add(entry.Item);
                 }
             }
         }
@@ -303,7 +302,7 @@ public static class CollectionOperations
         var candidateOrderOfExisting = candidate.Sequence.Where(s => present.Contains(s.Item)).Select(s => s.Item);
         var orderDiffers = !currentObservedOrder.SequenceEqual(candidateOrderOfExisting) || added.Length > 0;
 
-        return new RefreshPreview(added, newlyMissing, reappeared, titleChanges.ToImmutable(), orderDiffers, candidateChanges.ToImmutable());
+        return new RefreshPreview(added, newlyMissing, reappeared, titleChanges.ToImmutable(), orderDiffers, statisticChanges.ToImmutable());
     }
 
     /// <summary>

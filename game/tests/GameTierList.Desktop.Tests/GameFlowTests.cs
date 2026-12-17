@@ -102,6 +102,17 @@ public sealed class GameFlowTests
         Assert.IsType<SessionResult.Accepted>(project.Session.Undo());
         Assert.Equal(5, Current().IncludedEntries.Count());
         var before = Current();
+        for (int i = 0; i < 2; i++)
+        {
+            collection.NewBoardName = $"Board {i + 1}";
+            await collection.CreateBoardCommand.ExecuteAsync(null);
+            var board = Assert.IsType<BoardViewModel>(project.Content);
+            board.Drop(board.Unranked.Entries[0], board.Tiers[i], 0);
+            Assert.NotNull(board.DuplicateEntry(before.Entries[0].Item));
+            project.ShowCollection(collection.Id);
+        }
+        var original = project.Session.Current;
+        Assert.Equal(2, original.Boards.Count);
         collection.CheckForUpdatesCommand.Execute(null);
         acquisition.YearText = "2025";
         await acquisition.ReadAsync(file, CancellationToken.None);
@@ -116,10 +127,12 @@ public sealed class GameFlowTests
         acquisition.Reviewed = true;
         harness.Dialogs.Answer = false;
         acquisition.CreateCommand.Execute(null);
-        Assert.Equal(before.AppliedSnapshot, Current().AppliedSnapshot);
+        Assert.Same(original, project.Session.Current);
         harness.Dialogs.Answer = true;
         acquisition.CreateCommand.Execute(null);
         Assert.NotEqual(before.AppliedSnapshot, Current().AppliedSnapshot);
+        foreach (var (id, pinned) in original.Boards)
+            Assert.Same(pinned, project.Session.Current.Board(id));
         Assert.Equal<bool>([true, true, true, true, true, false, true], Current().Entries.Select(e => e.Included));
         Assert.IsType<SessionResult.Accepted>(project.Session.Undo());
         Assert.Equal(before.AppliedSnapshot, Current().AppliedSnapshot);

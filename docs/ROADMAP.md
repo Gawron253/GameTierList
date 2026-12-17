@@ -1,6 +1,6 @@
 # GameTierList development plan
 
-**Next up is GT-07 — fix the Replay update count.** Reordering games can make the review report changes to play statistics that stayed the same. After that fix, restore sortable columns and numeric filters, then verify Steam lookup coverage.
+**Next up is GT-15**, then offline Steam lookup validation.
 
 The active Windows preview is **0.1.0-preview.1** on `gt-anime-base`. Build [game/GameTierList.slnx](../game/GameTierList.slnx). The [root solution](../GameTierList.slnx) and [GT-05 history](history/ROADMAP.md) are preserved for reference. Its old “next” labels do not schedule work. Keep both data formats separate.
 
@@ -12,7 +12,7 @@ The active Windows preview is **0.1.0-preview.1** on `gt-anime-base`. Build [gam
 | Steam Replay | A link supplies its year. Saved HTML uses **File year**. Review annual rows, totals, classifications and individual checkboxes before creating a collection. | Coverage across years, languages and browser save modes is unverified. |
 | Collections | Grid and list, inspector, title edits, manual order, search, inclusion, cover and device filters, bulk actions and **Games only**. | The list lacks sortable columns and numeric filters. |
 | Details · GT-04C implemented | Request missing names and portraits from experimental key-free Steam Store, names from Wikidata, or grids from SteamGridDB with a key. Local covers work offline. | Live Steam coverage is unverified. There is no gallery of alternatives yet. |
-| Boards and updates · GT-07 implemented with a known bug | Multiple independent rankings, editable tiers, keyboard and drag controls, numbered copies and pinned titles and covers. Same-year Replay review and board updates are separate. | A change of source position can inflate the reported statistics count. |
+| Boards and updates · GT-07 corrected | Multiple independent rankings, editable tiers, keyboard and drag controls, numbered copies and pinned titles and covers. Same-year Replay review and board updates are separate. | Order and annual fact changes are reported separately. |
 | PNG export · GT-06 complete | [Export PNG](../README.md#export-and-back-up) writes a board image with or without Unranked. The inherited renderer fits portraits without stretching them. | As in AnimeTierlist, every game included in the image needs a usable cover. |
 | Project and cover exports · GT-11 complete | Export and import portable `.gamerankx` projects. Export numbered covers with a manifest. | Import creates a new project. Cover export requires all included images. |
 
@@ -22,7 +22,7 @@ Follow the order below in [the converted app](REUSE.md#integration-map). The IDs
 
 | Order | Work | Acceptance check |
 | --- | --- | --- |
-| 1 · GT-07 | [Correct the Replay update count](#gt-07-replay-update-count) | A reorder alone reports zero changed statistics. Moving two games and changing one session count reports one. |
+| 1 · GT-07 complete | [Correct the Replay update count](#gt-07-replay-update-count) | A reorder alone reports zero changed statistics. Moving two games and changing one session count reports one. |
 | 2 · GT-15 | [Restore column sorting and advanced filters](#gt-15-review-and-sort-games) | Sort sessions and playtime numerically, bulk edit filtered games and restore manual order without changing a board. |
 | 3 · GT-04C | Validate the existing [Steam names and covers lookup](REPLAY.md#optional-online-details) | Record title and portrait coverage separately, including unresolved games. Use synthetic data and fake HTTP for automated tests. Keep live coverage unverified until separately authorized, non-identifying evidence is available. |
 | 4 · GT-08 | Manual collections and game status | Introduce a stable local game identity and optional platform IDs before adding games without Steam. Plan a versioned upgrade for preview projects. Support Backlog, Playing, Completed, Dropped, replaying and 100% indicators. Confirm matches explicitly. |
@@ -33,9 +33,9 @@ Follow the order below in [the converted app](REUSE.md#integration-map). The IDs
 
 ## GT-07 Replay update count
 
-The [refresh comparison](../game/src/GameTierList.Core/Collections.cs) compares the entire [ReplayGame record](../game/src/GameTierList.Core/Replay.cs), which includes `SourceOrdinal`. In the [two-game reproduction](REUSE.md#gt-05-behavior-to-integrate), swapping the rows reported two changed statistics even when every play value was identical.
+The [refresh comparison](../game/src/GameTierList.Core/Collections.cs) matches by AppID and ignores only source position when comparing annual facts. Three of six new regressions failed before the fix. All six now pass, including zero changes for a swap, one for a session change with either order, and unknown versus zero. The order indication remains separate.
 
-Compare matching AppIDs independently of source position. Keep the order change visible in the review. Add regression cases for unchanged rows, a pure reorder, a session change with and without a reorder, and missing versus zero values. Verify that cancelling changes nothing and accepting a collection update leaves board pins and placements intact.
+All 23 focused core and six desktop flow cases passed. Cancelling preserved the exact project state. Applying preserved both ranked boards, including duplicate copies. No live Replay was used. GT-15 follows.
 
 ## GT-15 Review and sort games
 
