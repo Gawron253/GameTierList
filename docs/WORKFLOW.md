@@ -1,6 +1,12 @@
 # Development workflow
 
-Start with [the active plan](ROADMAP.md) and [integration map](REUSE.md#integration-map). The source of truth is `game/` on the conversion line. The [archived workflow](history/WORKFLOW.md) describes the frozen GT-05 solution, which has a different test suite and data format.
+Start with [the active plan](ROADMAP.md) and [integration map](REUSE.md#integration-map). The application lives in `game/` on `main`. The [archived workflow](history/WORKFLOW.md) describes the frozen GT-05 solution, which has a different test suite and data format.
+
+## Branch workflow
+
+Use the project checkout for one development task at a time. Start a short-lived branch from current `main`. Keep related changes together through testing and the pull request. Coordinate with the developer already working on a change before editing it. Separate worktrees are useful for simultaneous work.
+
+After an approved merge, fast-forward local `main` and verify that it contains the feature commits before removing merged branches. Check ignored files in any temporary checkout. Portable applications can store projects, settings and artwork next to the executable. Preserve and verify those files privately before removing old builds. Keep generated binaries and project backups out of Git.
 
 ## Local setup
 
@@ -20,7 +26,7 @@ The setup check found SDK 10.0.404 in that location. No machine-wide PATH change
 
 ## Conversion checks
 
-Use the active [solution](../game/GameTierList.slnx) under `game/`. The root solution remains the GT-05 donor. Stay on the conversion branch. Build the new app independently and use temporary project roots with synthetic fixtures and fake HTTP.
+Use the active [solution](../game/GameTierList.slnx) under `game/`. The root solution remains the GT-05 donor. Build the app independently and use temporary project roots with synthetic fixtures and fake HTTP.
 
 ```powershell
 Set-Location game

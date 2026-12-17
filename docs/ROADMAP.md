@@ -2,7 +2,9 @@
 
 **Preview 7 saves only checked Replay games and lets the collection view set the order for Unranked.** Desktop and clean-profile checks remain open. Live compatibility still needs separate authorization.
 
-The active Windows preview is **0.1.0-preview.7**. Build [game/GameTierList.slnx](../game/GameTierList.slnx). The [root solution](../GameTierList.slnx) and [GT-05 history](history/ROADMAP.md) are preserved for reference. Its old “next” labels do not schedule work. Keep both data formats separate.
+The active Windows preview is **0.1.0-preview.7**. Start from `main` and build [game/GameTierList.slnx](../game/GameTierList.slnx). Preview 7 includes the Preview 6.1 fixes. The [root solution](../GameTierList.slnx) and [GT-05 history](history/ROADMAP.md) are preserved for reference. Its old “next” labels do not schedule work. Keep both data formats separate.
+
+**Next priority** is [GT-16 desktop verification](#gt-16-release-verification). Try the packaged app in a clean Windows profile. Exercise Replay selection, filtered board creation, ranking, undo, reopening and PNG export with real mouse and keyboard input. The [verification record](#verification-record) distinguishes automated results from the remaining checks.
 
 ## What the preview already does
 

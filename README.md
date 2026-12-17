@@ -2,7 +2,9 @@
 
 Turn your Steam Replay into tier boards on Windows. The app uses AnimeTierlist's project picker, collections and ranking controls. Your changes save automatically and you can continue offline.
 
-**Preview 0.1.0-preview.7 for Windows x64.** Extract the whole ZIP to a new writable folder. Create a project or import a copy of a v4 `.gamerankx` project. Leave older formats and AnimeTierlist projects in their original apps.
+**Preview 7 for Windows x64** saves only the games you check and starts a board in your chosen collection order. Extract the whole app ZIP to a new writable folder. Create a project or import a copy of a v4 `.gamerankx` project. Leave older formats and AnimeTierlist projects in their original apps.
+
+If you downloaded the repository source, follow the [Windows build instructions](docs/WORKFLOW.md#local-setup) and [create a portable app ZIP](docs/WORKFLOW.md#verify-a-committed-preview).
 
 ## Try it
 
@@ -98,4 +100,4 @@ The app stores projects under `GameTierListDataV4/game-projects` beside the exec
 
 ## Development
 
-Build [game/GameTierList.slnx](game/GameTierList.slnx) using the [development workflow](docs/WORKFLOW.md#conversion-checks). The solution at the repository root belongs to [the archived GT-05 app](docs/history/README.md). See the [active roadmap](docs/ROADMAP.md), [integration map](docs/REUSE.md) and [portable guide](game/README.md). Guide images use synthetic games and artwork. The automated checks use simulated services. Live coverage is still unverified.
+Start from `main` and build [game/GameTierList.slnx](game/GameTierList.slnx) using the [development workflow](docs/WORKFLOW.md#conversion-checks). The solution at the repository root belongs to [the archived GT-05 app](docs/history/README.md). See the [active roadmap](docs/ROADMAP.md), [integration map](docs/REUSE.md) and [portable guide](game/README.md). Guide images use synthetic games and artwork. The automated checks use simulated services. Live coverage is still unverified.

@@ -7,9 +7,9 @@ The active stack is C# on .NET 10 with WPF and local SQLite storage.
 
 Use [the roadmap](docs/ROADMAP.md) for order and status, [the workflow](docs/WORKFLOW.md) for setup and verification, [Replay](docs/REPLAY.md) for the parser and preview and [the reuse review](docs/REUSE.md) before porting code. Update the relevant milestone with evidence when behavior changes.
 
-## Active conversion
+## Active application
 
-Work in [game/](game/) on this branch. See [conversion checks](docs/WORKFLOW.md#conversion-checks). Use the [session-local SDK setup](docs/WORKFLOW.md#local-setup) at the repository root. Start the commands below there. The root solution and its [GT-05 instructions](docs/history/WORKFLOW.md#build-and-test) are historical. Keep their builds separate.
+Start from `main` and work in [game/](game/). See [branch workflow](docs/WORKFLOW.md#branch-workflow) and [conversion checks](docs/WORKFLOW.md#conversion-checks). Use the [session-local SDK setup](docs/WORKFLOW.md#local-setup) at the repository root. Start the commands below there. The root solution and its [GT-05 instructions](docs/history/WORKFLOW.md#build-and-test) are historical. Keep their builds separate.
 
 ```powershell
 Set-Location game
