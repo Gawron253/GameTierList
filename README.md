@@ -1,18 +1,20 @@
 # GameTierList
 
-This Windows preview converts AnimeTierlist's desktop application to games. Create a local project, review your annual Steam Replay, curate the collection, then rank games on independent boards. The app saves edits locally. Open it again without a network connection to keep working.
+Turn your Steam Replay into tier boards on Windows. The app uses AnimeTierlist's project picker, collections and ranking controls. Your changes save automatically and you can continue offline.
 
-**Use a new folder for this preview.** The active solution is [game/GameTierList.slnx](game/GameTierList.slnx). The older root solution and GT-05 builds remain separate. Existing GT-05 and AnimeTierlist projects stay with their respective apps.
+**Preview 0.1.0-preview.1 for Windows x64.** Extract the whole ZIP to a new writable folder and start a fresh project. Keep existing GT-05 and AnimeTierlist projects in their original apps. This version cannot import them.
 
 ## Try it
 
-Run **GameTierList.exe** from the extracted Windows x64 build. Enter a project name and choose **Create**.
+Run **GameTierList.exe**. Enter a project name such as **My games** and choose **Create**. You can keep multiple years and boards in one project. You won't need to choose a file for each collection.
 
 ![Project picker](docs/images/conversion-projects.png)
 
 ### Import your games
 
-Paste a public Replay link and choose **Import games**, or choose a year and open saved HTML. Confirm missing or conflicting totals and decide what to do with unclassified games. **Create collection** commits the first selection.
+Paste a public Steam Replay link and choose **Import games**. The link supplies the year. Leave **Games Played** blank unless you want to compare a number from the original page. To use a saved page offline, set **File year** and choose **Saved HTML**.
+
+Regular games start checked. Demos and playtests start unchecked. Decide whether to include each unclassified game. Review any warning about totals. If the number you typed conflicts with the headline, check it or clear it and import again. Choose **Create collection**. You can fill in missing names and covers next.
 
 ![Annual review](docs/images/conversion-review.png)
 
@@ -24,11 +26,13 @@ Paste a public Replay link and choose **Import games**, or choose a year and ope
 
 ### Find and arrange games
 
-Use **Games only** to exclude demos, playtests and unclassified entries in one undoable step. Search by name or AppID, filter, check games and drag to arrange them.
+Switch between posters and a list. Search by name or AppID, or filter by type, controller, Steam Deck or VR. **Include shown** and **Exclude shown** act on visible games. **Games only** excludes demos, playtests and unclassified entries across the whole collection. Undo restores those choices. Clear search and filters before dragging to change manual order. Sortable column headers and numeric filters are [planned](docs/ROADMAP.md#gt-15-review-and-sort-games).
 
 ### Rank your games
 
-**Create board** pins the included games. Drag into tiers or use the number keys. The collection's **Update from Replay** and each board's **Update** are separate reviews.
+Choose **Create board** to rank the included games. Drag a game into a tier or select it and press a tier number. **0** returns it to Unranked. **F1** shows the shortcuts. Make additional boards to try other rankings.
+
+Each board keeps its own titles, covers and placements. Use **Update from Replay** on the collection to review a newer copy of the same year. Use **Update** on a board to bring in collection changes, including missing covers. A change to one board leaves the others alone.
 
 ![Tier board](docs/images/conversion-board.png)
 
@@ -36,4 +40,14 @@ Use **Games only** to exclude demos, playtests and unclassified entries in one u
 
 Changes save inside the project. Wait for **Saved**, then choose **Close project**. Select the same project in this copy of GameTierList and choose **Open** to resume offline.
 
-**Export PNG** writes a ranking. **Export project** creates a portable `.gamerankx` archive. Keep archives private. They can contain annual play records and artwork. See the [portable guide](game/README.md), [workflow](docs/WORKFLOW.md), [roadmap](docs/ROADMAP.md) and [source and license notes](docs/REUSE.md). Screenshots use synthetic games and images.
+## Export and back up
+
+- **Export PNG** saves a picture of your board. Include Unranked if you want it in the picture. Every game in the picture needs a usable cover. If export is blocked, add the missing art in the collection, then choose **Update** on the board and fill missing covers.
+- **Export covers** saves the included games' images in collection order with a manifest. Filters do not change the export. All included covers must be available.
+- **Export project** creates a portable `.gamerankx` backup. Use **Import project** on the start screen to open a separate copy. Keep backups private. They can contain play records, excluded games and artwork.
+
+The app stores projects under `GameTierListData/game-projects` beside the executable by default. Keep the entire data folder or export a project before switching builds.
+
+## Development
+
+Build [game/GameTierList.slnx](game/GameTierList.slnx) using the [development workflow](docs/WORKFLOW.md#conversion-checks). The solution at the repository root belongs to [the archived GT-05 app](docs/history/README.md). See the [active roadmap](docs/ROADMAP.md), [integration map](docs/REUSE.md) and [portable guide](game/README.md). Guide images use synthetic games and artwork. The automated checks use simulated services. Live coverage is still unverified.

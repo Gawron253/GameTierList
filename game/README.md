@@ -2,12 +2,18 @@
 
 Extract the entire ZIP into a new writable folder and run **GameTierList.exe**. The Windows x64 runtime is included. This is a separate preview with its own local format. Start fresh. Leave existing GameTierList and AnimeTierlist folders in place.
 
-1. Name a project and choose **Create**. Paste a public Steam Replay link, then click **Import games**. You can also set **File year** and choose **Saved HTML** to work offline.
-2. Check Games Played, resolve any undecided entries, name the collection and choose **Create collection**. The review step saves nothing until you confirm.
+1. Name a project and choose **Create**. Paste a public Steam Replay link, then click **Import games**. The link supplies the year. For a saved page, set **File year** and choose **Saved HTML** to work offline.
+2. Leave **Games Played** blank unless you want to compare a number from the original page. Review any warning and resolve undecided entries, name the collection and choose **Create collection**. You can keep games whose names or covers are missing.
 3. Choose **Find names & covers** and **Start lookup** if you want online details. Steam Store is experimental and needs no key or Steam installation. Wikidata supplies names. SteamGridDB takes your own API key. Missing details are normal. Use the inspector for your own titles and images.
-4. Search or filter games. Check the ones you want. **Games only** excludes all non-games across this collection. Undo restores those choices.
+4. Search or filter games. Check the ones you want. **Games only** excludes demos, playtests and unclassified entries across the collection. Undo restores those choices. Clear filters and search before dragging to reorder.
 5. Choose **Create board**. Drag games or select one and press a tier number. **0** returns a game to Unranked. **F1** shows the shortcuts. Boards remember their own titles and covers until you review **Update**.
-6. Wait for **Saved** before closing. Reopen this copy of the app to continue offline. **Export PNG** writes a ranking. **Export project** writes a portable `.gamerankx` archive. Importing an archive makes a new project.
+6. Wait for **Saved** before closing. Reopen this copy of the app to continue offline. Use **Update from Replay** for a newer copy of the same year. Update each board separately.
+
+## Export and back up
+
+- **Export PNG** saves a picture of your board. Every game in the picture needs a usable cover. Add missing art in the collection, then use **Update** on the board to fill missing covers. You can omit Unranked from the picture.
+- **Export covers** saves all included games' covers in order with a manifest. Filtering the list leaves this scope unchanged.
+- **Export project** writes a portable `.gamerankx` backup with play records and artwork. **Import project** on the start screen creates a new project from it. Keep archives private. GT-05 and AnimeTierlist files are incompatible.
 
 **Privacy**  Import games requests only the Replay and permitted Steam redirects. Lookup sends missing game IDs for the whole collection, including hidden and excluded games, to the selected service. Image requests use its approved CDN. Only SteamGridDB's API receives its key. Local projects retain game details, annual facts and chosen images. Keep them private and only share artwork you have permission to use.
 
