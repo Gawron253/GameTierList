@@ -58,7 +58,7 @@ internal static partial class ProjectArchive
     public const string ManifestEntry = "manifest.json";
     public const string DatabaseEntry = "project.sqlite";
     public const string Format = "GameTierList.Archive";
-    public const int FormatVersion = 3;
+    public const int FormatVersion = 4;
 
     public static readonly JsonSerializerOptions JsonOptions = new()
     {

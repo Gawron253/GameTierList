@@ -2,7 +2,7 @@ namespace GameTierList.Infrastructure.Storage;
 
 internal static class ProjectSchema
 {
-    public const int Version = 3;
+    public const int Version = 4;
     public const string ApplicationId = "GameTierList.ReplayProject";
 
     public const string Create = """
@@ -71,6 +71,7 @@ internal static class ProjectSchema
             original_hash TEXT REFERENCES assets(hash),
             original_snapshot TEXT, original_ordinal INTEGER, original_grid INTEGER,
             original_steam INTEGER NOT NULL CHECK(original_steam IN (0,1)),
+            info BLOB,
             FOREIGN KEY(original_snapshot,original_ordinal) REFERENCES occurrences(snapshot_id,ordinal),
             CHECK ((original_hash IS NULL) = (original_snapshot IS NULL) AND (original_hash IS NULL) = (original_ordinal IS NULL)),
             PRIMARY KEY(collection_id,game_id),

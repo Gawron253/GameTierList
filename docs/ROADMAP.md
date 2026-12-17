@@ -1,6 +1,6 @@
 # GameTierList development plan
 
-**GT-08, GT-09 and GT-10 are implemented.** GT-12 is next in the plan. Live compatibility still needs separate authorization.
+**GT-08, GT-09 and GT-10 are implemented.** GT-12 has a tested details panel. GT-13 is next. Live compatibility still needs separate authorization.
 
 The active Windows preview is **0.1.0-preview.4** on `gt-anime-base`. Build [game/GameTierList.slnx](../game/GameTierList.slnx). The [root solution](../GameTierList.slnx) and [GT-05 history](history/ROADMAP.md) are preserved for reference. Its old “next” labels do not schedule work. Keep both data formats separate.
 
@@ -71,6 +71,12 @@ The inspector opens a portrait picker. Missing covers with a Steam AppID can req
 Year totals cover all entries in each original collection, including excluded rows. Two collections from the same year remain two separate observations. A missing session count makes that source total unknown. The inspector shows each source’s playtime share and device flags separately. A year filter selects games played that year. Release year remains unknown. Recombine to incorporate later source edits.
 
 The [combined workflow](../game/tests/GameTierList.Desktop.Tests/YearTests.cs) uses three chosen sources, one omitted source, two overlapping years, repeated games, same-title distinct games and missing versus zero data. It checks cancel, undo, redo, original state, archive and offline reopen at both sizes. No live calls. GT-12 remains separate.
+
+## GT-12 Game details and links
+
+The [details panel](../game/src/GameTierList.Desktop/ViewModels/GameInformation.cs) opens fixed Steam Store, SteamDB and PCGamingWiki destinations only on click for a Steam game. A separate experimental lookup can stage the English short description, developer and Steam release date, showing the Steam source and UTC retrieval date. Apply commits a single collection edit. Cancel discards it. Genres, engine, HDR and ultrawide use dated personal notes. Steam screenshots stay on the linked store page. No scraping or screenshot downloads.
+
+The two [offscreen cases](../game/tests/GameTierList.Desktop.Tests/GameInfoTests.cs) passed at both sizes with fake HTTP, covering mismatched IDs, inert links, cancellation before applying, history, cached results and offline reopen. Schema and archive v4 are isolated from Preview 4. Browser launches and provider responses remain unverified live.
 
 ## Optional improvements
 

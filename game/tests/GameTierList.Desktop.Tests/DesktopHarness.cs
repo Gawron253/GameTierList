@@ -119,7 +119,7 @@ internal sealed class FakeDialogs : IDialogService
     /// <summary>Optional test hook executed when <see cref="ShowBoardEntryDetails"/> is called.</summary>
     public Action<BoardEntryDetailsViewModel>? InspectEntryDetails { get; set; }
 
-    /// <summary>External Steam Replay URLs requested via <see cref="OpenExternalUrl"/>.</summary>
+    public bool OpenGameLink(Uri destination) { OpenedUrls.Add(destination); return true; }
     public List<Uri> OpenedUrls { get; } = [];
 
     public string? PromptText(string title, string description, string fieldLabel, string initialValue, string confirmButtonText, string? note = null)

@@ -6,7 +6,7 @@
     <RootNamespace>GameTierList.Desktop</RootNamespace>
     <AssemblyName>GameTierList</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.1.0-preview.4</Version>
+    <Version>0.1.0-preview.5</Version>
     <Description>Portable Windows desktop app for ranking games from Steam Replay.</Description>
     <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
     <!-- Portable Windows x64 distribution with its own runtime. Libraries stay RID-neutral. -->

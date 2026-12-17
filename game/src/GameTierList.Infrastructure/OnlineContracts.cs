@@ -30,6 +30,8 @@ public sealed record PortraitResults(IReadOnlyList<Cover> Options, LookupIssue I
 
 public interface IOnlineDetails
 {
+    Task<StoreOverview?> OverviewAsync(uint appId, CancellationToken token) => Task.FromResult<StoreOverview?>(null);
+
     Task<PortraitResults> PortraitsAsync(uint appId, DetailsProvider provider, string? key, CancellationToken token);
 
     Task<LookupReport> FindAsync(IReadOnlyList<DetailRequest> requests, DetailsProvider provider,

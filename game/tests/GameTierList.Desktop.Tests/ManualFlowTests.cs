@@ -185,7 +185,7 @@ public sealed partial class GameFlowTests
             file.Position = 60;
             var bytes = new byte[4];
             file.ReadExactly(bytes);
-            Assert.Equal(3, System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(bytes));
+            Assert.Equal(4, System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(bytes));
         }
         finally { root.Delete(true); }
     }
@@ -193,6 +193,7 @@ public sealed partial class GameFlowTests
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
+    [InlineData(3)]
     [InlineData(99)]
     public async Task ForeignSchemaUntouched(int version)
     {

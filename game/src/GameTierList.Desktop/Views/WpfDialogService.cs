@@ -44,6 +44,20 @@ public sealed class WpfDialogService(Window owner, OverlayHost overlays, ThemeMa
         return dialog.CloseAction;
     }
 
+    public bool OpenGameLink(Uri destination)
+    {
+        try
+        {
+            if (destination.Scheme != Uri.UriSchemeHttps) return false;
+            Process.Start(new ProcessStartInfo(destination.AbsoluteUri) { UseShellExecute = true });
+            return true;
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
     public void OpenFolderInExplorer(string folderPath)
     {
         if (Directory.Exists(folderPath))

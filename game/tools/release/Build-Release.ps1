@@ -76,7 +76,7 @@ try {
     Pop-Location
 }
 
-if (Test-Path (Join-Path $stage 'GameTierListDataV3')) { throw 'The publish folder must not contain a data folder.' }
+if (Test-Path (Join-Path $stage 'GameTierListDataV4')) { throw 'The publish folder must not contain a data folder.' }
 
 Copy-Item (Join-Path $root 'README.md') (Join-Path $stage 'README.md')
 Copy-Item (Join-Path $root 'LICENSE') (Join-Path $stage 'LICENSE')

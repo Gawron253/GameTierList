@@ -70,7 +70,7 @@ internal static class ProjectReader
         foreach (var r in Rows(c, """
             SELECT collection_id, game_id, included, source_missing, title_override,
                    accepted_snapshot_id, accepted_ordinal, cover_asset_hash, cover_snapshot_id, cover_ordinal, grid_id, lookup_title, status, replaying, perfect,
-                   steam_cover, original_hash, original_snapshot, original_ordinal, original_grid, original_steam
+                   steam_cover, original_hash, original_snapshot, original_ordinal, original_grid, original_steam, info
             FROM collection_entries ORDER BY collection_id, ordinal
             """))
         {
@@ -83,7 +83,9 @@ internal static class ProjectReader
                 new AssetHash(r.GetString(16)), r.IsDBNull(19) ? null : r.GetInt64(19), r.GetBoolean(20));
             var entry = new CollectionEntry(games[r.GetString(1)], r.GetBoolean(2), accepted,
                 r.GetBoolean(3), cover, NullableString(r, 4), NullableString(r, 11),
-                (GameStatus)r.GetInt32(12), r.GetBoolean(13), r.GetBoolean(14), original);
+                (GameStatus)r.GetInt32(12), r.GetBoolean(13), r.GetBoolean(14), original,
+                r.IsDBNull(21) ? null : JsonSerializer.Deserialize<GameInfo>((byte[])r.GetValue(21))
+                    ?? throw new InvalidDataException("Invalid game information."));
             var key = r.GetString(0);
             if (!entries.TryGetValue(key, out var builder))
             {

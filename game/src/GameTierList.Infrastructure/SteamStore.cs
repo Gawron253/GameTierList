@@ -14,7 +14,7 @@ internal sealed partial class SteamStore(IProviderHttp http, Func<byte[], Cover>
     private const string Cdn = "https://shared.akamai.steamstatic.com/store_item_assets/";
     private static readonly string[] Fields = ["library_capsule_2x", "library_capsule"];
     private static readonly JsonDocumentOptions Options = new() { AllowDuplicateProperties = false, MaxDepth = 24 };
-    internal sealed record Item(string? Name, List<Uri> Portraits);
+    internal sealed record Item(string? Name, List<Uri> Portraits, StoreOverview? Overview = null);
     internal sealed record Reply(Dictionary<uint, Item> Items, LookupIssue Issue);
 
     [GeneratedRegex(@"^(?:[a-fA-F0-9]{40}/)?[a-zA-Z0-9_-]{1,100}\.(?:png|jpe?g)\z", RegexOptions.CultureInvariant)]
@@ -36,14 +36,14 @@ internal sealed partial class SteamStore(IProviderHttp http, Func<byte[], Cover>
         return Destination().IsMatch(url) ? new Uri(url) : null;
     }
 
-    public async Task<Reply> BrowseAsync(DetailRequest[] batch, CancellationToken token)
+    public async Task<Reply> BrowseAsync(DetailRequest[] batch, CancellationToken token, bool overview = false)
     {
         if (batch.Length is 0 or > BatchSize || batch.Any(r => r.AppId == 0)) throw new ArgumentException("Invalid batch.");
         var payload = JsonSerializer.Serialize(new
         {
             ids = batch.Select(r => new { appid = r.AppId }),
             context = new { language = "english", country_code = "US", steam_realm = 1 },
-            data_request = new { include_assets = batch.Any(r => r.NeedCover) }
+            data_request = overview ? (object)new { include_basic_info = true, include_release = true } : new { include_assets = batch.Any(r => r.NeedCover) }
         });
         var reply = await http.GetAsync(new Uri(Api + Uri.EscapeDataString(payload)), "application/json",
             1024 * 1024, null, token).ConfigureAwait(false);
@@ -90,7 +90,7 @@ internal sealed partial class SteamStore(IProviderHttp http, Func<byte[], Cover>
                         if (!portraits.Contains(uri)) portraits.Add(uri);
                     }
                 }
-                items.Add(id, new(name, portraits));
+                items.Add(id, new(name, portraits, overview ? ReadOverview(row) : null));
             }
             return new(items, issue);
         }
@@ -98,6 +98,35 @@ internal sealed partial class SteamStore(IProviderHttp http, Func<byte[], Cover>
         {
             return new([], LookupIssue.InvalidResponse);
         }
+    }
+
+    private static StoreOverview? ReadOverview(JsonElement row)
+    {
+        string? text = null, studios = null;
+        DateOnly? date = null;
+        if (row.TryGetProperty("basic_info", out var info) && info.ValueKind == JsonValueKind.Object)
+        {
+            if (Text(info, "short_description")?.Trim() is { } description && StoreOverview.IsText(description, 1200))
+                text = description;
+            if (info.TryGetProperty("developers", out var developers) && developers.ValueKind == JsonValueKind.Array &&
+                developers.GetArrayLength() <= 20)
+            {
+                var names = developers.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.Object)
+                    .Select(x => Text(x, "name")?.Trim()).OfType<string>().Where(x => StoreOverview.IsText(x, 120));
+                var label = string.Join(", ", names.Distinct());
+                if (StoreOverview.IsText(label, 400)) studios = label;
+            }
+        }
+        // Exclude provisional, abridged and custom dates. This is the Steam listing date in UTC.
+        if (row.TryGetProperty("release", out var release) && release.ValueKind == JsonValueKind.Object &&
+            release.TryGetProperty("steam_release_date", out var stamp) && stamp.ValueKind == JsonValueKind.Number &&
+            stamp.TryGetUInt32(out uint seconds) && seconds > 0 && seconds <= DateTimeOffset.UtcNow.ToUnixTimeSeconds() &&
+            (!release.TryGetProperty("is_coming_soon", out var soon) || soon.ValueKind == JsonValueKind.False) &&
+            (!release.TryGetProperty("is_abridged_release_date", out var partial) || partial.ValueKind == JsonValueKind.False) &&
+            !release.TryGetProperty("custom_release_date_message", out _))
+            date = DateOnly.FromDateTime(DateTimeOffset.FromUnixTimeSeconds(seconds).UtcDateTime);
+        return (text, studios, date) == (null, null, null) ? null :
+            new StoreOverview(text, studios, date, DateOnly.FromDateTime(DateTime.UtcNow));
     }
 
     private static bool Matches(JsonElement row, string property, uint expected) =>

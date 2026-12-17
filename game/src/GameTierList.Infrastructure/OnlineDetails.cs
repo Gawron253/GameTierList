@@ -28,6 +28,22 @@ public sealed class OnlineDetails : IOnlineDetails
         this.decodeSteam = decodeSteam;
     }
 
+    public async Task<StoreOverview?> OverviewAsync(uint appId, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (appId == 0 || Interlocked.CompareExchange(ref running, 1, 0) != 0) return null;
+        try
+        {
+            using var http = new ProviderHttp(createHandler(), pacing, TimeSpan.FromSeconds(15));
+            var store = new SteamStore(http, _ => throw new InvalidOperationException());
+            var reply = await store.BrowseAsync([new(appId, false, false)], token, overview: true).ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+            return reply.Issue == LookupIssue.None ? reply.Items.GetValueOrDefault(appId)?.Overview : null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException) { return null; }
+        finally { Volatile.Write(ref running, 0); }
+    }
+
     public async Task<PortraitResults> PortraitsAsync(uint appId, DetailsProvider provider, string? key, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();

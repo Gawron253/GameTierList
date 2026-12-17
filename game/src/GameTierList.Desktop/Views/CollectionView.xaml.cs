@@ -320,6 +320,11 @@ public partial class CollectionView : UserControl
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (ViewModel is { InfoOpen: true } sheet)
+        {
+            if (e.Key == Key.Escape) { sheet.CloseInfoCommand.Execute(null); e.Handled = true; }
+            return;
+        }
         if (ViewModel is { GalleryOpen: true } gallery)
         {
             if (e.Key == Key.Escape) { gallery.CloseGalleryCommand.Execute(null); e.Handled = true; }

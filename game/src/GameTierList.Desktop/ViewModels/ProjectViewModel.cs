@@ -38,6 +38,8 @@ public sealed partial class ProjectViewModel : ObservableObject, IAsyncDisposabl
 
     partial void OnContentChanging(object? value)
     {
+        if (Content is CollectionViewModel { InfoOpen: true } sheet && sheet != value)
+            sheet.CloseInfoCommand.Execute(null);
         if (Content is CollectionViewModel { GalleryOpen: true } previous && previous != value)
             previous.CloseGalleryCommand.Execute(null);
     }

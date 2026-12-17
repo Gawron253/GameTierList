@@ -42,6 +42,8 @@ public interface IDialogService
     /// <summary>Asks what to do when closing the app with a failed save.</summary>
     FailedSaveCloseAction ChooseFailedSaveCloseAction(string failureMessage) => FailedSaveCloseAction.Cancel;
 
+    bool OpenGameLink(Uri destination) => false;
+
     /// <summary>Opens a local folder in Windows Explorer.</summary>
     void OpenFolderInExplorer(string folderPath)
     {

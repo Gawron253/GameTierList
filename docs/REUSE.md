@@ -57,3 +57,7 @@ The [old design notes](history/REUSE.md) retain source decisions and provider re
 ## Steam Store Browse
 
 The [converted Steam client](../game/src/GameTierList.Infrastructure/SteamStore.cs) requests `IStoreBrowseService/GetItems/v1` with asset metadata. It prefers `library_capsule_2x` over `library_capsule` and validates the AppID, template and returned filename. Keep the approved HTTPS host and image limits. Never guess a CDN path from an AppID or scrape SteamDB. The [original research](history/REUSE.md#steam-store-browse) identifies the protocol references and uncertainties. The [mock tests](../game/tests/GameTierList.Infrastructure.Tests/SteamStoreTests.cs) establish behavior for known response shapes only.
+
+### Details card
+
+[Store Browse message definitions](https://github.com/SteamDatabase/Protobufs/blob/master/steam/steammessages_storebrowse.steamclient.proto) describe basic_info and release. A separate single-game request uses those fields alone. Ignore provisional or abridged dates. Tag IDs do not reliably identify genres. Screenshots require separate asset handling and rights review. Neither screenshots nor technical data from third-party pages are downloaded. The [PCGamingWiki redirect](https://github.com/PCGamingWiki/api#redirect-rules) takes a numeric AppID in the user's browser. A link does not establish that the destination has an entry.

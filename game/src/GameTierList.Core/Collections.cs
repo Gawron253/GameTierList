@@ -50,7 +50,8 @@ public sealed record CollectionEntry(
     bool SourceMissing,
     CoverProvenance? Cover,
     string? TitleOverride, string? LookupTitle = null,
-    GameStatus Status = GameStatus.Unset, bool Replaying = false, bool Perfect = false, CoverProvenance? Original = null);
+    GameStatus Status = GameStatus.Unset, bool Replaying = false, bool Perfect = false, CoverProvenance? Original = null,
+    GameInfo? Info = null);
 
 /// <summary>A collection's complete curated state. Entry order is the effective collection order.</summary>
 public sealed record CollectionState
@@ -67,7 +68,7 @@ public sealed record CollectionState
         var seen = new HashSet<GameId>();
         foreach (var entry in entries)
         {
-            if (!Enum.IsDefined(entry.Status) || entry.TitleOverride != null && !CollectionSnapshot.IsValidTitle(entry.TitleOverride) ||
+            if (entry.Info?.ValidFor(entry.Item) == false || !Enum.IsDefined(entry.Status) || entry.TitleOverride != null && !CollectionSnapshot.IsValidTitle(entry.TitleOverride) ||
                 entry.LookupTitle != null && !CollectionSnapshot.IsValidTitle(entry.LookupTitle) || entry.Cover?.GridId <= 0 || entry.Original?.GridId <= 0)
                 throw new ArgumentException("Invalid game details.", nameof(entries));
             if (!seen.Add(entry.Item))
