@@ -32,6 +32,8 @@ Open **Filters** to combine title, AppID, inclusion, type, sessions, playtime an
 
 Use **Clear filters** and **Clear sort** before dragging to change order. View changes are temporary. Board creation and exports always use the manual sequence.
 
+[Sorted list](docs/images/preview2-sorting-1240.png) · [Combined filters](docs/images/preview2-filtering-1240.png) · [Narrow window](docs/images/preview2-filtering-904.png)
+
 ### Rank your games
 
 Choose **Create board** to rank the included games. Drag a game into a tier or select it and press a tier number. **0** returns it to Unranked. **F1** shows the shortcuts. Make additional boards to try other rankings.

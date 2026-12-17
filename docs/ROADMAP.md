@@ -71,6 +71,8 @@ Include regression checks for the completed exports. Verify PNG output with and 
 
 | Step | Evidence |
 | --- | --- |
+| GT-04C · `58c5c60` | [Synthetic Steam lookup](#gt-04c-steam-lookup-validation) and Windows x64 preview 0.1.0-preview.2. Locked cached restore and single-worker rebuild succeeded with zero warnings and errors. All 483 offline tests and all 16 desktop cases against packaged DLLs passed with no skips. |
+| Preview 2 package | All 267 ZIP files matched the new folder by SHA-256. ZIP hash `27435960F105AE31D0A21DB8421F4895BFB6C80F8FDDC8F473EB75C701BC092F`. The two earlier ZIP hashes below were unchanged. [Sorting](images/preview2-sorting-1240.png), [filtering](images/preview2-filtering-1240.png) and [narrow view](images/preview2-filtering-904.png) matched the full-suite renders. |
 | GT-15 · `f50edb2` | [Six sortable columns and combined filters](#gt-15-review-and-sort-games) passed both long-list layouts. |
 | GT-07 · `8036e38` | Matched facts by AppID. Three failing reproductions corrected. [Results](#gt-07-replay-update-count). |
 | Source checkpoint | `eccbef2` contains 189 verified tracked inputs from AnimeTierlist main at `4c7bf58`. The unmodified copy built independently. See [reuse](REUSE.md#active-source). |
