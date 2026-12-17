@@ -1,15 +1,15 @@
 # GameTierList development plan
 
-**Preview 5 adds GT-12 game details, GT-13 offline Steam libraries and GT-14 reviewed GOG and Epic files.** GT-16 release verification remains separate. Live compatibility still needs separate authorization.
+**Preview 6 adds Replay review filters and addresses the Preview 5 review. GT-16 offline checks passed.** Desktop and clean-profile checks remain open. Live compatibility still needs separate authorization.
 
-The active Windows preview is **0.1.0-preview.5** on `gt-anime-base`. Build [game/GameTierList.slnx](../game/GameTierList.slnx). The [root solution](../GameTierList.slnx) and [GT-05 history](history/ROADMAP.md) are preserved for reference. Its old “next” labels do not schedule work. Keep both data formats separate.
+The active Windows preview is **0.1.0-preview.6** on `gt-anime-base`. Build [game/GameTierList.slnx](../game/GameTierList.slnx). The [root solution](../GameTierList.slnx) and [GT-05 history](history/ROADMAP.md) are preserved for reference. Its old “next” labels do not schedule work. Keep both data formats separate.
 
 ## What the preview already does
 
 | Area | Available today | Current limits |
 | --- | --- | --- |
 | Projects | Create and reopen named projects, switch collections and boards, change theme and density, undo across the project, autosave, retry or discard failed saves. | Only the current v4 format can be opened or imported. |
-| Steam Replay | A link supplies its year. Saved HTML uses **File year**. Review annual rows, totals, classifications and individual checkboxes before creating a collection. | Coverage across years, languages and browser save modes is unverified. |
+| Steam Replay | A link supplies its year. Saved HTML uses **File year**. Search the review, filter by type and choose **Undecided** to see outstanding decisions. Count review remains independent. | Coverage across years, languages and browser save modes is unverified. |
 | Manual collections · GT-08 | Title-only games, confirmed AppIDs, scoped status and independent replaying and 100% flags. | Typed IDs are user-confirmed. Matching never uses titles. |
 | Portraits · GT-09 | Preview local images and explicit online options, restore one original offline. | New online requests require missing art. |
 | Combined years · GT-10 | Independent combined copies, year filter, per-source totals and game statistics. | Source changes require recombining. Steam release dates depend on a separate lookup. |
@@ -35,6 +35,15 @@ Follow the order below in [the converted app](REUSE.md#integration-map). The IDs
 | 6 · GT-10 complete | Combined years and personal statistics | Group by verified identity and retain each annual observation. Never add playtime percentages across years. Separate year played from release year. Keep unknowns visible. |
 | 7 · GT-12 implemented | Rich game details and links | Start with explicit Steam Store, SteamDB and PCGamingWiki links. Evaluate descriptions, genres, developer, screenshots, HDR, ultrawide and engine with source and retrieval date. No SteamDB scraping. |
 | 8 · GT-13 and GT-14 offline | Full Steam library, then other stores | Keep ownership separate from annual play and explain access limits. Evaluate GOG, Epic and IGDB individually. Preserve distinct editions and allow rejection of a match. |
+
+## Preview 5 review follow-up
+
+Claude Opus 5.5 reviewed the Preview 5 diff statically. The implementation and verification below followed that review. The reviewer did not run the new build.
+
+- [Library review](../game/tests/GameTierList.Desktop.Tests/LibraryFlowTests.cs) linked one game and kept its same-title edition separate through actual scrolling, container recycling, filtering, archive transfer and restart. The suspected reset did not reproduce across 75 products at both widths for GOG and Epic. Temporary negative selection indexes are now ignored. The system file picker excludes chosen library files from Recent.
+- The 20,000-row Steam case timed creation, status editing, saving and reopening. The original focused run spent 2,678 ms setting the final status. Removing per-row position searches and the session's repeated cover scans reduced the same operation to 43 ms in a focused rerun, plus 442 ms to finish saving and rendering. The full suite recorded 55 ms and 587 ms, respectively. Creation and rendering varied from 1.54 s in the focused rerun to 7.24 s in the full suite. SQLite still writes a full changed collection in the background. These are local observations using synthetic data.
+- Incomplete Steam overviews accept an explicit retry and retain populated fields. [Provider cases](../game/tests/GameTierList.Infrastructure.Tests/SteamStoreTests.cs) reject provisional, abridged, custom, future and zero release dates. A completed cover lookup can coexist with pending notes. The details panel gets focus on opening and handles Escape and collection shortcuts. Combined years copy the newest notes and prefer a dated Steam overview, then the newest retrieval. Source rows remain independent.
+- [Damaged-project checks](../game/tests/GameTierList.Desktop.Tests/ManualFlowTests.cs) cover malformed JSON, invalid information and a missing table. All returned to the picker and released the project lock. No attempt is made to repair damaged projects.
 
 ## GT-07 Replay update count
 
@@ -76,7 +85,7 @@ The [combined workflow](../game/tests/GameTierList.Desktop.Tests/YearTests.cs) u
 
 ## GT-12 Game details and links
 
-The [details panel](../game/src/GameTierList.Desktop/ViewModels/GameInformation.cs) opens fixed Steam Store, SteamDB and PCGamingWiki destinations only on click for a Steam game. A separate experimental lookup can stage the English short description, developer and Steam release date, showing the Steam source and UTC retrieval date. Apply commits a single collection edit. Cancel discards it. Genres, engine, HDR and ultrawide use dated personal notes. Steam screenshots stay on the linked store page. No scraping or screenshot downloads.
+The [details panel](../game/src/GameTierList.Desktop/ViewModels/GameInformation.cs) opens fixed Steam Store, SteamDB and PCGamingWiki destinations only on click for a Steam game. A separate experimental lookup can stage the English short description, developer and Steam release date, showing the Steam source and UTC last-update date. Apply commits a single collection edit. Cancel discards it. Genres, engine, HDR and ultrawide use dated personal notes. Steam screenshots stay on the linked store page. No scraping or screenshot downloads.
 
 The two [offscreen cases](../game/tests/GameTierList.Desktop.Tests/GameInfoTests.cs) passed at both sizes with fake HTTP, covering mismatched IDs, inert links, cancellation before applying, history, cached results and offline reopen. Schema and archive v4 are isolated from Preview 4. Browser launches and provider responses remain unverified live.
 
@@ -98,11 +107,19 @@ These ideas are unscheduled. They do not block the next feature or release.
 
 - Allow a title placeholder in a PNG when artwork is missing. Keep strict cover validation as the default.
 - Display the provider-specific AppID count before lookup, including hidden and excluded games. Show missing titles and covers separately and offer a retry for gaps.
-- Add search, type filtering and a shortcut to undecided entries in the initial Replay review. Keep unresolved counts visible and require explicit decisions.
 - Show old and new play values per game in the update preview.
 - Preview which play history, excluded games and artwork will travel with a project archive.
 
 ## GT-16 Release verification
+
+| Gate | Preview 6 evidence | Outstanding |
+| --- | --- | --- |
+| End-to-end | [Two-window-size tests](../game/tests/GameTierList.Desktop.Tests/ReleaseChecks.cs) use both import paths, separate pending and count decisions, a local title and portrait, two independent boards sharing an AppID and fresh app services after close. | Clean Windows profile without an SDK, native launch and physical interactions. |
+| Desktop | Offscreen WPF checks at 904 × 530 and 1240 × 820, a decision button automation name, stored theme choice, keyboard command routing and library scrolling. | Physical keyboard and mouse focus, assistive technology, mixed scaling, high contrast, native dialogs and drag after scrolling. |
+| Recovery | [Two worker terminations](../game/tests/GameTierList.Infrastructure.Tests/RecoveryTests.cs) at an open transaction and after durable commit. The tests compare the expected revision twice, verify SQLite integrity, foreign keys, recorded assets and concurrent access. Session and desktop tests cover queued writes, close, retry and discard. | Machine power loss and physical disk faults untested. |
+| Transfer | [16 transfer cases](../game/tests/GameTierList.Infrastructure.Tests/TransferTests.cs) and [12 export cases](../game/tests/GameTierList.Infrastructure.Tests/Exports/ExportTests.cs) include invalid paths, damaged and oversized archives, cancellation, collisions, exact assets, both PNG scopes, Unicode and copies. Empty manifest members now fail cleanly. The selected-cover manifest is v3 with source credit and optional grid ID. | Native dialogs and power loss during publication untested. |
+| Compatibility | Synthetic files and fake HTTP only. Project and archive v4 retained. | Account access, real providers, service terms and artwork rights remain outside automated checks. |
+| Packaging | See the [verification record](#verification-record) and [verification script](WORKFLOW.md#verify-a-committed-preview). | No external distribution. |
 
 Before wider distribution, run the [release checklist](WORKFLOW.md#release-checks) on the candidate build. Record clean-profile, physical input, scaling, accessibility, save recovery and package checks. Publishing is a separate decision.
 
@@ -114,6 +131,9 @@ Include regression checks for the completed exports. Verify PNG output with and 
 
 | Step | Evidence |
 | --- | --- |
+| Preview 6 · `c35f0c8` | [Replay search](images/preview6-review-1240.png), [undecided games](images/preview6-review-decisions-904.png) and [20,000 games](images/preview6-limit-games-904.png). Added title and AppID search, type filtering and Alt+D for unresolved rows. Hidden choices survive and a count warning requires separate review. |
+| Verification · Preview 6 | GT-16 recovery and transfers `869d5b7`, performance and failed opens `5c6f906`, game information `4bcc1e5`, review and desktop checks `fe894e9`. Locked restore, single-worker rebuild, zero warnings or errors, 556/556 tests passed with no skips. [Remaining gates](#gt-16-release-verification) include hands-on and compatibility checks. |
+| Package · Preview 6 | The verifier originally mistook the SQLite runtime library for a database. `c35f0c8` corrected the extension check. ZIP SHA-256 `8672EC484A15763FCDADEAFE2C0BD6A9B78240F5B219CED58FBCE00C7FC1C3D1`. All 267 files matched, guide and notices checked, 45/45 packaged desktop cases passed, five synthetic screenshots matched the full suite. Packaged 20,000-game creation and rendering took 3,399 ms, the last status change 16 ms, saving and rendering the change another 574 ms and reopening 669 ms. Preview 4 and 5 ZIP hashes unchanged. |
 | Preview 5 · `ee3bfcd` | [New collection](images/preview5-import-904.png), [game details](images/preview5-game-info-904.png), [Steam library](images/preview5-steam-library-904.png), [GOG](images/preview5-GOG-matches-1240.png) and [Epic](images/preview5-Epic-matches-904.png). All five packaged images matched the offscreen suite by SHA-256. |
 | Verification · Preview 5 | GT-12 `dc60661`, GT-13 `a01187a`, GT-14 `ee3bfcd`. The first full run had a temporary settings cleanup race in the year test. `32882e4` disposes app services before deleting fixtures. Desktop 36/36, locked restore, single-worker rebuild with zero warnings or errors, 522/522 offline tests and packaged desktop 36/36 passed with no skips. |
 | Package · Preview 5 | Windows x64 ZIP SHA-256 `3C9F0CD93D927CFE87DBE8F2CCEDFC3A082D3A57FE8ACBBEF64D0FFE3CDC42B7`. All 267 archive files matched the unpacked build. Preview 4 ZIP hash unchanged. The packaged parser read synthetic Steam, GOG and Epic files with 150, 5 and 5 games respectively. No live services, user projects, native dialogs or physical input tested. |

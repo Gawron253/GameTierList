@@ -38,7 +38,9 @@ Paste a public Steam Replay link and choose **Import games**. The link supplies 
 
 Regular games start checked. Demos and playtests start unchecked. Decide whether to include each unclassified game. Review any warning about totals. If the number you typed conflicts with the headline, check it or clear it and import again. Choose **Create collection**. You can fill in missing names and covers next.
 
-![Annual review](docs/images/conversion-review.png)
+![Annual review](docs/images/preview6-review-1240.png)
+
+[See how to resolve undecided games](docs/images/preview6-review-decisions-904.png)
 
 ### Find names and covers
 
