@@ -167,10 +167,13 @@
         <StackPanel DockPanel.Dock="Top">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="Choose JSON file…" Command="{Binding ReadLibraryCommand}"/>
+                <ToggleButton Style="{StaticResource ChipToggleStyle}" DockPanel.Dock="Right" Content="File examples" IsChecked="{Binding ShowFileHelp}" Margin="0,0,8,0" Padding="10,4"/>
                 <TextBlock Text="Import a library" Style="{StaticResource Text.Title}" VerticalAlignment="Center"/>
             </DockPanel>
-            <TextBlock Text="Open a saved Steam GetOwnedGames response. Only games visible in the file can be imported. No sign-in or connection needed."
+            <TextBlock Text="Steam GetOwnedGames, GOG or Epic JSON · Only games listed in the file are available. No account connection."
                        TextWrapping="Wrap" Style="{StaticResource Text.Caption}" Margin="0,5,0,10"/>
+            <TextBox Text="{Binding Examples, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="{StaticResource Font.Mono}"
+                     MaxHeight="110" VerticalScrollBarVisibility="Auto" Margin="0,0,0,6" Visibility="{Binding ShowFileHelp, Converter={StaticResource Visible}}"/>
             <Grid Margin="0,0,0,8">
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
                 <StackPanel>
@@ -182,6 +185,8 @@
                     <TextBox Text="{Binding LibrarySearch, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Find a library game"/>
                 </StackPanel>
             </Grid>
+            <TextBlock Text="Same-title suggestions are unverified. Link only an identical edition to use its Steam AppID for lookups." Style="{StaticResource Text.Caption}"
+                       TextWrapping="Wrap" Visibility="{Binding ReviewingProducts, Converter={StaticResource Visible}}" Margin="0,0,0,4"/>
             <TextBlock Text="Only checked games will be added, including hidden selections. This creates a separate collection without play history." TextWrapping="Wrap" Margin="0,0,0,8"/>
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom">
@@ -199,9 +204,12 @@
                 <DataTemplate>
                     <DockPanel Margin="6,5">
                         <CheckBox DockPanel.Dock="Left" VerticalAlignment="Center" IsChecked="{Binding Keep}" AutomationProperties.Name="{Binding Name}" Margin="0,0,8,0"/>
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding Identity}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        <ComboBox DockPanel.Dock="Right" VerticalAlignment="Center" ItemsSource="{Binding Editions}"
+                                  IsSynchronizedWithCurrentItem="False" SelectedIndex="{Binding EditionIndex, Mode=TwoWay}" IsEnabled="{Binding Keep}" Width="220" Margin="8,0,0,0"
+                                  AutomationProperties.Name="Steam edition match" Visibility="{Binding CanLink, Converter={StaticResource Visible}}"/>
                         <StackPanel>
                             <TextBlock Text="{Binding Name}" TextWrapping="Wrap" Style="{StaticResource Text.BodyStrong}"/>
+                            <TextBlock Text="{Binding Identity}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap"/>
                             <TextBlock Text="{Binding Match}" TextWrapping="Wrap" Style="{StaticResource Text.Caption}" Visibility="{Binding Match, Converter={StaticResource IfAny}}"/>
                         </StackPanel>
                     </DockPanel>

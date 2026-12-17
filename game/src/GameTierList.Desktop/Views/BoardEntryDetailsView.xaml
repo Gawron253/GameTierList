@@ -6,7 +6,7 @@
             <Button DockPanel.Dock="Right" Content="Close" Click="OnCloseClick"/>
             <TextBlock Text="{Binding Entry.Title}" Style="{StaticResource Text.Title}" TextWrapping="Wrap"/>
         </DockPanel>
-        <TextBlock Text="{Binding Source}" Style="{StaticResource Text.Caption}" Margin="0,6"/>
+        <TextBlock Text="{Binding Source}" TextWrapping="Wrap" Style="{StaticResource Text.Caption}" Margin="0,6"/>
         <Image Source="{Binding Entry.Thumbnail}" Height="180" HorizontalAlignment="Left" Visibility="{Binding Entry.HasCover, Converter={StaticResource Visible}}"/>
         <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" Style="{StaticResource Text.BodyStrong}" Margin="0,12,0,6"/>
         <TextBlock Text="{Binding Devices}" TextWrapping="Wrap"/>

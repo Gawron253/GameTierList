@@ -1,25 +1,27 @@
 # GameTierList development plan
 
-**GT-08, GT-09 and GT-10 are implemented.** GT-12 has a tested details panel. GT-13 accepts saved libraries. GT-14 is next. Live compatibility still needs separate authorization.
+**Preview 5 adds GT-12 game details, GT-13 offline Steam libraries and GT-14 reviewed GOG and Epic files.** GT-16 release verification remains separate. Live compatibility still needs separate authorization.
 
-The active Windows preview is **0.1.0-preview.4** on `gt-anime-base`. Build [game/GameTierList.slnx](../game/GameTierList.slnx). The [root solution](../GameTierList.slnx) and [GT-05 history](history/ROADMAP.md) are preserved for reference. Its old “next” labels do not schedule work. Keep both data formats separate.
+The active Windows preview is **0.1.0-preview.5** on `gt-anime-base`. Build [game/GameTierList.slnx](../game/GameTierList.slnx). The [root solution](../GameTierList.slnx) and [GT-05 history](history/ROADMAP.md) are preserved for reference. Its old “next” labels do not schedule work. Keep both data formats separate.
 
 ## What the preview already does
 
 | Area | Available today | Current limits |
 | --- | --- | --- |
-| Projects | Create and reopen named projects, switch collections and boards, change theme and density, undo across the project, autosave, retry or discard failed saves. | Only the current v3 format can be opened or imported. |
+| Projects | Create and reopen named projects, switch collections and boards, change theme and density, undo across the project, autosave, retry or discard failed saves. | Only the current v4 format can be opened or imported. |
 | Steam Replay | A link supplies its year. Saved HTML uses **File year**. Review annual rows, totals, classifications and individual checkboxes before creating a collection. | Coverage across years, languages and browser save modes is unverified. |
 | Manual collections · GT-08 | Title-only games, confirmed AppIDs, scoped status and independent replaying and 100% flags. | Typed IDs are user-confirmed. Matching never uses titles. |
 | Portraits · GT-09 | Preview local images and explicit online options, restore one original offline. | New online requests require missing art. |
-| Combined years · GT-10 | Independent combined copies, year filter, per-source totals and game statistics. | Source changes require recombining. Release dates are unknown. |
+| Combined years · GT-10 | Independent combined copies, year filter, per-source totals and game statistics. | Source changes require recombining. Steam release dates depend on a separate lookup. |
+| Library files · GT-13 and GT-14 | Review Steam, GOG or Epic JSON, search by title or ID, omit entries and explicitly link matching editions. | File-based only. No account sync or IGDB integration. |
+| Game information · GT-12 | Fixed AppID links, staged Steam overview and dated technical notes. | Browser screenshots only. Technical notes are personal. |
 | Collections | Grid and list, inspector, title edits, manual order, search, inclusion, cover and device filters, bulk actions and **Games only**. | Sorting and filters are temporary. Clear both to move games. |
 | Details · GT-04C implemented | Request missing names and portraits from experimental key-free Steam Store, names from Wikidata, or grids from SteamGridDB with a key. Local covers work offline. | Live Steam coverage is unverified. Gallery results depend on the selected provider. |
 | Boards and updates · GT-07 corrected | Multiple independent rankings, editable tiers, keyboard and drag controls, numbered copies and pinned titles and covers. Same-year Replay review and board updates are separate. | Order and annual fact changes are reported separately. |
 | PNG export · GT-06 complete | [Export PNG](../README.md#export-and-back-up) writes a board image with or without Unranked. The inherited renderer fits portraits without stretching them. | As in AnimeTierlist, every game included in the image needs a usable cover. |
 | Project and cover exports · GT-11 complete | Export and import portable `.gamerankx` projects. Export numbered covers with a manifest. | Import creates a new project. Cover export requires all included images. |
 
-## Next development sequence
+## Development sequence
 
 Follow the order below in [the converted app](REUSE.md#integration-map). The IDs retain their original meaning. [Optional improvements](#optional-improvements) and [release checks](#gt-16-release-verification) are separate.
 
@@ -31,8 +33,8 @@ Follow the order below in [the converted app](REUSE.md#integration-map). The IDs
 | 4 · GT-08 complete | Manual collections and game status | Introduce a stable local game identity and optional platform IDs before adding games without Steam. Plan a versioned upgrade for preview projects. Support Backlog, Playing, Completed, Dropped, replaying and 100% indicators. Confirm matches explicitly. |
 | 5 · GT-09 complete | Alternate covers | Offer several 2:3 grids, source credit, replacement and restore. Keep SteamGridDB optional. Cancellation or an invalid key must leave the selected cover intact. |
 | 6 · GT-10 complete | Combined years and personal statistics | Group by verified identity and retain each annual observation. Never add playtime percentages across years. Separate year played from release year. Keep unknowns visible. |
-| 7 · GT-12 | Rich game details and links | Start with explicit Steam Store, SteamDB and PCGamingWiki links. Evaluate descriptions, genres, developer, screenshots, HDR, ultrawide and engine with source and retrieval date. No SteamDB scraping. |
-| 8 · GT-13 then GT-14 | Full Steam library, then other stores | Keep ownership separate from annual play and explain access limits. Evaluate GOG, Epic and IGDB individually. Preserve distinct editions and allow rejection of a match. |
+| 7 · GT-12 implemented | Rich game details and links | Start with explicit Steam Store, SteamDB and PCGamingWiki links. Evaluate descriptions, genres, developer, screenshots, HDR, ultrawide and engine with source and retrieval date. No SteamDB scraping. |
+| 8 · GT-13 and GT-14 offline | Full Steam library, then other stores | Keep ownership separate from annual play and explain access limits. Evaluate GOG, Epic and IGDB individually. Preserve distinct editions and allow rejection of a match. |
 
 ## GT-07 Replay update count
 
@@ -68,9 +70,9 @@ The inspector opens a portrait picker. Missing covers with a Steam AppID can req
 
 **New collection → Combine years** accepts two or more annual collections. Confirmation shows distinct AppIDs, shared games and inclusion. First appearance in sidebar and manual order wins. Games included by any source start included. The first available title and selected art are copied. The new collection gets independent progress and a frozen copy of every selected annual observation. Original collections and boards do not change.
 
-Year totals cover all entries in each original collection, including excluded rows. Two collections from the same year remain two separate observations. A missing session count makes that source total unknown. The inspector shows each source’s playtime share and device flags separately. A year filter selects games played that year. Release year remains unknown. Recombine to incorporate later source edits.
+Year totals cover all entries in each original collection, including excluded rows. Two collections from the same year remain two separate observations. A missing session count makes that source total unknown. The inspector shows each source’s playtime share and device flags separately. A year filter selects games played that year. The inspector shows a Steam release year only when the separate details lookup supplied one. Recombine to incorporate later source edits.
 
-The [combined workflow](../game/tests/GameTierList.Desktop.Tests/YearTests.cs) uses three chosen sources, one omitted source, two overlapping years, repeated games, same-title distinct games and missing versus zero data. It checks cancel, undo, redo, original state, archive and offline reopen at both sizes. No live calls. GT-12 remains separate.
+The [combined workflow](../game/tests/GameTierList.Desktop.Tests/YearTests.cs) uses three chosen sources, one omitted source, two overlapping years, repeated games, same-title distinct games and missing versus zero data. It checks cancel, undo, redo, original state, archive and offline reopen at both sizes. No live calls.
 
 ## GT-12 Game details and links
 
@@ -83,6 +85,12 @@ The two [offscreen cases](../game/tests/GameTierList.Desktop.Tests/GameInfoTests
 **New collection → Import library** reads saved [GetOwnedGames](https://partner.steamgames.com/doc/webapi/IPlayerService#GetOwnedGames) JSON offline. Direct account access would require a SteamID and a key. The file can only show what the caller could see, including any selection limits. No account queries, installation checks, lifetime play statistics or ownership assumptions about a year. A checkbox removes a game from the import. Existing AppIDs are shown for comparison. Every accepted library has its own choices, order and history.
 
 [Parser tests](../game/tests/GameTierList.Infrastructure.Tests/LibraryFileTests.cs) passed 11 cases including malformed data, ambiguous IDs, cancellation and the 20,000-game and 16 MiB bounds. [Two desktop cases](../game/tests/GameTierList.Desktop.Tests/LibraryFlowTests.cs) checked 150 entries, search, hidden decisions, unchanged file and Replay, rejection, undo, redo and offline reopen. No real library was used.
+
+## GT-14 Other stores and editions
+
+[Provider evaluation](REUSE.md#library-provider-decisions) covers GOG, Epic and IGDB. The app reads user-prepared GOG product lists and Epic namespace plus catalog item lists. **File examples** shows the JSON format. No launcher access or native export compatibility is assumed. IGDB is metadata only and has no connector. Names suggest possible Steam matches within this project. The default keeps each edition separate. Choosing an AppID explicitly allows later lookups. The app refuses to collapse two editions onto one AppID in the same collection.
+
+[Four offscreen tests](../game/tests/GameTierList.Desktop.Tests/LibraryFlowTests.cs) checked both stores and window sizes. They exercise the actual selectors, filtering away and restoring matches, rejection, duplicate links, original product IDs, board pins, archive import and offline restart. Seven additional malformed or unsupported file cases bring the [library parser group](../game/tests/GameTierList.Infrastructure.Tests/LibraryFileTests.cs) to 18. Real accounts and provider responses remain untested.
 
 ## Optional improvements
 

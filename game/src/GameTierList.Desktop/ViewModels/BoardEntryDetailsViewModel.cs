@@ -20,6 +20,8 @@ public sealed partial class BoardEntryDetailsViewModel
             string.Join(Environment.NewLine, row.Years.Select(y => $"{y.Label}   ·   {y.Detail}"));
         Devices = row.Devices;
         Source = entry.Item.SteamId is { } id ? $"{collection.Name}   ·   Steam AppID {id}" : $"{collection.Name}   ·   Local game";
+        if (row.Product != null) Source = $"{collection.Name}   ·   {row.Product}" +
+            (entry.Item.SteamId is { } app ? $"   ·   Steam AppID {app}" : "");
     }
 
     [RelayCommand]

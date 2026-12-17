@@ -20,7 +20,7 @@ public sealed record YearRecord(Guid SourceId, string SourceName, int Year, Repl
 }
 
 public sealed record SourceOccurrence(GameId Item, int Ordinal, ReplayGame? Annual, string? EmbeddedTitle, bool Included,
-    ImmutableArray<YearRecord> Years = default)
+    ImmutableArray<YearRecord> Years = default, string? Product = null)
 {
     public SourceOccurrence(ReplayGame facts, string? embeddedTitle, bool included)
         : this(new GameId(facts.AppId), facts.SourceOrdinal, facts, embeddedTitle, included) { }
@@ -50,9 +50,16 @@ public sealed class SourceSnapshot
             rows.Where((row, i) => row.Ordinal != i || row.Item.LocalId == Guid.Empty ||
                 (row.EmbeddedTitle != null && !CollectionSnapshot.IsValidTitle(row.EmbeddedTitle))).Any())
             throw new ArgumentException("Invalid source rows.");
-        if (context.Library != LibraryStore.None &&
+        if (context.Library is LibraryStore.GOG or LibraryStore.Epic)
+        {
+            if (context.IsReplay || context.IsCombined || rows.IsEmpty ||
+                rows.Any(row => row.EmbeddedTitle == null || !ProductKey.Valid(context.Library, row.Product)) ||
+                rows.DistinctBy(row => row.Product).Count() != rows.Length)
+                throw new ArgumentException("Invalid product list.");
+        }
+        else if (rows.Any(row => row.Product != null) || (context.Library != LibraryStore.None &&
             (context.Library != LibraryStore.Steam || context.IsReplay || context.IsCombined ||
-             rows.IsEmpty || rows.Any(row => row.Item.SteamId == null)))
+             rows.IsEmpty || rows.Any(row => row.Item.SteamId == null))))
             throw new ArgumentException("Invalid library source.");
         if (context.IsCombined)
         {

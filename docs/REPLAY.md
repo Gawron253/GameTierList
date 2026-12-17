@@ -66,3 +66,9 @@ A new combined snapshot copies separate source rows for each matching Steam AppI
 ## Verification limits
 
 [Offline tests](WORKFLOW.md#conversion-checks) use synthetic pages and mock services. They cannot establish real title and portrait coverage, access rules, localized counts, omitted flags, treatment of playtests, older years, browser save modes, or service availability. The [earlier observations](history/REPLAY.md#follow-up-compatibility-and-metadata) are historical. Record any separately authorized compatibility evidence as non-identifying outcomes, never as a personal Replay fixture.
+
+## Separate library and game information actions
+
+Library JSON is offline and yearless. A Steam file supplies numeric AppIDs and optional names. Ignore account data, playtime, links, supplied images and unrelated fields. Unknown or invalid Steam titles use the AppID fallback. Non-Steam products require a title and an explicitly selected Steam edition before any Steam lookup is possible. Import sends nothing. Only Replay collections can be refreshed from Replay or combined as years.
+
+**Look up Steam details** requests missing basic information and release metadata for one selected AppID. The overview is staged until Apply. The browser buttons use fixed HTTPS destinations and a numeric AppID only. Browser activity follows the user's browser settings. No automatic page reading, screenshot download or structured wiki requests.

@@ -8,11 +8,22 @@ using GameTierList.Infrastructure;
 
 namespace GameTierList.Desktop.ViewModels;
 
-public sealed partial class LibraryChoice(LibraryGame game, string? existing, Action update) : ObservableObject
+public sealed record EditionOption(GameId? Steam, string Label)
+{
+    public override string ToString() => Label;
+}
+
+public sealed partial class LibraryChoice(LibraryGame game, string? existing, EditionOption[] options, Action update) : ObservableObject
 {
     internal LibraryGame Game => game;
     public string Name => game.Title ?? $"Steam App {game.Item}";
-    public string Identity => $"Steam AppID {game.Item}";
+    public string Identity => game.Product ?? $"Steam AppID {game.Item}";
+    public IReadOnlyList<EditionOption> Editions => options;
+    public bool CanLink => options.Length > 1;
+    [ObservableProperty] private int _editionIndex;
+    public GameId Chosen => EditionIndex > 0 && EditionIndex < options.Length && options[EditionIndex].Steam is { } id
+        ? id : game.Item;
+    partial void OnEditionIndexChanged(int value) => update();
     public string? Match => existing == null ? null : $"Same AppID in project   ·   {existing}";
     [ObservableProperty] private bool _keep = true;
     partial void OnKeepChanged(bool value) => update();
@@ -21,6 +32,16 @@ public sealed partial class LibraryChoice(LibraryGame game, string? existing, Ac
 public sealed partial class AcquisitionViewModel
 {
     [ObservableProperty] private bool _reviewingLibrary;
+    [ObservableProperty] private bool _showFileHelp;
+    [ObservableProperty] private bool _reviewingProducts;
+    public string Examples { get; } = """
+        Steam   ·   Saved GetOwnedGames response
+        {"response":{"games":[{"appid":1001,"name":"Moonlit Isles"}]}}
+        GOG   ·   Product ID and title
+        {"store":"GOG","games":[{"id":42,"title":"Moonlit Isles"}]}
+        Epic   ·   Namespace, catalog item ID and title
+        {"store":"Epic","games":[{"namespace":"isles","catalogItemId":"day","title":"Moonlit Isles"}]}
+        """;
     [ObservableProperty] private string _libraryName = "";
     [ObservableProperty] private string _libraryNotice = "";
     [ObservableProperty] private string _librarySummary = "";
@@ -47,6 +68,7 @@ public sealed partial class AcquisitionViewModel
 
     private void ResetLibrary()
     {
+        ShowFileHelp = ReviewingProducts = false;
         _rows = [];
         LibraryName = LibrarySearch = LibraryNotice = "";
         FilterLibrary();
@@ -65,13 +87,24 @@ public sealed partial class AcquisitionViewModel
             var file = await LibraryFile.ReadAsync(path, linked.Token);
             linked.Token.ThrowIfCancellationRequested();
             var state = project.Session.Current;
-            var known = new Dictionary<GameId, string>();
-            foreach (var c in state.Collections.Values)
-                foreach (var e in c.Entries)
-                    if (e.Item.SteamId != null && !known.ContainsKey(e.Item))
-                        known.Add(e.Item, state.ResolveTitle(c, e).Text);
             _store = file.Store;
-            _rows = file.Games.Select(g => new LibraryChoice(g, known.GetValueOrDefault(g.Item), CountLibrary)).ToArray();
+            ReviewingProducts = _store != LibraryStore.Steam;
+            var known = SteamTitles(state);
+            var candidates = ReviewingProducts
+                ? known.ToLookup(pair => pair.Value, pair => pair.Key, StringComparer.OrdinalIgnoreCase) : null;
+            var options = new Dictionary<string, EditionOption[]>(StringComparer.OrdinalIgnoreCase);
+            EditionOption[] Suggestions(string? title)
+            {
+                if (title == null || candidates == null || !candidates.Contains(title)) return [];
+                if (!options.TryGetValue(title, out var matches))
+                    options[title] = matches = [new(null, "Keep separate"),
+                        .. candidates[title].Distinct().OrderBy(id => id.SteamId)
+                            .Select(id => new EditionOption(id, $"Link Steam · {id}"))];
+                return matches;
+            }
+            var byId = known.DistinctBy(x => x.Key).ToDictionary();
+            _rows = file.Games.Select(g => new LibraryChoice(g, byId.GetValueOrDefault(g.Item),
+                Suggestions(g.Title), CountLibrary)).ToArray();
             LibraryName = $"{file.Store} library";
             LibraryNotice = "";
             FilterLibrary();
@@ -81,6 +114,17 @@ public sealed partial class AcquisitionViewModel
         {
             if (!linked.IsCancellationRequested)
                 LibraryNotice = "Cannot read this library. Check format, visibility, game count and duplicate IDs.";
+        }
+    }
+
+    private static IEnumerable<KeyValuePair<GameId, string>> SteamTitles(ProjectState state)
+    {
+        foreach (var collectionId in state.CollectionOrder)
+        {
+            var c = state.Collection(collectionId);
+            foreach (var e in c.Entries)
+                if (e.Item.SteamId != null)
+                    yield return new(e.Item, state.ResolveTitle(c, e).Text);
         }
     }
 
@@ -95,10 +139,13 @@ public sealed partial class AcquisitionViewModel
 
     private void CountLibrary()
     {
+        if (_rows.Length > 0) LibraryNotice = "";
         int count = _rows.Count(r => r.Keep);
+        var links = ReviewingProducts ? _rows.Count(r => r.Keep && r.Chosen.SteamId.HasValue) : 0;
         CanImportLibrary = count > 0;
         LibrarySummary = _rows.Length == 0 ? "Up to 20,000 games   ·   16 MiB" :
-            $"{count:N0} of {_rows.Length:N0} selected   ·   {VisibleLibrary.Count:N0} shown";
+            $"{count:N0} of {_rows.Length:N0} selected   ·   {VisibleLibrary.Count:N0} shown" +
+            (ReviewingProducts ? $"   ·   {links} linked" : "");
     }
 
     [RelayCommand]
@@ -106,8 +153,24 @@ public sealed partial class AcquisitionViewModel
     {
         if (!ReviewingLibrary || !CanImportLibrary || project.EditsSuspended) return;
         var id = CollectionId.New();
-        var selected = _rows.Where(r => r.Keep).Select((r, n) =>
-            new SourceOccurrence(r.Game.Item, n, null, r.Game.Title, true)).ToArray();
+        var kept = _rows.Where(r => r.Keep).ToArray();
+        if (kept.DistinctBy(r => r.Chosen).Count() != kept.Length)
+        {
+            LibraryNotice = "Two editions use the same Steam AppID. Keep at least one separate.";
+            return;
+        }
+        if (ReviewingProducts)
+        {
+            var current = SteamTitles(project.Session.Current).ToLookup(p => p.Key, p => p.Value);
+            if (kept.Any(r => r.Chosen.SteamId != null &&
+                !current[r.Chosen].Contains(r.Name, StringComparer.OrdinalIgnoreCase)))
+            {
+                LibraryNotice = "A linked game changed. Keep it separate or reload the file.";
+                return;
+            }
+        }
+        var selected = kept.Select((r, n) =>
+            new SourceOccurrence(r.Chosen, n, null, r.Game.Title, true, Product: r.Game.Product)).ToArray();
         if (project.Execute("Import library", s => s.ImportLibrary(id, LibraryName.Trim(), _store, selected)) is SessionResult.Accepted)
         {
             Begin(null);

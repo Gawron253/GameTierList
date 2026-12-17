@@ -104,7 +104,10 @@ public sealed partial class EntryViewModel : ObservableObject
 
     public string IdText => Item.SteamId?.ToString(CultureInfo.InvariantCulture) ?? "—";
 
-    public string IdentityText => Item.SteamId == null ? $"Local game · {Item.Key[..8]}" : $"Steam AppID {IdText}";
+    public string IdentityText => Facts?.Product is { } product
+        ? product + (Item.SteamId != null ? $" · Steam AppID {IdText}" : "")
+        : Item.SteamId == null ? $"Local game · {Item.Key[..8]}" : $"Steam AppID {IdText}";
+    public string ReleaseLabel { get; private set; } = "Steam release unknown";
     public string PositionText => $"#{Position}";
 
     public string SearchText { get; private set; } = string.Empty;
@@ -207,6 +210,9 @@ public sealed partial class EntryViewModel : ObservableObject
     {
         Position = position;
         Facts = facts;
+        ReleaseLabel = entry.Info?.Store?.SteamRelease is { } release ? $"Steam release · {release:yyyy}" : "Steam release unknown";
+        OnPropertyChanged(nameof(ReleaseLabel));
+        OnPropertyChanged(nameof(IdentityText));
         GridCredit = entry.Cover?.Credit;
         OnPropertyChanged(nameof(PositionText));
         Title = title.Text;
@@ -232,7 +238,7 @@ public sealed partial class EntryViewModel : ObservableObject
             OnPropertyChanged(nameof(Included));
         }
 
-        SearchText = string.Join('\n', new[] { title.Text, observed.Displayed, IdText }.Where(t => t is not null));
+        SearchText = string.Join('\n', new[] { title.Text, observed.Displayed, IdText, facts.Product }.Where(t => t is not null));
         var broken = asset is not null && coverBroken;
         var shown = broken ? null : asset;
         if (shown?.Hash != _failedHash)

@@ -1,4 +1,7 @@
 using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using System.IO;
 using GameTierList.Application.Session;
 using GameTierList.Application.Storage;
@@ -23,7 +26,7 @@ public sealed partial class GameFlowTests
         var root = Directory.CreateTempSubdirectory("gt-library-");
         var dialogs = new FakeDialogs { PromptResult = "Weekend games" };
         var catalog = new Catalog();
-        using var app = new AppServices(root.FullName, new ReplayImporter(() => new PageHandler(), TimeSpan.FromSeconds(5)), catalog)
+        var app = new AppServices(root.FullName, new ReplayImporter(() => new PageHandler(), TimeSpan.FromSeconds(5)), catalog)
             { Dialogs = dialogs };
         var shell = new ShellViewModel(app) { NewProjectName = "Library" };
         var window = new MainWindow { Width = width, Height = height, DataContext = shell };
@@ -97,6 +100,120 @@ public sealed partial class GameFlowTests
             if (shell.Project != null) await shell.CloseProjectAsync();
             window.DataContext = null;
             window.Close();
+            app.Dispose();
+            root.Delete(true);
+        }
+    });
+
+
+    private static IEnumerable<T> FindChildren<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T match) yield return match;
+            foreach (var nested in FindChildren<T>(child)) yield return nested;
+        }
+    }
+
+    [Theory]
+    [InlineData(904, 530, LibraryStore.GOG)]
+    [InlineData(1240, 820, LibraryStore.GOG)]
+    [InlineData(904, 530, LibraryStore.Epic)]
+    [InlineData(1240, 820, LibraryStore.Epic)]
+    public Task ProductLibrary(int width, int height, LibraryStore store) => Ui.RunAsync(async () =>
+    {
+        var root = Directory.CreateTempSubdirectory("gt-library-");
+        var dialogs = new FakeDialogs { PromptResult = "Weekend games" };
+        var catalog = new Catalog();
+        var app = new AppServices(root.FullName, new ReplayImporter(() => new PageHandler(), TimeSpan.FromSeconds(5)), catalog)
+            { Dialogs = dialogs };
+        var shell = new ShellViewModel(app) { NewProjectName = "Library" };
+        var window = new MainWindow { Width = width, Height = height, DataContext = shell };
+        try
+        {
+            await shell.CreateProjectCommand.ExecuteAsync(null);
+            var project = Assert.IsType<ProjectViewModel>(shell.Project);
+            var acq = project.Acquisition;
+            dialogs.Answer = true;
+            acq.CreateManualCommand.Execute(null);
+            var original = Assert.IsType<CollectionViewModel>(project.Content);
+            original.NewGameTitle = "Moonlit Isles";
+            original.NewAppId = "1001";
+            original.AddGameCommand.Execute(null);
+            var existing = Assert.Single(original.Entries).Item;
+            project.NewCollectionCommand.Execute(null);
+            acq.PickLibraryCommand.Execute(null);
+            dialogs.OpenFile = Path.Combine(root.FullName, "products.json");
+            string[] list = ["Moonlit Isles", "Moonlit Isles", "Pocket Garden", "Summer Coast", "Winter Market"];
+            object products = store == LibraryStore.GOG
+                ? list.Select((title, n) => new { title, id = 200 + n, appid = 777 }).ToArray()
+                : list.Select((title, n) => new { title, @namespace = $"world-{n}", catalogItemId = "base", appid = 777 }).ToArray();
+            await File.WriteAllTextAsync(dialogs.OpenFile, JsonSerializer.Serialize(new { store = store.ToString(), games = products }));
+            await acq.ReadLibraryCommand.ExecuteAsync(null);
+            var rows = acq.VisibleLibrary.ToArray();
+            Assert.Equal(5, rows.Length);
+            Assert.All(rows, r => Assert.Null(r.Chosen.SteamId));
+            Assert.True(rows[0].CanLink && rows[1].CanLink);
+            Assert.False(rows[2].CanLink);
+            await RenderAsync(window, $"{store}-choices", width, height);
+            var view = (FrameworkElement)window.Content;
+            ComboBox Selector(LibraryChoice row) => FindChildren<ComboBox>(view).Single(c => ReferenceEquals(c.DataContext, row));
+            Assert.Contains(FindChildren<TextBlock>(Selector(rows[0])), b => b.Text == "Keep separate");
+            Selector(rows[0]).SelectedIndex = Selector(rows[1]).SelectedIndex = 1;
+            acq.ImportLibraryCommand.Execute(null);
+            Assert.Contains("same Steam", acq.LibraryNotice, StringComparison.Ordinal);
+            Assert.Single(project.Session.Current.Collections);
+            Selector(rows[1]).SelectedIndex = 0;
+            rows[^1].Keep = false;
+            acq.LibrarySearch = "Garden";
+            Assert.Single(acq.VisibleLibrary);
+            await RenderAsync(window, $"{store}-filtered", width, height);
+            acq.LibrarySearch = "";
+            await RenderAsync(window, $"{store}-matches", width, height);
+            Assert.Contains(FindChildren<TextBlock>(Selector(rows[0])), b => b.Text == "Link Steam · 1001");
+            Assert.Contains(FindChildren<TextBlock>(Selector(rows[1])), b => b.Text == "Keep separate");
+            acq.ImportLibraryCommand.Execute(null);
+            var vm = Assert.IsType<CollectionViewModel>(project.Content);
+            Assert.Equal(4, vm.Entries.Count);
+            Assert.Equal(existing, vm.Entries[0].Item);
+            Assert.All(vm.Entries.Skip(1), e => Assert.Null(e.Item.SteamId));
+            Assert.Equal(4, vm.Entries.DistinctBy(e => e.Item).Count());
+            var keys = vm.Entries.Select(e => e.Facts.Product).ToArray();
+            Assert.Equal(4, keys.Distinct().Count());
+            Assert.Equal(store == LibraryStore.GOG ? "GOG 200" : "Epic world-0 base", keys[0]);
+            vm.NewBoardName = "Favourites";
+            await vm.CreateBoardCommand.ExecuteAsync(null);
+            var board = Assert.IsType<BoardViewModel>(project.Content);
+            board.Drop(board.Unranked.Entries[1], board.Tiers[0], 0);
+            var state = project.Session.Current;
+            void Verify(ProjectState copy)
+            {
+                var collection = copy.Collection(vm.Id);
+                Assert.Equal(store, collection.Context.Library);
+                Assert.Equal(state.Collection(vm.Id).Entries.ToArray(), collection.Entries.ToArray());
+                Assert.Equal(keys, collection.Entries.Select(e => copy.Observation(e.AcceptedOccurrence).Product));
+                Assert.Equal(state.Board(board.Id).Entries.ToArray(), copy.Board(board.Id).Entries.ToArray());
+                Assert.Equal(board.Tiers[0].Id, copy.Board(board.Id).TierOf(vm.Entries[1].Item));
+                Assert.Single(copy.Collection(original.Id).Entries);
+            }
+            dialogs.SaveFile = Path.Combine(root.FullName, "copy.gamerankx");
+            await project.ExportProjectCommand.ExecuteAsync(null);
+            var dest = Path.Combine(root.FullName, "clone");
+            await ProjectArchiveImporter.ImportAsync(dialogs.SaveFile, dest, ArchiveLimits.Default, CancellationToken.None);
+            await using (var db = await SqliteProjectStore.OpenAsync(dest, CancellationToken.None))
+                Verify(ProjectState.FromData(await db.LoadAsync(CancellationToken.None)));
+            Assert.True(await shell.CloseProjectAsync());
+            await shell.OpenProjectCommand.ExecuteAsync("Library");
+            Verify(shell.Project!.Session.Current);
+            Assert.Equal(0, catalog.Calls);
+        }
+        finally
+        {
+            if (shell.Project != null) await shell.CloseProjectAsync();
+            window.DataContext = null;
+            window.Close();
+            app.Dispose();
             root.Delete(true);
         }
     });

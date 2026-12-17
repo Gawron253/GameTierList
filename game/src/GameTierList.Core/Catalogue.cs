@@ -33,7 +33,7 @@ public readonly record struct GameId
     public override string ToString() => SteamId?.ToString(CultureInfo.InvariantCulture) ?? Key;
 }
 
-public enum LibraryStore { None, Steam }
+public enum LibraryStore { None, Steam, GOG, Epic }
 
 public sealed record AcquisitionContext(int? Year, bool IsCombined = false, LibraryStore Library = LibraryStore.None)
 {

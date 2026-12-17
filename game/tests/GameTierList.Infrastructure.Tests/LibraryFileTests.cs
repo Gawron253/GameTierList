@@ -36,6 +36,16 @@ public sealed class LibraryFileTests
         Assert.DoesNotContain("524", JsonSerializer.Serialize(file), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("""{"store":"GOG","games":[{"id":0,"title":"Sky"}]}""")]
+    [InlineData("""{"store":"GOG","games":[{"id":7,"title":"Sky"},{"id":7,"title":"Sea"}]}""")]
+    [InlineData("""{"store":"Epic","games":[{"catalogItemId":"north","title":"Snow"}]}""")]
+    [InlineData("""{"store":"Epic","games":[{"namespace":"x","catalogItemId":"../y","title":"Snow"}]}""")]
+    [InlineData("""{"store":"Epic","games":[{"namespace":"x","catalogItemId":"a","title":"Snow"},{"namespace":"x","catalogItemId":"A","title":"Sand"}]}""")]
+    [InlineData("""{"store":"IGDB","games":[{"id":7,"title":"Cloud"}]}""")]
+    [InlineData("""{"store":"GOG","games":[{"id":7,"title":"Sky"}],"response":{"games":[{"appid":22}]}}""")]
+    public void RejectsUnsupportedOrAmbiguousProduct(string input) => Assert.Throws<InvalidDataException>(() => Read(input));
+
     [Fact]
     public void LargeLibraryIsBoundedAndCancellable()
     {

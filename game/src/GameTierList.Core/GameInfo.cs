@@ -15,6 +15,7 @@ public sealed record StoreOverview(string? Description, string? Developers, Date
 
     public static bool IsText(string value, int limit) => value.Length <= limit &&
         !string.IsNullOrWhiteSpace(value) && !value.Any(char.IsControl) &&
+        !value.Contains("://", StringComparison.Ordinal) && !value.Contains("s.team/", StringComparison.OrdinalIgnoreCase) &&
         !value.EnumerateRunes().Any(r => r.Value == 0xfffd);
 }
 

@@ -61,3 +61,12 @@ The [converted Steam client](../game/src/GameTierList.Infrastructure/SteamStore.
 ### Details card
 
 [Store Browse message definitions](https://github.com/SteamDatabase/Protobufs/blob/master/steam/steammessages_storebrowse.steamclient.proto) describe basic_info and release. A separate single-game request uses those fields alone. Ignore provisional or abridged dates. Tag IDs do not reliably identify genres. Screenshots require separate asset handling and rights review. Neither screenshots nor technical data from third-party pages are downloaded. The [PCGamingWiki redirect](https://github.com/PCGamingWiki/api#redirect-rules) takes a numeric AppID in the user's browser. A link does not establish that the destination has an entry.
+
+### Library provider decisions
+
+- [Steam GetOwnedGames](https://partner.steamgames.com/doc/webapi/IPlayerService#GetOwnedGames) depends on caller access, a key and the target SteamID. Support saved response files only. A complete visible list can include uninstalled games. Do not equate that list with all licenses or annual play.
+- [GOG Galaxy credentials](https://docs.gog.com/bc-sdk-credentials/) are for game integration. Use product IDs in a user-prepared file. No Galaxy credentials, session scraping or claim of a native export.
+- [Epic Ecom](https://dev.epicgames.com/docs/epic-games-store/services/ecom/ecom-overview) checks entitlements in a product context. Require a namespace and catalog item ID together. No account tokens, launcher access or assumption that an offer identifies an edition.
+- [IGDB](https://api-docs.igdb.com/) documents game versions and uses Twitch authorization. Its game catalogue cannot establish personal ownership. Do not ship a client secret or use its search results as purchase evidence. No IGDB login, import or API in this build.
+
+Only explicit choices can connect a product to an existing Steam identity. A title generates candidates, never a link. A second edition cannot share the same AppID in one import. Original product labels remain in the source snapshot even for confirmed links. Each unlinked product receives its own local key. Reimport creates a separate collection.

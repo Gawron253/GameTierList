@@ -26,13 +26,13 @@ internal static class ProjectReader
     {
         var snapshots = ImmutableDictionary.CreateBuilder<SnapshotId, SourceSnapshot>();
         var byId = new Dictionary<string, List<SourceOccurrence>>();
-        foreach (var r in Rows(c, "SELECT snapshot_id,ordinal,game_id,facts,title,included,annual_records FROM occurrences ORDER BY snapshot_id,ordinal"))
+        foreach (var r in Rows(c, "SELECT snapshot_id,ordinal,game_id,facts,title,included,annual_records,product FROM occurrences ORDER BY snapshot_id,ordinal"))
         {
             var id = r.GetString(0);
             if (!byId.TryGetValue(id, out var rows)) byId[id] = rows = [];
             var facts = r.IsDBNull(3) ? null : JsonSerializer.Deserialize<ReplayGame>((byte[])r.GetValue(3));
             rows.Add(new SourceOccurrence(games[r.GetString(2)], r.GetInt32(1), facts, NullableString(r, 4), r.GetBoolean(5),
-                r.IsDBNull(6) ? default : JsonSerializer.Deserialize<ImmutableArray<YearRecord>>((byte[])r.GetValue(6))));
+                r.IsDBNull(6) ? default : JsonSerializer.Deserialize<ImmutableArray<YearRecord>>((byte[])r.GetValue(6)), NullableString(r, 7)));
         }
 
         foreach (var r in Rows(c, "SELECT id,year,played,manual,reviewed,combined,library FROM snapshots"))
