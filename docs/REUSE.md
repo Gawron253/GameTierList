@@ -1,4 +1,22 @@
-# What to take from AnimeTierlist
+# AnimeTierlist conversion
+
+## Active source
+
+By owner request, the build in [game](../game/) starts from the complete application at [4c7bf58](https://github.com/Gawron253/AnimeTierlist/tree/4c7bf58deef7050ec510baed5212d91bbe6ee83e). The read-only reference was the clean main checkout. Local checkpoint `eccbef28a4c71d02eff17e031ad4932c31b623de` contains 189 tracked build inputs copied with Git archive, verified by blob IDs. It includes the four application layers, solution, tests, fixtures, package pins, resources, local build tooling, MIT license and notices. No checkout metadata, runtime output, data folders, upstream agent instructions or publishing workflows were imported. The copied solution restored locked and built independently on .NET 10.0.404 with zero warnings and errors. The source copy was never run against live services.
+
+The converted app at `a0233b7` keeps the source's project session, sidebar and picker, commands, themes, grid and list, inspector, keyboard and drag controls, duplicates, reviewed board updates, settings, exports and recovery. The project schema and source observations are game-specific. The paired acquisition view now takes an annual Replay or saved HTML. Explicit details lookup and a manual image picker replace automatic cover acquisition. LiveChart, video playback, WebView2, seasonal categories, alternate anime titles and old database upgrades are absent from the game build.
+
+The GT-05 tree at `e1f5a40` supplied Replay validation, Steam AppID rules, optional detail providers, bounded image decoding and offline regression fixtures. The converted solution has no project reference, runtime path or build step into that tree or the AnimeTierlist checkout.
+
+## Comparison
+
+After normalizing the application namespace, the dark, light and high contrast tokens, shared control styles, typography and UI preferences match the reference. Comparing original lines to the converted XAML found 203 of 210 unchanged lines in the picker, 722 of 778 in the collection and 772 of 779 on the board. The counts measure source overlap. The functional checks are [separate](WORKFLOW.md#offscreen-preview). The picker now fills the workspace width when no project is open. The inspector displays annual facts and manual edits. Find, pinning and tier controls use games. Board duplicates remain explicit board-only copies.
+
+Retain [MIT copyright and license](../game/LICENSE) and [third-party notices](../game/THIRD_PARTY_NOTICES.md). Microsoft license text came from the same upstream revision. The local packaging script includes those files and resolved runtime, MVVM and SkiaSharp notices. An inherited WebView2 notice remains for provenance. The corresponding library is excluded.
+
+## Historical GT-05 design notes
+
+The material below documents the earlier selective-port approach. The conversion above supersedes its implementation direction. Provider constraints still apply.
 
 Use the [AnimeTierlist source at 4c7bf58](https://github.com/Gawron253/AnimeTierlist/tree/4c7bf58deef7050ec510baed5212d91bbe6ee83e) as a read-only reference. It is the newer of the two checkouts examined. Comparing Git trees with P1 at `ad28214` showed identical board, collection and session core files, while the newer app has additional collection filters, HTTP changes and different packaging. The review was static. Only the SDK configuration was carried over. Application code and tests were reviewed without running them.
 

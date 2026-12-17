@@ -7,7 +7,24 @@ Target stack is C# on .NET 10 with WPF and local SQLite storage.
 
 Use [the roadmap](docs/ROADMAP.md) for order and status, [the workflow](docs/WORKFLOW.md) for setup and verification, [Replay](docs/REPLAY.md) for the parser and preview and [the reuse review](docs/REUSE.md) before porting code. Update the relevant milestone with evidence when behavior changes.
 
-## Checks
+## Active conversion
+
+Work in [game/](game/) on this branch. See [conversion checks](docs/WORKFLOW.md#conversion-checks). Use the session-local SDK at the repository root, then run these commands from the converted solution. The root solution and GT-05 instructions below remain the historical donor. Keep their builds separate.
+
+```powershell
+Set-Location game
+dotnet restore GameTierList.slnx --locked-mode
+dotnet build tests/GameTierList.Desktop.Tests --no-restore --disable-build-servers -m:1
+dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-class GameTierList.Desktop.Tests.GameFlowTests
+dotnet build GameTierList.slnx --no-restore --disable-build-servers -m:1 --no-incremental
+dotnet test --solution GameTierList.slnx --no-build
+git diff --check
+git diff --cached --check
+```
+
+The conversion uses the original project's Application layer and project-wide history. Scope Steam AppIDs to their collection and annual snapshots. Boards pin games and allow explicit numbered copies. Updates require review. Use [isolated storage](docs/WORKFLOW.md#storage-and-compatibility). No migration or writes to previous data. Keep the network, privacy, source, image, explicit action and offline test boundaries below in force.
+
+## Historical GT-05 checks
 
 Use the [session-local SDK setup](docs/WORKFLOW.md#local-setup) at the repository root. Start a fresh checkout with `dotnet restore GameTierList.slnx --locked-mode`. Run the relevant focused tests, then the full checks.
 

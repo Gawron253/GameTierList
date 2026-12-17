@@ -1,5 +1,7 @@
 # Steam Replay import
 
+**Conversion preview.** The active [Replay reader](../game/src/GameTierList.Infrastructure/SavedReplayPage.cs) and [importer](../game/src/GameTierList.Infrastructure/ReplayImporter.cs) preserve the donor validation rules below. The converted [acquisition view](../game/src/GameTierList.Desktop/ViewModels/AcquisitionViewModel.cs) uses automatic year detection for links and a file year for saved HTML. Reviewed updates stay in the same year. Details lookup runs separately from the collection. [Current storage and controls](WORKFLOW.md#storage-and-compatibility) supersede earlier references to the original wizard, local installation scanner, standalone files and project versions. Earlier live observations are historical. The conversion checks used synthetic data only.
+
 ## What the initial check established
 
 One shared 2026 Replay exposed a structured annual `game_summary` containing unique Steam AppIDs. Its regular entries matched the displayed Games Played count when demo rows were separated. The first `games` list was only a top ten. Monthly summaries, rankings, achievements, demos attached to store records and unrelated recommendations make a page-wide AppID search unreliable. Some entries lacked full store details.

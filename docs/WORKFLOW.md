@@ -2,7 +2,7 @@
 
 ## Local setup
 
-Use Windows x64, Git and the .NET 10 SDK selected by [global.json](../global.json). Run PowerShell from the checkout root. A runtime-only system installation can mask a user-installed SDK. In that case, use this session-only adjustment.
+Use Windows x64, Git and the .NET 10 SDK selected by [game/global.json](../game/global.json). Run PowerShell from the checkout root. A runtime-only system installation can mask a user-installed SDK. In that case, use this session-only adjustment.
 
 ```powershell
 $localSdk = Join-Path $env:LOCALAPPDATA 'Microsoft\dotnet'
@@ -15,6 +15,41 @@ git status --short --branch
 ```
 
 The setup check found SDK 10.0.404 in that location. No machine-wide PATH change is needed.
+
+## Conversion checks
+
+Use the active [solution](../game/GameTierList.slnx) under `game/`. The root solution remains the GT-05 donor. Stay on the conversion branch. Build the new app independently and use temporary project roots with synthetic fixtures and fake HTTP.
+
+```powershell
+Set-Location game
+dotnet restore GameTierList.slnx --locked-mode
+dotnet build tests/GameTierList.Desktop.Tests --no-restore --disable-build-servers -m:1
+dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-class GameTierList.Desktop.Tests.GameFlowTests
+dotnet build GameTierList.slnx --no-restore --disable-build-servers -m:1 --no-incremental
+dotnet test --solution GameTierList.slnx --no-build
+git diff --check
+git diff --cached --check
+```
+
+With a populated NuGet cache, append `--source "$env:USERPROFILE\.nuget\packages"` to locked restore for offline verification. The local verification used this cache.
+
+### Offscreen preview
+
+Set `$env:GTL_PREVIEW_IMAGES = Join-Path $PWD '../artifacts/game-preview'` before the focused test from `game/`. The runner measures and arranges the WPF window content on an STA dispatcher and writes PNGs without showing a desktop window. Use a fresh render folder when retaining earlier evidence. Do not capture real projects, URLs, credentials or profile information.
+
+The game flow exercises a synthetic annual import, manual selection, lookup, filter, ranking, undo, redo, PNG export, archive import into a new folder and offline reopen at 904 × 530, 1044 × 666 and 1240 × 820. It compares pinned entries and tier placements. Other cases check unclassified rows and count review, declining and accepting updates, Games only with undo, cancellation and late results following a title edit.
+
+### Storage and compatibility
+
+Use `GameTierListData/game-projects` and portable settings beside the executable. If writing fails, the user can choose another parent folder for the session. Use the project session for all edits. It owns ordered autosave, project-wide history, recovery, flush and close. Boards pin included games by Steam AppID with explicit copy numbers. Changing a collection never silently refreshes a board. Snapshots retain the original annual sequence and statistics. The project database identifies itself as `GameTierList.ReplayProject` v1. The separate `.gamerankx` archive imports to a new folder. Do not open or upgrade data from other applications or older branches.
+
+### Local package
+
+Run `./tools/release/Build-Release.ps1` from the active solution in PowerShell 7. It creates a new self-contained x64 folder and ZIP, includes applicable notices, refuses collisions and uploads nothing. For a revision-stamped package run in a clean source archive of the commit and supply `-Revision` with the full SHA, `-OutputDirectory` with a fresh destination and optional `-PackageSource` with the populated cache path. The preview was built from an archive containing only `game/`. The self-contained desktop test runner used copies of the packaged DLLs in an isolated folder. Verify the executable version, unpacked file hashes, ZIP checksum and absence of project data or credentials before handing it over.
+
+## Historical root solution
+
+The following commands, branch conventions, milestones and schema versions are historical GT-05 notes. Use the conversion instructions above for active work.
 
 ## One task at a time
 
@@ -65,7 +100,7 @@ The [public import tests](../tests/GameTierList.Infrastructure.Tests/ReplayImpor
 
 Record the number of tests actually executed and any skips. When configuring Windows CI, mirror the locked commands with read-only repository permissions and no provider secrets. Add packaging after GT-06. No hosted jobs or release triggers are configured.
 
-### Offscreen preview
+### GT-05 offscreen preview
 
 The [desktop tests](../tests/GameTierList.Desktop.Tests/ReplayWindowTests.cs) build the actual window on a WPF dispatcher without showing it. They read a temporary synthetic page, check visible AppIDs and warnings, and verify layout at two sizes. A fake transport and browser action exercise paste, year detection, **Import games**, duplicate clicks, cancellation and explicit fallback. To inspect just the app content, run this after the desktop test project builds.
 

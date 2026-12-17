@@ -1,8 +1,34 @@
 # Roadmap
 
+## Active conversion preview
+
+Development moved to `gt-anime-base`. GT-06 on the earlier UI is paused. The previous branch `gt-05-boards` stays at `e1f5a400b043d024933024ef1b0f0ff5810b07ad`. Its existing ZIP from `7e38699` still hashes to `F68FCEF99C182761C4397D4B576AA1EF9F2E373D50EC1788D65B9DAB747AA5B1`. No project or settings migration is part of this preview.
+
+| Step | Evidence |
+| --- | --- |
+| Source checkpoint | `eccbef2` contains 189 verified tracked inputs from AnimeTierlist main at `4c7bf58`. The unmodified copy built independently. See [reuse](REUSE.md#active-source). |
+| Converted application | `a0233b7` starts with the original project shell, views, sessions and export code. Annual Replay and provider adapters use the GT-05 rules. [Picker](images/conversion-projects.png), [review](images/conversion-review.png), [collection](images/conversion-collection.png) and [board](images/conversion-board.png) are synthetic offscreen renders. |
+| Local build | `fc3e07c` corrects the packaging script. Version 0.1.0-preview.1 is self-contained for Windows x64. All 267 unpacked files matched the ZIP. SHA-256 `E19125949D428C47EB5843C943824C87D9654FB0BE283DC88B40BB836A8E519E`. |
+| Verification | Locked restore from the cache, single-worker rebuild, zero warnings or errors, 453 offline cases passed with no skips. All 13 desktop cases also passed against the packaged DLLs, including six game-flow cases. [Commands](WORKFLOW.md#conversion-checks). |
+
+### What to try
+
+Create a project, review a Replay, adjust inclusion and use optional details lookup. Try both collection views, the inspector, search and Games only. Create multiple boards, edit tiers, rank games, make board-only copies, undo and redo. Change collection details and review board updates. Export PNG, covers or a portable archive. Reopen offline.
+
+### Remaining verification
+
+- The conversion uses fresh local projects and its own archive format. Legacy file import, GT-05 table header sorting and the optional Steam installation scanner are outside this preview.
+- No live requests, real keys, user captures or account data were used. Service access, data coverage across years and languages, and image rights remain uncertain. Missing details keep the original annual row.
+- The converted suite includes session fault injection and storage round trips. It has no new process-kill campaign. Physical input, native dialogs, assistive technology and multi-monitor DPI need hands-on checks. Offscreen source comparisons do not prove complete interaction parity.
+- Keep the next iteration on the converted application. Collect workflow feedback before resuming the old backlog.
+
+## Earlier GT-05 implementation log
+
+The remaining plan and milestone sequence describe the archived implementation. They are retained for evidence about the donor logic and previous builds.
+
 The first release takes a year of play from Steam Replay to an exported tier board. A named project holds several collections and boards. GameTierList manages the files and saves edits automatically. Missing store pages or artwork must never block ranking.
 
-## Current position
+## Position at GT-05
 
 | Work | State | Evidence |
 | --- | --- | --- |
