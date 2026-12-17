@@ -29,6 +29,12 @@ Keep AnimeTierlist's project and editing workflow in the converted solution. Imp
 
 **Identity.** All placements, copies, occurrences and choices use [GameId](../game/src/GameTierList.Core/Catalogue.cs). A local-only game uses a random GUID. A Steam game has a distinct reserved GUID namespace and a real, positive AppID from an import or explicit user confirmation. Titles have no matching authority. Collection history and choices are scoped separately from identity. Use only a separate, versioned import path into a fresh root for any future migration. Never upgrade older folders in place.
 
+## Current additions
+
+- [Manual commands](../game/src/GameTierList.Application/Session/LibraryCommands.cs) attach immutable title sources without a Replay year. Progress and backup cover references live on each collection entry.
+- [Gallery](../game/src/GameTierList.Desktop/ViewModels/CollectionGallery.cs) stages normalized pixels and rechecks the selected entry before applying. Storage and archives reference the active original, the backup and any board pins separately.
+- [Combined years](../game/src/GameTierList.Application/Session/CombinedYears.cs) groups only identical imported IDs. The new snapshot carries independent per-source play records, including missing values. Annual totals are scoped to a single selected source.
+
 ## GT-05 behavior to integrate
 
 Use the root implementation at `e1f5a40` as a read-only source of behavior and tests. The converted solution already contains the annual parser, HTTP clients and image handling. Avoid introducing a second editor, service layer or project writer.

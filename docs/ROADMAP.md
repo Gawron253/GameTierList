@@ -10,6 +10,9 @@ The active Windows preview is **0.1.0-preview.4** on `gt-anime-base`. Build [gam
 | --- | --- | --- |
 | Projects | Create and reopen named projects, switch collections and boards, change theme and density, undo across the project, autosave, retry or discard failed saves. | Only the current v3 format can be opened or imported. |
 | Steam Replay | A link supplies its year. Saved HTML uses **File year**. Review annual rows, totals, classifications and individual checkboxes before creating a collection. | Coverage across years, languages and browser save modes is unverified. |
+| Manual collections · GT-08 | Title-only games, confirmed AppIDs, scoped status and independent replaying and 100% flags. | Typed IDs are user-confirmed. Matching never uses titles. |
+| Portraits · GT-09 | Preview local images and explicit online options, restore one original offline. | New online requests require missing art. |
+| Combined years · GT-10 | Independent combined copies, year filter, per-source totals and game statistics. | Source changes require recombining. Release dates are unknown. |
 | Collections | Grid and list, inspector, title edits, manual order, search, inclusion, cover and device filters, bulk actions and **Games only**. | Sorting and filters are temporary. Clear both to move games. |
 | Details · GT-04C implemented | Request missing names and portraits from experimental key-free Steam Store, names from Wikidata, or grids from SteamGridDB with a key. Local covers work offline. | Live Steam coverage is unverified. Gallery results depend on the selected provider. |
 | Boards and updates · GT-07 corrected | Multiple independent rankings, editable tiers, keyboard and drag controls, numbered copies and pinned titles and covers. Same-year Replay review and board updates are separate. | Order and annual fact changes are reported separately. |
@@ -91,6 +94,9 @@ Include regression checks for the completed exports. Verify PNG output with and 
 
 | Step | Evidence |
 | --- | --- |
+| GT-10 · `7f92180` | [Year selection](images/preview4-choose-years-904.png) and [personal statistics](images/preview4-year-stats-1240.png). The two focused year flows, 23 core board/refresh checks, 35 storage/asset/export checks and 27 desktop cases passed. The [full locked rebuild](WORKFLOW.md#conversion-checks) had zero warnings and errors. All 495 offline cases passed with no skips. |
+| Preview 4 · `7f92180` | ZIP SHA-256 `FE388D996EDC927A53D04C9CBB4D22B4831114F28E869350A985EF1A554E363F`. All 267 files matched the unpacked build. All 27 packaged desktop tests passed. Four synthetic renders including [manual games](images/preview4-manual-games-1240.png) and [cover choices](images/preview4-cover-choices-904.png) matched full-suite hashes. Earlier checkpoint and release ZIP hashes stayed unchanged. Live services and physical input remain untested. |
+| GT-08 follow-up · `563b3b3` | Verified the SQLite version header before first close, a title-only cover export manifest and backup recovery without a board pin. |
 | GT-08 · `8df72ac` | [Manual games and progress](#gt-08-manual-collections-and-game-progress). Preview 3 checkpoint ZIP SHA-256 `A16BF1919CB22A7792E63A15DD802123FEB518A05481240388A9DA8CC6F3D12D`. |
 | GT-09 · `fb00741` | [Cover choice and restore](#gt-09-cover-choices). 148 provider checks and 23 desktop checks passed with no skips. |
 | GT-04C · `58c5c60` | [Synthetic Steam lookup](#gt-04c-steam-lookup-validation) and Windows x64 preview 0.1.0-preview.2. Locked cached restore and single-worker rebuild succeeded with zero warnings and errors. All 483 offline tests and all 16 desktop cases against packaged DLLs passed with no skips. |

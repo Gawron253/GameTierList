@@ -16,6 +16,8 @@ Choose **Manual collection**, give it a name and add games by title. An optional
 
 Select a game and open the inspector with **F4**. Set Backlog, Playing, Completed or Dropped, or leave status unset. Replaying and 100% are independent. Use **Filters** to find those games. Progress is specific to the collection.
 
+[Manual collection and progress](docs/images/preview4-manual-games-1240.png)
+
 ### Import your games
 
 Paste a public Steam Replay link and choose **Import games**. The link supplies the year. Leave **Games Played** blank unless you want to compare a number from the original page. To use a saved page offline, set **File year** and choose **Saved HTML**.
@@ -32,11 +34,15 @@ Regular games start checked. Demos and playtests start unchecked. Decide whether
 
 In the inspector, **Choose cover** previews local images before **Use cover** saves your selection. For a missing portrait, choose Steam Store or SteamGridDB, then **Start lookup**. SteamGridDB can return three options. To try online alternatives when a cover already exists, confirm **Keep backup and clear**. **Restore original** works offline. A board keeps its pinned image until you review **Update**.
 
+[Portrait choices](docs/images/preview4-cover-choices-904.png)
+
 ### Combine years
 
 Choose **New collection → Combine years**, select at least two Replay collections and review the match counts. Steam AppID determines matches. The copy uses the first available name and cover in source order. Inclusion carries over if any source includes the game. Progress starts unset. Changes to a source do not update this copy.
 
 Use **Year totals** to compare the sources and select a game to see each year's sessions, playtime share and devices. An em dash means unknown. Overlapping sources stay separate. Playtime percentages are never added across years.
+
+[Select years](docs/images/preview4-choose-years-904.png) · [Inspect annual statistics](docs/images/preview4-year-stats-1240.png)
 
 ### Find and arrange games
 

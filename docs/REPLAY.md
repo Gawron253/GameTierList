@@ -59,6 +59,10 @@ Each board has a separate **Update** action. Review membership and choose whethe
 
 The test checks the saved hashes, exact center pixels of the three normalized 200 × 300 images, names, order and inclusion after reopening with no additional requests. It covers both 600 × 900 and 300 × 450 input. These fixture outcomes do not estimate Steam coverage.
 
+### Combining yearly collections
+
+A new combined snapshot copies separate source rows for each matching Steam AppID. Matching across selected collections is explicit. No network request is involved. Keep the original year, source name, inclusion, last-seen flag and nullable statistics per record. Same-year collections appear separately. Never add playtime shares or use a year played as a release date. No later changes propagate between these collections. Manual collections have no Replay observations and are excluded from this picker.
+
 ## Verification limits
 
 [Offline tests](WORKFLOW.md#conversion-checks) use synthetic pages and mock services. They cannot establish real title and portrait coverage, access rules, localized counts, omitted flags, treatment of playtests, older years, browser save modes, or service availability. The [earlier observations](history/REPLAY.md#follow-up-compatibility-and-metadata) are historical. Record any separately authorized compatibility evidence as non-identifying outcomes, never as a personal Replay fixture.
