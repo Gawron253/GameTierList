@@ -26,6 +26,7 @@ public sealed class TransferFixture : IAsyncLifetime
     }
 }
 
+[Collection(typeof(IsolatedWorkerTestsGroup))]
 public sealed class TransferTests(TransferFixture fixture) : IClassFixture<TransferFixture>, IDisposable
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

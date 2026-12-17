@@ -4,6 +4,12 @@ using GameTierList.Infrastructure.Storage;
 
 namespace GameTierList.Infrastructure.Tests;
 
+// Do not launch a redirected process while another test has a native decoder file
+// open. A child inheriting an open handle can outlive that test's temporary folder.
+[CollectionDefinition(DisableParallelization = true)]
+public sealed class IsolatedWorkerTestsGroup;
+
+[Collection(typeof(IsolatedWorkerTestsGroup))]
 public sealed class RecoveryTests
 {
     [Theory]
