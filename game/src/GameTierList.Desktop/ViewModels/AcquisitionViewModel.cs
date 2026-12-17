@@ -18,6 +18,7 @@ public sealed partial class PreviewEntryItem : ObservableObject
     public string Title => Observation.Titles.Displayed;
     public int Ordinal => Observation.Ordinal + 1;
     public string Stats => Observation.Description;
+    public string AccessibleName => $"{Title}, Steam AppID {Observation.Item}, {Stats}";
     public bool Pending => Include is null;
     public bool CanChoose { get; init; } = true;
     [ObservableProperty]
@@ -57,6 +58,42 @@ public sealed partial class AcquisitionViewModel(ProjectViewModel project) : Obs
     private bool _isFetching;
 
     public ObservableCollection<PreviewEntryItem> PreviewEntries { get; } = [];
+    [ObservableProperty] private string _reviewSearch = "";
+    [ObservableProperty] private string _reviewKind = "All types";
+    [ObservableProperty] private bool _undecidedOnly;
+    [ObservableProperty] private IReadOnlyList<PreviewEntryItem> _reviewRows = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasUndecided))] private int _undecidedCount;
+    public bool HasUndecided => UndecidedCount > 0;
+    public IReadOnlyList<string> ReviewKinds { get; } = ["All types", "Game", "Demo", "Playtest", "Unclassified"];
+
+    partial void OnReviewSearchChanged(string value) => FilterReview();
+    partial void OnReviewKindChanged(string value) => FilterReview();
+    partial void OnUndecidedOnlyChanged(bool value)
+    {
+        if (value)
+        {
+            ReviewSearch = "";
+            ReviewKind = ReviewKinds[0];
+        }
+        FilterReview();
+    }
+
+    private void FilterReview()
+    {
+        string text = ReviewSearch.Trim();
+        ReviewRows = UndecidedOnly ? PreviewEntries.Where(e => e.Pending).ToArray() :
+            PreviewEntries.Where(e => (ReviewKind == ReviewKinds[0] || e.Observation.Kind?.ToString() == ReviewKind) &&
+                (e.Title.Contains(text, StringComparison.OrdinalIgnoreCase) || e.Observation.Item.ToString().Contains(text, StringComparison.Ordinal))).ToArray();
+    }
+
+    [RelayCommand]
+    private void ClearReviewFilters()
+    {
+        ReviewSearch = "";
+        ReviewKind = ReviewKinds[0];
+        UndecidedOnly = false;
+    }
+
     public bool Updating => _update.HasValue;
     public string CreateLabel => Updating ? "Review update" : "Create collection";
     public string Heading => Updating ? "Update collection from Steam Replay" : "New collection";
@@ -110,6 +147,9 @@ public sealed partial class AcquisitionViewModel(ProjectViewModel project) : Obs
         _version++;
         _preview = null;
         PreviewEntries.Clear();
+        ClearReviewFilters();
+        ReviewRows = [];
+        UndecidedCount = 0;
         HasPreview = Reviewed = NeedsReview = false;
         Failure = null;
         CreateCommand.NotifyCanExecuteChanged();
@@ -225,6 +265,7 @@ public sealed partial class AcquisitionViewModel(ProjectViewModel project) : Obs
                     CanChoose = prior == null || !prior.ContainsKey(e.Observation.AppId),
                 });
             }
+            FilterReview();
             HasPreview = true;
             UpdateSummary();
         }
@@ -243,9 +284,15 @@ public sealed partial class AcquisitionViewModel(ProjectViewModel project) : Obs
     private void UpdateSummary()
     {
         if (_preview == null) return;
+        UndecidedCount = PreviewEntries.Count(e => e.Pending);
+        if (UndecidedOnly)
+        {
+            if (UndecidedCount == 0) ClearReviewFilters();
+            else FilterReview();
+        }
         string count = _preview.GamesPlayed?.ToString(CultureInfo.CurrentCulture) ?? "unknown";
         PreviewSummary = $"{_preview.Year}   ·   {_preview.Regular.Length} games   ·   Games Played {count}   ·   " +
-            $"{PreviewEntries.Count(e => e.Include == true)} included   ·   {PreviewEntries.Count(e => e.Pending)} undecided";
+            $"{PreviewEntries.Count(e => e.Include == true)} included   ·   {UndecidedCount} undecided";
         CreateCommand.NotifyCanExecuteChanged();
     }
 

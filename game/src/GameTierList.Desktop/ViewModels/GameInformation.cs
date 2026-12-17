@@ -74,7 +74,7 @@ public sealed partial class CollectionViewModel
             }
             var merged = new StoreOverview(Overview?.Description ?? result.Description,
                 Overview?.Developers ?? result.Developers, Overview?.SteamRelease ?? result.SteamRelease, result.Retrieved);
-            if (Overview == (merged with { Retrieved = Overview?.Retrieved ?? result.Retrieved }))
+            if (Overview is { } saved && saved == (merged with { Retrieved = saved.Retrieved }))
             {
                 InfoMessage = "No additional details returned. Your saved information is unchanged.";
                 return;

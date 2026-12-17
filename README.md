@@ -2,7 +2,7 @@
 
 Turn your Steam Replay into tier boards on Windows. The app uses AnimeTierlist's project picker, collections and ranking controls. Your changes save automatically and you can continue offline.
 
-**Preview 0.1.0-preview.5 for Windows x64.** Extract the whole ZIP to a new writable folder and start a fresh project. Keep older GameTierList and AnimeTierlist projects in their original apps. This version cannot import them.
+**Preview 0.1.0-preview.6 for Windows x64.** Extract the whole ZIP to a new writable folder and start a fresh project. Keep older GameTierList and AnimeTierlist projects in their original apps. This version cannot import them.
 
 ## Try it
 
@@ -18,13 +18,17 @@ Select a game and open the inspector with **F4**. Set Backlog, Playing, Complete
 
 [Manual collection and progress](docs/images/preview4-manual-games-1240.png)
 
+### Review a Replay
+
+Search by title or AppID, or select a type. **Undecided** (Alt+D) clears those filters and shows every game waiting for a choice. After the last decision the full list returns. Only your choices affect inclusion. Count review remains separate.
+
 ### Import a library and inspect game details
 
 **New collection → Import library** reads one UTF-8 JSON file offline. Use **File examples** to copy a sample. Steam accepts a saved GetOwnedGames response. GOG and Epic use GameTierList's own interchange format. The app does not connect to your accounts or read launcher caches. A file can only show the games listed in it. Maximum 20,000 games and 16 MiB.
 
 Search by name or ID. Clear a checkbox to leave a game out. Hidden checked games still count. **Create collection** imports the selected games in file order with no play history. GOG and Epic games default to **Keep separate**. For an identical title already in your project, choose a Steam AppID only after checking the edition. This enables Steam lookups. The original collection stays unchanged.
 
-In the inspector choose **Game details & links**. **Look up Steam details** sends one AppID to Steam for a missing overview. Choose **Apply** to keep it offline. Steam release and year played are different. Add genres, engine, HDR and ultrawide yourself. The three website buttons open in your browser and send the AppID to that site. Steam screenshots stay on the store page.
+In the inspector choose **Game details & links**. **Look up Steam details** sends one AppID to Steam for a missing overview. Choose **Apply** to keep it offline. Steam release and year played are different. Retry incomplete Steam details to fill gaps. Add genres, engine, HDR and ultrawide yourself. Combined collections copy the newest notes and prefer a dated Steam release when available. The three website buttons open in your browser and send the AppID to that site. Steam screenshots stay on the store page.
 
 [Game details](docs/images/preview5-game-info-904.png) · [Steam library](docs/images/preview5-steam-library-904.png) · [GOG editions](docs/images/preview5-GOG-matches-1240.png) · [Epic editions](docs/images/preview5-Epic-matches-904.png)
 
@@ -79,7 +83,7 @@ Changes save inside the project. Wait for **Saved**, then choose **Close project
 ## Export and back up
 
 - **Export PNG** saves a picture of your board. Include Unranked if you want it in the picture. Every game in the picture needs a usable cover. If export is blocked, add the missing art in the collection, then choose **Update** on the board and fill missing covers.
-- **Export covers** saves the included games' images in collection order with a manifest. Filters do not change the export. All included covers must be available.
+- **Export covers** saves the included games' images in collection order with a manifest recording source credit and the SteamGridDB grid ID when available. Filters do not change the export. All included covers must be available.
 - **Export project** creates a portable `.gamerankx` backup. Use **Import project** on the start screen to open a separate copy. Keep backups private. They can contain play records, excluded games and artwork.
 
 The app stores projects under `GameTierListDataV4/game-projects` beside the executable by default. Keep the entire data folder or export a project before switching builds.

@@ -50,9 +50,9 @@ Use the root implementation at `e1f5a40` as a read-only source of behavior and t
 
 ### Tests worth recovering
 
-At `eccbef2:game/tests`, the original solution included `CollectionTests`, `CollectionWorkflowTests`, `BoardWorkflowTests`, `ExportWorkflowTests`, `UiDesignAndFunctionalityTests`, `SqliteProjectStoreTests`, `ProjectArchiveTests` and `ProcessKillTests`. The converted suite covers parts of those flows through new cases. Restore scenarios against the game schema and commands, using synthetic data. Check actual persisted values and files, including failure paths. The [crash worker](../game/tests/GameTierList.CrashWorker/Program.cs) alone does not demonstrate recovery.
+At `eccbef2:game/tests`, the original solution included `CollectionTests`, `CollectionWorkflowTests`, `BoardWorkflowTests`, `ExportWorkflowTests`, `UiDesignAndFunctionalityTests`, `SqliteProjectStoreTests`, `ProjectArchiveTests` and `ProcessKillTests`. The converted suite covers parts of those flows through new cases. Restore scenarios against the game schema and commands, using synthetic data. Check actual persisted values and files, including failure paths. The [crash worker](../game/tests/GameTierList.CrashWorker/Program.cs) now supports [checkpoint tests](../game/tests/GameTierList.Infrastructure.Tests/RecoveryTests.cs). The test holds a private pipe at a known SQLite write or after commit, checks the lock and terminates only its own worker. [Transfer cases](../game/tests/GameTierList.Infrastructure.Tests/TransferTests.cs) use generated archives.
 
-The [old design notes](history/REUSE.md) retain source decisions and provider research. Their one-card limit, older archive assumptions and selective port plan apply only to GT-05. See [current priorities](ROADMAP.md#next-development-sequence).
+The [old design notes](history/REUSE.md) retain source decisions and provider research. Their one-card limit, older archive assumptions and selective port plan apply only to GT-05. See [current priorities](ROADMAP.md#development-sequence).
 
 ## Steam Store Browse
 

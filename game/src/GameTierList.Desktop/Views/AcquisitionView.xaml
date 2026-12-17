@@ -57,9 +57,9 @@
                         <Button Content="Open Steam Replay" Command="{Binding BrowserCommand}"/>
                         <Button Content="Saved HTML…" Command="{Binding SavedCommand}" Margin="8,0"/>
                         <Label Content="File year" Target="{Binding ElementName=YearBox}"/>
-                        <TextBox x:Name="YearBox" Width="65" MaxLength="4" Text="{Binding YearText, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox x:Name="YearBox" AutomationProperties.Name="File year" Width="65" MaxLength="4" Text="{Binding YearText, UpdateSourceTrigger=PropertyChanged}"/>
                         <Label Content="Games Played (optional)" Target="{Binding ElementName=CountBox}" Margin="8,0,0,0"/>
-                        <TextBox x:Name="CountBox" Width="64" Text="{Binding CountText, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox x:Name="CountBox" AutomationProperties.Name="Games Played" Width="64" Text="{Binding CountText, UpdateSourceTrigger=PropertyChanged}"/>
                     </WrapPanel>
                     <ProgressBar Margin="0,6,0,0" IsIndeterminate="True" Visibility="{Binding IsFetching, Converter={StaticResource Visible}}"/>
 
@@ -93,40 +93,59 @@
         <Border Background="{DynamicResource Brush.BgSurface}" BorderBrush="{DynamicResource Brush.BorderSubtle}"
                 BorderThickness="1" CornerRadius="8" Padding="4"
                 Visibility="{Binding HasPreview, Converter={StaticResource Visible}}">
-            <ListBox ItemsSource="{Binding PreviewEntries}" BorderThickness="0" Background="Transparent"
-                     AutomationProperties.Name="Preview in annual Replay order"
-                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
-                <ListBox.ItemTemplate>
-                    <DataTemplate DataType="{x:Type vm:PreviewEntryItem}">
-                        <Grid Margin="2,1">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="46" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock FontFamily="{StaticResource Font.Mono}" FontSize="12" Opacity="0.82"
-                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
-                                       Text="{Binding Ordinal, StringFormat=#{0}}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" FontSize="13" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
-                        <StackPanel Grid.Column="2" Orientation="Horizontal">
-                            <TextBlock Text="{Binding Stats}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="8,0"/>
-                            <CheckBox IsEnabled="{Binding CanChoose}" IsChecked="{Binding Include}" Content="Include" VerticalAlignment="Center">
-                                <CheckBox.Style>
-                                    <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Pending}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </CheckBox.Style>
-                            </CheckBox>
-                            <Button Content="Include" Command="{Binding AcceptCommand}" Visibility="{Binding Pending, Converter={StaticResource Visible}}"/>
-                            <Button Content="Skip" Command="{Binding SkipCommand}" Margin="8,0" Visibility="{Binding Pending, Converter={StaticResource Visible}}"/>
-                        </StackPanel>
-                        </Grid>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="4,2,4,5">
+                    <Button DockPanel.Dock="Right" Content="Clear" Command="{Binding ClearReviewFiltersCommand}" Margin="6,0,0,0" AutomationProperties.Name="Clear review filters"/>
+                    <ToggleButton DockPanel.Dock="Right" Style="{StaticResource ChipToggleStyle}" IsChecked="{Binding UndecidedOnly}" IsEnabled="{Binding HasUndecided}" Margin="6,0,0,0"
+                                  ToolTip="Show all games awaiting a decision, regardless of search or type (Alt+D)" AutomationProperties.Name="Show all undecided games">
+                        <AccessText Text="{Binding UndecidedCount, StringFormat='Un_decided ({0})'}"/>
+                    </ToggleButton>
+                    <TextBlock DockPanel.Dock="Right" Margin="8,0" VerticalAlignment="Center" Style="{StaticResource Text.Caption}"
+                               Text="{Binding ReviewRows.Count, StringFormat={}{0} shown}"/>
+                    <Grid>
+                        <Grid.Style><Style TargetType="Grid"><Style.Triggers>
+                            <DataTrigger Binding="{Binding UndecidedOnly}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+                        </Style.Triggers></Style></Grid.Style>
+                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="142"/></Grid.ColumnDefinitions>
+                        <TextBox Text="{Binding ReviewSearch, UpdateSourceTrigger=PropertyChanged}" views:TextBoxAssist.Placeholder="Find title or AppID" AutomationProperties.Name="Find Replay game"/>
+                        <ComboBox Grid.Column="1" Margin="6,0,0,0" ItemsSource="{Binding ReviewKinds}" SelectedItem="{Binding ReviewKind}" AutomationProperties.Name="Replay game type"/>
+                    </Grid>
+                </DockPanel>
+                <ListBox ItemsSource="{Binding ReviewRows}" BorderThickness="0" Background="Transparent"
+                         AutomationProperties.Name="Preview in annual Replay order"
+                         VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:PreviewEntryItem}">
+                            <Grid Margin="2,1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="46" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock FontFamily="{StaticResource Font.Mono}" FontSize="12" Opacity="0.82"
+                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                           Text="{Binding Ordinal, StringFormat=#{0}}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" FontSize="13" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+                            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                <TextBlock Text="{Binding Stats}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="8,0"/>
+                                <CheckBox AutomationProperties.Name="{Binding AccessibleName, StringFormat=Include {0}}" IsEnabled="{Binding CanChoose}" IsChecked="{Binding Include}" Content="Include" VerticalAlignment="Center">
+                                    <CheckBox.Style>
+                                        <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Pending}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </CheckBox.Style>
+                                </CheckBox>
+                                <Button Content="Include" AutomationProperties.Name="{Binding AccessibleName, StringFormat=Include {0}}" Command="{Binding AcceptCommand}" Visibility="{Binding Pending, Converter={StaticResource Visible}}"/>
+                                <Button Content="Skip" AutomationProperties.Name="{Binding AccessibleName, StringFormat=Skip {0}}" Command="{Binding SkipCommand}" Margin="8,0" Visibility="{Binding Pending, Converter={StaticResource Visible}}"/>
+                            </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
         </Border>
     </DockPanel>
     <DockPanel Margin="18,12" Visibility="{Binding Combining, Converter={StaticResource Visible}}">
@@ -206,7 +225,7 @@
                         <CheckBox DockPanel.Dock="Left" VerticalAlignment="Center" IsChecked="{Binding Keep}" AutomationProperties.Name="{Binding Name}" Margin="0,0,8,0"/>
                         <ComboBox DockPanel.Dock="Right" VerticalAlignment="Center" ItemsSource="{Binding Editions}"
                                   IsSynchronizedWithCurrentItem="False" SelectedIndex="{Binding EditionIndex, Mode=TwoWay}" IsEnabled="{Binding Keep}" Width="220" Margin="8,0,0,0"
-                                  AutomationProperties.Name="Steam edition match" Visibility="{Binding CanLink, Converter={StaticResource Visible}}"/>
+                                  AutomationProperties.Name="{Binding Identity, StringFormat=Steam edition match for {0}}" Visibility="{Binding CanLink, Converter={StaticResource Visible}}"/>
                         <StackPanel>
                             <TextBlock Text="{Binding Name}" TextWrapping="Wrap" Style="{StaticResource Text.BodyStrong}"/>
                             <TextBlock Text="{Binding Identity}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap"/>

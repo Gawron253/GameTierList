@@ -80,6 +80,26 @@ Check game-info, steam-library, GOG-matches and Epic-matches at both widths. Ver
 
 Run `./tools/release/Build-Release.ps1` from the active solution in PowerShell 7. It creates a new self-contained x64 folder and ZIP, includes applicable notices, refuses collisions and uploads nothing. For a revision-stamped package run in a clean source archive of the commit and supply `-Revision` with the full SHA, `-OutputDirectory` with a fresh destination and optional `-PackageSource` with the populated cache path. The preview was built from an archive containing only `game/`. The self-contained desktop test runner used copies of the packaged DLLs in an isolated folder. Verify the executable version, unpacked file hashes, ZIP checksum and absence of project data or credentials before handing it over.
 
+### Verify a committed preview
+
+From the repository root in PowerShell 7.4 or newer, set the session SDK on PATH, use the cached dependencies and choose a fresh destination. [Test-Preview.ps1](../game/tools/release/Test-Preview.ps1) snapshots the committed game tree, calls the existing package builder, checks version, guide, notices, checksum and every ZIP member, then runs the self-contained desktop tests using copies of the packaged DLLs in a separate folder. Its RID-specific restore only touches the source snapshot. Run only on a trusted local revision. The script leaves all earlier packages alone.
+
+```powershell
+./game/tools/release/Test-Preview.ps1 -Revision (git rev-parse HEAD) -OutputDirectory (Join-Path $PWD 'artifacts')
+```
+
+With a built solution, run these from game/ for GT-16. The recovery tests start a local worker executable from the normal sibling bin directory. Allow test processes and redirected pipes. No existing app process is selected. Set GTL_PREVIEW_IMAGES to an isolated folder to record screenshots and library-timings.txt. Timings are observations, with no machine-specific pass threshold.
+
+```powershell
+dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.RecoveryTests
+dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.TransferTests
+dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.Exports.ExportTests
+dotnet test --project tests/GameTierList.Infrastructure.Tests --no-build --filter-class GameTierList.Infrastructure.Tests.Session.ProjectSessionTests
+dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-method 'GameTierList.Desktop.Tests.GameFlowTests.Release*'
+dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-method 'GameTierList.Desktop.Tests.GameFlowTests.DamagedProjects*'
+dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-method 'GameTierList.Desktop.Tests.GameFlowTests.SteamLibraryAtLimit'
+```
+
 ## Release checks
 
 Use a fresh build directory and synthetic projects. Record pass, failure or untested for each row in the [verification record](ROADMAP.md#verification-record). The preview has passed automated offline checks. The following list defines the remaining work before a wider release.

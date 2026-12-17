@@ -303,6 +303,8 @@ internal sealed class DesktopHarness : IAsyncDisposable
 internal sealed class HeldCommitStore(IProjectStore inner) : IProjectStore
 {
     private TaskCompletionSource _release = CompletedSource();
+    private int _fail;
+    public void FailOnce() => Interlocked.Exchange(ref _fail, 1);
 
     /// <summary>Holds every later commit until the returned action runs.</summary>
     public Action Hold()
@@ -317,6 +319,7 @@ internal sealed class HeldCommitStore(IProjectStore inner) : IProjectStore
     public async Task CommitAsync(ProjectChange change, CancellationToken cancellationToken)
     {
         await Volatile.Read(ref _release).Task.WaitAsync(cancellationToken);
+        if (Interlocked.Exchange(ref _fail, 0) != 0) throw new ProjectStoreException("Synthetic failure.");
         await inner.CommitAsync(change, cancellationToken);
     }
 

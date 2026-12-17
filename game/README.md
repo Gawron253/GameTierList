@@ -9,13 +9,15 @@ Extract the entire ZIP into a new writable folder and run **GameTierList.exe**. 
 5. Choose **Create board**. Drag games or select one and press a tier number. **0** returns a game to Unranked. **F1** shows the shortcuts. Boards remember their own titles and covers until you review **Update**.
 6. Wait for **Saved** before closing. Reopen this copy of the app to continue offline. Use **Update from Replay** for a newer copy of the same year. Update each board separately.
 
+Use **Undecided** (Alt+D) in Replay review to find all remaining decisions across filters. Acknowledging a count warning remains separate.
+
 ## Libraries and game details
 
 **New collection → Import library** reads one UTF-8 JSON file offline. Use **File examples** to copy a sample. Steam accepts a saved GetOwnedGames response. GOG and Epic use GameTierList's own interchange format. The app does not connect to your accounts or read launcher caches. A file can only show the games listed in it. Maximum 20,000 games and 16 MiB.
 
 Search by name or ID. Clear a checkbox to leave a game out. Hidden checked games still count. **Create collection** imports the selected games in file order with no play history. GOG and Epic games default to **Keep separate**. For an identical title already in your project, choose a Steam AppID only after checking the edition. This enables Steam lookups. The original collection stays unchanged.
 
-In the inspector choose **Game details & links**. **Look up Steam details** sends one AppID to Steam for a missing overview. Choose **Apply** to keep it offline. Steam release and year played are different. Add genres, engine, HDR and ultrawide yourself. The three website buttons open in your browser and send the AppID to that site. Steam screenshots stay on the store page.
+In the inspector choose **Game details & links**. **Look up Steam details** sends one AppID to Steam for a missing overview. Choose **Apply** to keep it offline. Steam release and year played are different. Retry incomplete Steam details to fill gaps. Add genres, engine, HDR and ultrawide yourself. Combined collections copy the newest notes and prefer a dated Steam release when available. The three website buttons open in your browser and send the AppID to that site. Steam screenshots stay on the store page.
 
 ## Covers and years
 
@@ -26,7 +28,7 @@ In the inspector choose **Choose cover**. Add local images or start an explicit 
 ## Export and back up
 
 - **Export PNG** saves a picture of your board. Every game in the picture needs a usable cover. Add missing art in the collection, then use **Update** on the board to fill missing covers. You can omit Unranked from the picture.
-- **Export covers** saves all included games' covers in order with a manifest. Filtering the list leaves this scope unchanged.
+- **Export covers** saves all included games' covers in order with a manifest recording source credit and the SteamGridDB grid ID when available. Filtering the list leaves this scope unchanged.
 - **Export project** writes a portable `.gamerankx` backup with play records and artwork. **Import project** on the start screen creates a new project from it. Keep archives private. GT-05 and AnimeTierlist files are incompatible.
 
 **Privacy**  Import games requests only the Replay and permitted Steam redirects. Lookup sends missing game IDs for the whole collection, including hidden and excluded games, to the selected service. Image requests use its approved CDN. Only SteamGridDB's API receives its key. Local projects retain game details, annual facts and chosen images. Keep them private and only share artwork you have permission to use.
