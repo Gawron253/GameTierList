@@ -17,6 +17,9 @@
             <Label x:Name="FieldLabel" Target="{Binding ElementName=InputBox}" Margin="0,0,0,4" />
             <TextBox x:Name="InputBox" AutomationProperties.LabeledBy="{Binding ElementName=FieldLabel}" TextChanged="OnInputChanged" />
             <TextBlock x:Name="NoteText" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed" />
+            <CheckBox x:Name="ExtraChoice" Margin="0,10,0,0" Visibility="Collapsed">
+                <TextBlock x:Name="ChoiceLabel" TextWrapping="Wrap"/>
+            </CheckBox>
         </StackPanel>
     </DockPanel>
 </Window>

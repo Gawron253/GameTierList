@@ -6,7 +6,7 @@ using GameTierList.Core;
 
 namespace GameTierList.Desktop.ViewModels;
 
-public enum GameColumn { Title, AppID, Included, Type, Sessions, Playtime }
+public enum GameColumn { Title, AppID, Included, Type, Sessions, Playtime, Status }
 
 public sealed partial class CollectionViewModel
 {
@@ -27,6 +27,7 @@ public sealed partial class CollectionViewModel
     public bool IsSorted => SortColumn.HasValue;
     public bool HasViewChanges => IsSorted || IsFiltered;
     public string SortLabel => IsSorted ? $"{SortColumn} {(Descending ? "↓" : "↑")}" : "";
+    internal GameId[] VisibleGameOrder() => View.Cast<EntryViewModel>().Select(e => e.Item).ToArray();
     public string RangeHint => !_ids.Valid || !_sessions.Valid || !_playtime.Valid
         ? "Invalid range. Try 2..10, >=2 or ? for missing."
         : IsReplay ? "Use 2..10 for a range, >=2 for a minimum or ? for missing. Playtime is in percent."
@@ -67,6 +68,7 @@ public sealed partial class CollectionViewModel
             && _playtime.Matches(facts?.TotalPlaytimePercentageX100 / 100m);
     }
 
+    [RelayCommand]
     public void SortBy(GameColumn column)
     {
         if (SortColumn == column && Descending) ClearSort();
@@ -119,6 +121,7 @@ public sealed partial class CollectionViewModel
                 GameColumn.Title => Direction(StringComparer.CurrentCultureIgnoreCase.Compare(a.Title, b.Title)),
                 GameColumn.AppID => CompareNumber(a.Item.SteamId, b.Item.SteamId),
                 GameColumn.Included => Direction(a.Included.CompareTo(b.Included)),
+                GameColumn.Status => Direction(a.Status.CompareTo(b.Status)),
                 GameColumn.Type => Direction(string.CompareOrdinal(a.Facts.Kind.ToString(), b.Facts.Kind.ToString())),
                 GameColumn.Sessions => CompareNumber(left?.TotalSessions, right?.TotalSessions),
                 GameColumn.Playtime => CompareNumber(left?.TotalPlaytimePercentageX100, right?.TotalPlaytimePercentageX100),

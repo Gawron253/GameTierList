@@ -459,9 +459,9 @@ public partial class CollectionView : UserControl
 
     private void OnCollectionMoreClick(object sender, RoutedEventArgs e)
     {
-        if (CollectionMoreButton.ContextMenu is { } menu)
+        if (sender is Button { ContextMenu: { } menu } button)
         {
-            menu.PlacementTarget = CollectionMoreButton;
+            menu.PlacementTarget = button;
             menu.DataContext = DataContext;
             menu.IsOpen = true;
         }

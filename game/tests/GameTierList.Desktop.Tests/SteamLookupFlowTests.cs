@@ -92,9 +92,9 @@ public sealed class SteamLookupFlowTests
             var file = Path.Combine(root.FullName, "replay.html");
             await File.WriteAllTextAsync(file, DesktopHarness.Page(5));
             await acq.ReadAsync(file, CancellationToken.None);
-            acq.PreviewEntries[1].Include = false;
             acq.CreateCommand.Execute(null);
             var vm = Assert.IsType<CollectionViewModel>(project.Content);
+            vm.Entries[1].Included = false; // Saved but excluded from ranking. Lookup still includes it.
             vm.SelectedEntry = vm.Entries[3];
             vm.TitleOverrideText = "Personal edit";
             vm.SetTitleOverrideCommand.Execute(null);

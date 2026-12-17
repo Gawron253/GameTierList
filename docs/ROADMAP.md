@@ -1,21 +1,21 @@
 # GameTierList development plan
 
-**Preview 6.1 keeps draft notes open when a lookup filters out the game.** Desktop and clean-profile checks remain open. Live compatibility still needs separate authorization.
+**Preview 7 saves only checked Replay games and lets the collection view set the order for Unranked.** Desktop and clean-profile checks remain open. Live compatibility still needs separate authorization.
 
-The active Windows preview is **0.1.0-preview.6.1** on `gt-anime-base`. Build [game/GameTierList.slnx](../game/GameTierList.slnx). The [root solution](../GameTierList.slnx) and [GT-05 history](history/ROADMAP.md) are preserved for reference. Its old “next” labels do not schedule work. Keep both data formats separate.
+The active Windows preview is **0.1.0-preview.7**. Build [game/GameTierList.slnx](../game/GameTierList.slnx). The [root solution](../GameTierList.slnx) and [GT-05 history](history/ROADMAP.md) are preserved for reference. Its old “next” labels do not schedule work. Keep both data formats separate.
 
 ## What the preview already does
 
 | Area | Available today | Current limits |
 | --- | --- | --- |
 | Projects | Create and reopen named projects, switch collections and boards, change theme and density, undo across the project, autosave, retry or discard failed saves. | Only the current v4 format can be opened or imported. |
-| Steam Replay | A link supplies its year. Saved HTML uses **File year**. Search the review, filter by type and choose **Undecided** to see outstanding decisions. Count review remains independent. | Coverage across years, languages and browser save modes is unverified. |
+| Steam Replay | Detect the year from a link or set **File year** for HTML. Skip demos and playtests together. Save only checked games after reviewing the annual count and unresolved rows. | Coverage across years, languages and browser save modes is unverified. |
 | Manual collections · GT-08 | Title-only games, confirmed AppIDs, scoped status and independent replaying and 100% flags. | Typed IDs are user-confirmed. Matching never uses titles. |
 | Portraits · GT-09 | Preview local images and explicit online options, restore one original offline. | New online requests require missing art. |
 | Combined years · GT-10 | Independent combined copies, year filter, per-source totals and game statistics. | Source changes require recombining. Steam release dates depend on a separate lookup. |
 | Library files · GT-13 and GT-14 | Review Steam, GOG or Epic JSON, search by title or ID, omit entries and explicitly link matching editions. | File-based only. No account sync or IGDB integration. |
 | Game information · GT-12 | Fixed AppID links, staged Steam overview and dated technical notes. | Browser screenshots only. Technical notes are personal. |
-| Collections | Grid and list, inspector, title edits, manual order, search, inclusion, cover and device filters, bulk actions and **Games only**. | Sorting and filters are temporary. Clear both to move games. |
+| Collections | Sort and filter in the grid or list. Use the displayed order for a new board or explicitly reorder Unranked on an existing board. | The board saves its order. Clear sorting and filters to drag collection entries manually. |
 | Details · GT-04C implemented | Request missing names and portraits from experimental key-free Steam Store, names from Wikidata, or grids from SteamGridDB with a key. Local covers work offline. | Live Steam coverage is unverified. Gallery results depend on the selected provider. |
 | Boards and updates · GT-07 corrected | Multiple independent rankings, editable tiers, keyboard and drag controls, numbered copies and pinned titles and covers. Same-year Replay review and board updates are separate. | Order and annual fact changes are reported separately. |
 | PNG export · GT-06 complete | [Export PNG](../README.md#export-and-back-up) writes a board image with or without Unranked. The inherited renderer fits portraits without stretching them. | As in AnimeTierlist, every game included in the image needs a usable cover. |
@@ -58,6 +58,10 @@ The [refresh comparison](../game/src/GameTierList.Core/Collections.cs) matches b
 All 23 focused core and six desktop flow cases passed. Cancelling preserved the exact project state. Applying preserved both ranked boards, including duplicate copies. No live Replay was used. GT-15 follows.
 
 ## GT-15 Review and sort games
+
+**Preview 7.** In [Replay review](REPLAY.md#annual-count-and-review), unchecked games are omitted before project storage. The [Sort menu](../game/src/GameTierList.Desktop/Views/CollectionView.xaml) adds progress status and works on posters too. New boards start with visible included games in displayed order, with an option to add the other included games afterward in manual order. **Use collection order** on an existing board puts matches first after confirmation. The remaining cards keep their relative order. No changes to membership, numbered copies, ranked placements, titles or covers.
+
+The [selection tests](../game/tests/GameTierList.Desktop.Tests/SelectionOrderTests.cs) cover manual collections, Replay updates, SQLite contents, adding filtered games at the end, ranked cards, copies, undo, redo and reopening. The [project flow](../game/tests/GameTierList.Desktop.Tests/GameFlowTests.cs) checks archive transfer and lookup requests. Locked restore and clean rebuild succeeded with zero warnings and errors. All 45 focused desktop cases, 29 transfer and session cases and 563 full offline cases passed. The focused cases are part of the full suite. Inspected synthetic views at 904 × 530 and 1240 × 820.
 
 The [collection list](../game/src/GameTierList.Desktop/Views/CollectionView.xaml) sorts by title, AppID, inclusion, type, sessions or playtime. Click once for ascending, again for descending, then again to clear. Missing play values stay last. Equal values follow the manual order. Filters support inclusive ranges, comparisons, missing statistics and missing names. View state stays outside project history and storage.
 

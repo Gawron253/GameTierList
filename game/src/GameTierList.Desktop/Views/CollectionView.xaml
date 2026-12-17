@@ -198,7 +198,7 @@
                 <!-- Right primary action bar -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Style="{StaticResource PrimaryButton}" Content="Create _board..." Command="{Binding PromptCreateBoardCommand}"
-                            Margin="0,0,6,0" ToolTip="Create a new ranking board from all included games" />
+                            Margin="0,0,6,0" ToolTip="Start Unranked with the visible, included games in the order shown. You can add the rest at the end." />
                     <Button Content="Find names &amp; covers…" Command="{Binding ToggleLookupCommand}" Margin="0,0,6,0"
                             Visibility="{Binding IsFetchingDetails, Converter={StaticResource Hidden}}" />
                     <Button Style="{StaticResource DangerButton}" Content="Stop details" Command="{Binding FetchDetailsCancelCommand}" Margin="0,0,6,0"
@@ -310,6 +310,23 @@
                                      Content="{Binding AttentionChipLabel}"
                                      Visibility="{Binding NeedsAttentionCount, Converter={StaticResource IfAny}}" />
 
+                        <Button Style="{StaticResource SubtleButton}" Click="OnCollectionMoreClick" Content="Sort ▾"
+                                AutomationProperties.Name="Sort collection" Margin="0,2,4,2" Padding="5,3"
+                                ToolTip="Choose a key to sort. Choose it again to reverse, then clear. New boards use this order.">
+                            <Button.ContextMenu>
+                                <ContextMenu Placement="Bottom">
+                                    <MenuItem Header="Title" Command="{Binding SortByCommand}" CommandParameter="{x:Static vm:GameColumn.Title}"/>
+                                    <MenuItem Header="Steam AppID" Command="{Binding SortByCommand}" CommandParameter="{x:Static vm:GameColumn.AppID}"/>
+                                    <MenuItem Header="Status" Command="{Binding SortByCommand}" CommandParameter="{x:Static vm:GameColumn.Status}"/>
+                                    <MenuItem Header="Included" Command="{Binding SortByCommand}" CommandParameter="{x:Static vm:GameColumn.Included}"/>
+                                    <MenuItem Header="Type" Visibility="{Binding IsReplay, Converter={StaticResource Visible}}" Command="{Binding SortByCommand}" CommandParameter="{x:Static vm:GameColumn.Type}"/>
+                                    <MenuItem Header="Sessions" Visibility="{Binding IsReplay, Converter={StaticResource Visible}}" Command="{Binding SortByCommand}" CommandParameter="{x:Static vm:GameColumn.Sessions}"/>
+                                    <MenuItem Header="Playtime" Visibility="{Binding IsReplay, Converter={StaticResource Visible}}" Command="{Binding SortByCommand}" CommandParameter="{x:Static vm:GameColumn.Playtime}"/>
+                                    <Separator/>
+                                    <MenuItem Header="Manual order" Command="{Binding ClearSortCommand}"/>
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
                         <!-- Annual and column filters open in the row below -->
                         <Button Style="{StaticResource SubtleButton}" Command="{Binding ToggleDetailFiltersCommand}" Margin="0,2,4,2" Padding="5,3" FontSize="12"
                                 Content="{Binding DetailFiltersLabel}" AutomationProperties.Name="Show details filters"

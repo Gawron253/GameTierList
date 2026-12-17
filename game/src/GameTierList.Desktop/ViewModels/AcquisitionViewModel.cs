@@ -70,12 +70,41 @@ public sealed partial class AcquisitionViewModel(ProjectViewModel project) : Obs
         }
     }
     [ObservableProperty] private bool _undecidedOnly;
+    [ObservableProperty] private bool _gamesOnly;
+    private bool _changingSelection;
+    private readonly HashSet<PreviewEntryItem> _hiddenSelections = [];
     [ObservableProperty] private IReadOnlyList<PreviewEntryItem> _reviewRows = [];
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasUndecided))] private int _undecidedCount;
     public bool HasUndecided => UndecidedCount > 0;
     public IReadOnlyList<string> ReviewKinds { get; } = ["All types", "Game", "Demo", "Playtest", "Unclassified"];
 
     partial void OnReviewSearchChanged(string value) => FilterReview();
+    partial void OnGamesOnlyChanged(bool value)
+    {
+        _changingSelection = true;
+        try
+        {
+            if (value)
+            {
+                ReviewKind = ReviewKinds[0];
+                foreach (var row in PreviewEntries.Where(r => r.CanChoose && r.Include == true &&
+                    r.Observation.Kind is GameKind.Demo or GameKind.Playtest))
+                {
+                    _hiddenSelections.Add(row);
+                    row.Include = false;
+                }
+            }
+            else
+            {
+                foreach (var row in _hiddenSelections) row.Include = true;
+                _hiddenSelections.Clear();
+            }
+        }
+        finally { _changingSelection = false; }
+        FilterReview();
+        UpdateSummary();
+    }
+
     partial void OnUndecidedOnlyChanged(bool value)
     {
         if (value)
@@ -90,7 +119,8 @@ public sealed partial class AcquisitionViewModel(ProjectViewModel project) : Obs
     {
         string text = ReviewSearch.Trim();
         ReviewRows = UndecidedOnly ? PreviewEntries.Where(e => e.Pending).ToArray() :
-            PreviewEntries.Where(e => (ReviewKind == ReviewKinds[0] || e.Observation.Kind?.ToString() == ReviewKind) &&
+            PreviewEntries.Where(e => (!GamesOnly || e.Observation.Kind is not (GameKind.Demo or GameKind.Playtest)) &&
+                (ReviewKind == ReviewKinds[0] || e.Observation.Kind?.ToString() == ReviewKind) &&
                 (e.Title.Contains(text, StringComparison.OrdinalIgnoreCase) || e.Observation.Item.ToString().Contains(text, StringComparison.Ordinal))).ToArray();
     }
 
@@ -155,6 +185,8 @@ public sealed partial class AcquisitionViewModel(ProjectViewModel project) : Obs
         _version++;
         _preview = null;
         PreviewEntries.Clear();
+        _hiddenSelections.Clear();
+        GamesOnly = false;
         ClearReviewFilters();
         ReviewRows = [];
         UndecidedCount = 0;
@@ -285,13 +317,13 @@ public sealed partial class AcquisitionViewModel(ProjectViewModel project) : Obs
         finally
         {
             IsFetching = false;
-            if (_version == version) ProgressText = HasPreview ? Updating ? "Current inclusion is preserved. Choose which new games to include. Review changes before applying." : "Annual order preserved. No additional downloads." : "Nothing was saved.";
+            if (_version == version) ProgressText = HasPreview ? Updating ? "Existing games stay. Only checked new games will be added." : "Only checked games will be saved, including checked games hidden by search or type." : "Nothing was saved.";
         }
     }
 
     private void UpdateSummary()
     {
-        if (_preview == null) return;
+        if (_preview == null || _changingSelection) return;
         UndecidedCount = PreviewEntries.Count(e => e.Pending);
         if (UndecidedOnly)
         {
@@ -300,7 +332,7 @@ public sealed partial class AcquisitionViewModel(ProjectViewModel project) : Obs
         }
         string count = _preview.GamesPlayed?.ToString(CultureInfo.CurrentCulture) ?? "unknown";
         PreviewSummary = $"{_preview.Year}   ·   {_preview.Regular.Length} games   ·   Games Played {count}   ·   " +
-            $"{PreviewEntries.Count(e => e.Include == true)} included   ·   {UndecidedCount} undecided";
+            $"{PreviewEntries.Count(e => e.Include == true)} of {PreviewEntries.Count} checked   ·   {UndecidedCount} undecided";
         CreateCommand.NotifyCanExecuteChanged();
     }
 
@@ -321,6 +353,13 @@ public sealed partial class AcquisitionViewModel(ProjectViewModel project) : Obs
         if (Updating)
         {
             if (!state.Collections.TryGetValue(id, out var collection)) { Failure = "Collection unavailable."; return; }
+            var existing = collection.Entries.Select(e => e.Item).ToHashSet();
+            if (!snapshot.Rows.Any(row => row.Included || existing.Contains(row.Item)))
+            {
+                Failure = "No existing games match this Replay. Select at least one new game or cancel the update.";
+                return;
+            }
+            snapshot = snapshot.KeepSelectedGames(existing);
             var changes = CollectionOperations.PreviewRefresh(collection, snapshot, state.Observation);
             var review = new RefreshReviewViewModel(collection, snapshot, changes, state);
             if (project.App.Dialogs?.ShowRefreshReview(review) != true) return;
@@ -339,6 +378,7 @@ public sealed partial class AcquisitionViewModel(ProjectViewModel project) : Obs
                 Failure = "Choose a unique collection name.";
                 return;
             }
+            snapshot = snapshot.KeepSelectedGames();
             result = project.Execute("Create collection", s => s.WithSnapshot(snapshot).WithCollection(CollectionOperations.Create(id, name, snapshot)));
         }
         if (result is SessionResult.Accepted)

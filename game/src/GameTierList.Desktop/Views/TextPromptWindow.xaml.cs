@@ -21,6 +21,15 @@ public partial class TextPromptWindow : Window
     /// <summary>Trimmed text value entered by the user.</summary>
     public string Value => InputBox.Text.Trim();
 
+    public bool OptionChecked => ExtraChoice.IsChecked == true;
+
+    public void ShowOption(string label)
+    {
+        ChoiceLabel.Text = label;
+        AutomationProperties.SetName(ExtraChoice, label);
+        ExtraChoice.Visibility = Visibility.Visible;
+    }
+
     /// <summary>Populates labels, initial text, and optional scope note.</summary>
     public void Configure(string title, string description, string fieldLabel, string initialValue, string confirmButtonText, string? note)
     {

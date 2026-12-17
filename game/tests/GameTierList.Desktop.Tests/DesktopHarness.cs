@@ -122,9 +122,12 @@ internal sealed class FakeDialogs : IDialogService
     public bool OpenGameLink(Uri destination) { OpenedUrls.Add(destination); return true; }
     public List<Uri> OpenedUrls { get; } = [];
 
-    public string? PromptText(string title, string description, string fieldLabel, string initialValue, string confirmButtonText, string? note = null)
+    public bool CheckPromptOption { get; set; }
+    public string? PromptText(string title, string description, string fieldLabel, string initialValue, string confirmButtonText,
+        string? note = null, PromptOption? extraChoice = null)
     {
         Questions.Add(title);
+        if (extraChoice != null) extraChoice.Checked = CheckPromptOption;
         return PromptResult;
     }
 

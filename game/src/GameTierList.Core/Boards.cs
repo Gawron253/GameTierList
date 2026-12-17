@@ -273,16 +273,33 @@ public static class BoardOperations
     ];
 
     /// <summary>
-    /// Creates a board with every included collection entry unranked, in effective collection order,
-    /// pinning each entry's resolved title and current cover.
+    /// Pin included games in the chosen view order, or manual order when no view was supplied.
     /// </summary>
-    public static BoardState Create(BoardId id, string name, CollectionState collection, Func<CollectionEntry, ResolvedTitle> resolveTitle, Func<AssetHash, bool> isAssetValid, ImmutableArray<Tier> tiers)
+    public static BoardState Create(BoardId id, string name, CollectionState collection, Func<CollectionEntry, ResolvedTitle> resolveTitle,
+        Func<AssetHash, bool> isAssetValid, ImmutableArray<Tier> tiers, IReadOnlyList<GameId>? viewOrder = null)
     {
         ArgumentNullException.ThrowIfNull(collection);
         ArgumentNullException.ThrowIfNull(resolveTitle);
         ArgumentNullException.ThrowIfNull(isAssetValid);
-        var entries = collection.IncludedEntries.Select(e => Pin(e, resolveTitle, isAssetValid)).ToImmutableArray();
+        var source = collection.IncludedEntries;
+        if (viewOrder != null)
+        {
+            var byId = collection.Entries.ToDictionary(e => e.Item);
+            source = viewOrder.Select(item => byId[item]).Where(e => e.Included);
+        }
+        var entries = source.Select(e => Pin(e, resolveTitle, isAssetValid)).ToImmutableArray();
         return new BoardState(id, collection.Id, name, tiers, entries, ImmutableDictionary<TierId, ImmutableArray<BoardEntryKey>>.Empty);
+    }
+
+    /// <summary>Prioritize matches, keeping copies together and unmatched games in their previous order.
+    /// Changing the seed never moves anything between tiers or replaces pinned titles or covers.</summary>
+    public static BoardState UseCollectionOrder(BoardState board, IReadOnlyList<GameId> viewOrder)
+    {
+        ArgumentNullException.ThrowIfNull(board);
+        ArgumentNullException.ThrowIfNull(viewOrder);
+        var positions = viewOrder.Select((item, index) => (item, index)).ToDictionary(x => x.item, x => x.index);
+        var entries = board.Entries.OrderBy(e => positions.GetValueOrDefault(e.Item, int.MaxValue)).ToImmutableArray();
+        return board.Entries.SequenceEqual(entries) ? board : board.With(entries: entries);
     }
 
     public static BoardState Rename(BoardState board, string name)

@@ -2,7 +2,7 @@
 
 Turn your Steam Replay into tier boards on Windows. The app uses AnimeTierlist's project picker, collections and ranking controls. Your changes save automatically and you can continue offline.
 
-**Preview 0.1.0-preview.6.1 for Windows x64.** Extract the whole ZIP to a new writable folder and start a fresh project. Keep older GameTierList and AnimeTierlist projects in their original apps. This version cannot import them.
+**Preview 0.1.0-preview.7 for Windows x64.** Extract the whole ZIP to a new writable folder. Create a project or import a copy of a v4 `.gamerankx` project. Leave older formats and AnimeTierlist projects in their original apps.
 
 ## Try it
 
@@ -36,17 +36,19 @@ In the inspector choose **Game details & links**. **Look up Steam details** send
 
 Paste a public Steam Replay link and choose **Import games**. The link supplies the year. Leave **Games Played** blank unless you want to compare a number from the original page. To use a saved page offline, set **File year** and choose **Saved HTML**.
 
-Regular games start checked. Demos and playtests start unchecked. Decide whether to include each unclassified game. Review any warning about totals. If the number you typed conflicts with the headline, check it or clear it and import again. Choose **Create collection**. You can fill in missing names and covers next.
+Regular games start checked. Demos and playtests start unchecked. Toggle **Skip demos & playtests** to hide both types and uncheck them together. Turning it off restores their previous checks. Decide each unclassified row separately.
 
-![Annual review](docs/images/preview6-review-1240.png)
+**Create collection** saves only checked games, including checked rows hidden by search or the type filter. Unchecked games stay out of the project and lookup requests. You can add them later through **Update from Replay**. The count warning still checks the full year. If you typed a number that conflicts with the headline, check or clear it and import again.
 
-[See how to resolve undecided games](docs/images/preview6-review-decisions-904.png)
+![Replay review with one game unchecked](docs/images/preview7-review-1240.png)
+
+[See how to resolve undecided games](docs/images/preview7-review-decisions-904.png)
 
 ### Find names and covers
 
 **Find names & covers** opens a separate lookup. Only **Start lookup** sends missing AppIDs, including hidden and excluded rows, to the chosen provider. Steam Store is experimental and needs no Steam installation or key. Wikidata supplies names only. SteamGridDB requires your own key. You can also edit names and choose local cover images. See [privacy and limits](docs/REPLAY.md#optional-online-details).
 
-![Game collection with inspector](docs/images/conversion-collection.png)
+![Game collection with inspector](docs/images/preview7-collection-1240.png)
 
 In the inspector, **Choose cover** previews local images before **Use cover** saves your selection. For a missing portrait, choose Steam Store or SteamGridDB, then **Start lookup**. SteamGridDB can return three options. To try online alternatives when a cover already exists, confirm **Keep backup and clear**. **Restore original** works offline. A board keeps its pinned image until you review **Update**.
 
@@ -62,21 +64,25 @@ Use **Year totals** to compare the sources and select a game to see each year's 
 
 ### Find and arrange games
 
-Switch between posters and the list. Click **Title**, **AppID**, **Included**, **Type**, **Sessions** or **Playtime** to sort. Click again to reverse, then once more to return to manual order. **#** always shows manual position. Missing play values stay last.
+Use **Sort** in either view for title, AppID, status or inclusion. Replay collections also offer type, sessions and playtime. Choose the same key again to reverse the order, then once more to clear it. List headers still work. **#** always shows manual position. Missing play values stay last.
 
 Open **Filters** to combine title, AppID, inclusion, type, sessions, playtime and device filters with search. Try `2..10` for an inclusive range, `>=5` for a minimum or `?` for a missing name or statistic. Playtime uses percentages. **Include shown** and **Exclude shown** apply to every match, including games offscreen. **Games only** excludes demos, playtests and unclassified entries across the whole collection. Undo restores those choices.
 
-Use **Clear filters** and **Clear sort** before dragging to change order. View changes are temporary. Board creation and exports always use the manual sequence.
+Clear filters and sorting before dragging to change manual order. Unchecking a game **after** creation keeps it in the collection but leaves it off new boards. Collection cover exports still use manual order.
 
-[Sorted list](docs/images/preview2-sorting-1240.png) · [Combined filters](docs/images/preview2-filtering-1240.png) · [Narrow window](docs/images/preview2-filtering-904.png)
+[Sorted list](docs/images/preview7-sorting-1240.png) · [Combined filters](docs/images/preview7-filtering-904.png) · [See which games will go on the board](docs/images/preview7-board-source-904.png)
 
 ### Rank your games
 
-Choose **Create board** to rank the included games. Drag a game into a tier or select it and press a tier number. **0** returns it to Unranked. **F1** shows the shortcuts. Make additional boards to try other rankings.
+**Create board** puts the visible, included games into Unranked in the order shown. For example, filter to Completed and choose **Playtime** twice to rank your most-played finished games first. To keep the other included games too, check the option to append them in manual order.
+
+On an existing board, choose **Use collection order** in Unranked and confirm. Matching games come first. The rest keep their relative order. No game is added or removed, and ranked cards stay in place. Undo reverses this change. Each board remembers its order after you clear the filters or restart the app.
+
+Drag a game into a tier or select it and press a tier number. **0** returns it to Unranked. **F1** shows the shortcuts.
 
 Each board keeps its own titles, covers and placements. Use **Update from Replay** on the collection to review a newer copy of the same year. Use **Update** on a board to bring in collection changes, including missing covers. A change to one board leaves the others alone.
 
-![Tier board](docs/images/conversion-board.png)
+![Tier board with Use collection order in Unranked](docs/images/preview7-board-1240.png)
 
 ### Save and reopen a collection
 

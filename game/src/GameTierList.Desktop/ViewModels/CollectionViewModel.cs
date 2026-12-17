@@ -111,6 +111,9 @@ public sealed partial class CollectionViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(FilterSummary), nameof(IncludeVisibleLabel), nameof(ExcludeVisibleLabel))]
     private int _visibleCount;
 
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(FilterSummary))]
+    private int _visibleIncludedCount;
+
     [ObservableProperty]
     private bool _showDetailFilters;
 
@@ -361,8 +364,8 @@ public sealed partial class CollectionViewModel : ObservableObject
     public int DesiredThumbnailHeight => ThumbnailLoader.BucketHeight(
         (int)Math.Ceiling((ViewMode == CollectionViewMode.List ? 60.0 : PosterHeight) * _dpiScale));
 
-    public string FilterSummary => $"{VisibleCount} of {TotalCount} games" +
-        (IsSorted ? $"   ·   {SortLabel}" : "") + "   ·   Manual moves paused";
+    public string FilterSummary => $"{VisibleCount} shown   ·   {VisibleIncludedCount} for board" +
+        (IsSorted ? $"   ·   {SortLabel}" : "");
 
     internal ProjectServices Services => _project.Services;
 
@@ -666,29 +669,35 @@ public sealed partial class CollectionViewModel : ObservableObject
         IsRenamingInline = false;
     }
 
-    /// <summary>Opens a themed prompt to name and create a new board from all included games.</summary>
+    /// <summary>Preview the exact scope of the new board before pinning games.</summary>
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private async Task PromptCreateBoardAsync()
     {
         var suggestion = string.IsNullOrWhiteSpace(NewBoardName) ? $"{Name} ranking" : NewBoardName;
-        var countLabel = IncludedCount == 1 ? "1 game" : $"{IncludedCount} games";
-        var note = IncludedCount == 0
-            ? "0 games are currently included. You can still create an empty board and update it later, or include games first."
-            : $"Includes {countLabel} in manual order. Sorting and filters only affect the view.";
+        var source = _project.Session.Current.Collection(Id);
+        var visibleOrder = VisibleGameOrder();
+        int count = VisibleIncludedCount;
+        int hidden = IncludedCount - count;
+        var countLabel = count == 1 ? "1 game" : $"{count} games";
+        var note = count == 0 ? "No included games are visible. The board starts empty unless you add games."
+            : $"Unranked starts with {countLabel} in the order shown ({(IsSorted ? SortLabel : "manual order")}).";
+        var option = hidden > 0 ? new PromptOption(hidden == 1
+            ? "Add the other included game at the end"
+            : $"Add the other {hidden} included games at the end in manual order") : null;
         var chosen = _project.App.Dialogs?.PromptText(
-            "Create board from included games",
+            "Create board",
             $"Create a new ranking board from '{Name}'.",
             "Board _name",
             suggestion,
             "Create board",
-            note);
+            note, option);
         if (string.IsNullOrWhiteSpace(chosen))
         {
             return;
         }
 
         NewBoardName = chosen;
-        await CreateBoardAsync();
+        await CreateBoardFromViewAsync(source, visibleOrder, option?.Checked == true);
     }
 
     [RelayCommand]
@@ -929,20 +938,31 @@ public sealed partial class CollectionViewModel : ObservableObject
 
     private bool CanUseNewCover() => SelectedCoverBroken && OfferThumbnail is not null && !_project.EditsSuspended;
 
-    /// <summary>Creates a board with every included show unranked in collection order, pinning titles and intact covers.</summary>
+    /// <summary>Snapshot the visible order before checking covers, including rows outside the viewport.</summary>
     [RelayCommand(CanExecute = nameof(CanCreateBoard))]
-    private async Task CreateBoardAsync()
+    private Task CreateBoardAsync() => CreateBoardFromViewAsync(
+        _project.Session.Current.Collection(Id), VisibleGameOrder(), false);
+
+    private async Task CreateBoardFromViewAsync(CollectionState collection, GameId[] visibleOrder, bool appendHidden)
     {
         var state = _project.Session.Current;
-        if (!state.Collections.TryGetValue(Id, out var collection))
+        if (!state.Collections.TryGetValue(Id, out var current) || !ReferenceEquals(current, collection))
         {
+            _project.Status = "The collection changed. Check the visible games and create the board again.";
             return;
         }
 
+        var visible = visibleOrder.ToHashSet();
+        GameId[] order = appendHidden
+            ? [.. visibleOrder, .. collection.IncludedEntries.Where(e => !visible.Contains(e.Item)).Select(e => e.Item)]
+            : visibleOrder;
+        var name = NewBoardName.Trim();
         IReadOnlySet<AssetHash> intact;
         try
         {
-            intact = await AssetChecks.IntactAsync(Services.Assets, collection.IncludedEntries.Where(e => e.Cover is not null).Select(e => state.Assets[e.Cover!.Asset]), _project.Lifetime);
+            intact = await AssetChecks.IntactAsync(Services.Assets, collection.IncludedEntries
+                .Where(e => (appendHidden || visible.Contains(e.Item)) && e.Cover is not null)
+                .Select(e => state.Assets[e.Cover!.Asset]), _project.Lifetime);
         }
         catch (OperationCanceledException)
         {
@@ -955,11 +975,12 @@ public sealed partial class CollectionViewModel : ObservableObject
         }
 
         var id = BoardId.New();
-        var name = NewBoardName.Trim();
         var result = _project.Execute($"Create board '{name}'", s =>
         {
-            var current = s.Collection(Id);
-            return s.WithBoard(BoardOperations.Create(id, name, current, e => s.ResolveTitle(current, e), intact.Contains, BoardOperations.DefaultTiers()));
+            if (!ReferenceEquals(s.Collection(Id), collection) || !visibleOrder.SequenceEqual(VisibleGameOrder()))
+                throw new InvalidOperationException("The collection or view changed. Check the visible games and create the board again.");
+            return s.WithBoard(BoardOperations.Create(id, name, collection, e => s.ResolveTitle(collection, e), intact.Contains,
+                BoardOperations.DefaultTiers(), order));
         });
         if (result is SessionResult.Accepted)
         {
@@ -1083,7 +1104,8 @@ public sealed partial class CollectionViewModel : ObservableObject
 
     private void UpdateVisibleCount()
     {
-        VisibleCount = IsFiltered ? View.Cast<object>().Count() : Entries.Count;
+        VisibleCount = ((ListCollectionView)View).Count;
+        VisibleIncludedCount = IsFiltered ? View.Cast<EntryViewModel>().Count(row => row.Included) : IncludedCount;
     }
 
     private void NotifyMutationCommands()

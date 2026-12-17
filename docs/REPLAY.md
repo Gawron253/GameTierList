@@ -29,7 +29,11 @@ The [year-specific headline](../game/src/GameTierList.Infrastructure/ReplayHeadl
 | Entered total conflicts with a verified headline | The reader rejects the conflict. Correct or clear the optional count and import again. |
 | Empty result, malformed data or incorrect year | No collection is created. |
 
-**Create collection** requires a unique valid name, at least one included game and completed review. The [annual snapshot](../game/src/GameTierList.Core/Source.cs) keeps typed facts and the initial choices. The project keeps subsequent edits separately. Do not retain the share link, account identifiers, raw HTML or credentials in a project, archive, screenshot or test log.
+**Skip demos & playtests** hides and unchecks those rows across the whole preview. Turning it off restores their previous checks. Search and type filters alone only change what is visible. Use **Undecided** to resolve unclassified games separately.
+
+**Create collection** requires a unique valid name, at least one checked game and completed review. Validate the full year first. Only checked rows go into the saved [snapshot](../game/src/GameTierList.Core/Source.cs), collection, lookup scope and archive. Preserve their original Replay positions and the full count decision. A later **Exclude** in the collection keeps the game available for editing and excludes it from new rankings.
+
+Do not retain the share link, account identifiers, raw HTML or credentials in a project, archive, screenshot or test log.
 
 ## Optional online details
 
@@ -49,7 +53,7 @@ Inside a collection choose **Find names & covers**. Opening this panel makes no 
 
 ## Reviewed updates
 
-Choose **Update from Replay** in the collection menu. Import the same year, select new entries and choose **Review update**. Existing inclusion choices stay in place. Newly discovered games start excluded or undecided. Missing entries remain flagged in the collection. Keep manual order or adopt source order, then choose **Apply update**. The [refresh logic](../game/src/GameTierList.Core/Collections.cs) preserves custom titles and selected art. The review compares play facts by AppID and shows source order separately. A missing value differs from zero or false.
+Choose **Update from Replay** in the collection menu. Import the same year, select new entries and choose **Review update**. Existing games stay in the collection, including those marked excluded. Previously skipped games can be added here. Only checked new entries are added. Missing entries remain flagged in the collection. Keep manual order or adopt source order, then choose **Apply update**. The [refresh logic](../game/src/GameTierList.Core/Collections.cs) preserves custom titles and selected art. The review compares play facts by AppID and shows source order separately. A missing value differs from zero or false.
 
 Each board has a separate **Update** action. Review membership and choose whether to keep pins, fill only missing or damaged covers, or refresh all titles and covers. Updating one board leaves the others untouched.
 

@@ -26,11 +26,15 @@ internal static class ProjectReader
     {
         var snapshots = ImmutableDictionary.CreateBuilder<SnapshotId, SourceSnapshot>();
         var byId = new Dictionary<string, List<SourceOccurrence>>();
+        var selections = new Dictionary<string, ReplayStorage>();
         foreach (var r in Rows(c, "SELECT snapshot_id,ordinal,game_id,facts,title,included,annual_records,product FROM occurrences ORDER BY snapshot_id,ordinal"))
         {
             var id = r.GetString(0);
             if (!byId.TryGetValue(id, out var rows)) byId[id] = rows = [];
-            var facts = r.IsDBNull(3) ? null : JsonSerializer.Deserialize<ReplayGame>((byte[])r.GetValue(3));
+            var data = r.IsDBNull(3) ? null : (byte[])r.GetValue(3);
+            var facts = data == null ? null : JsonSerializer.Deserialize<ReplayGame>(data);
+            if (rows.Count == 0 && data != null && ReplayStorage.Read(data) is { } selection)
+                selections.Add(id, selection);
             rows.Add(new SourceOccurrence(games[r.GetString(2)], r.GetInt32(1), facts, NullableString(r, 4), r.GetBoolean(5),
                 r.IsDBNull(6) ? default : JsonSerializer.Deserialize<ImmutableArray<YearRecord>>((byte[])r.GetValue(6)), NullableString(r, 7)));
         }
@@ -38,8 +42,11 @@ internal static class ProjectReader
         foreach (var r in Rows(c, "SELECT id,year,played,manual,reviewed,combined,library FROM snapshots"))
         {
             var id = new SnapshotId(Guid.Parse(r.GetString(0)));
+            var rows = byId.GetValueOrDefault(r.GetString(0)) ?? [];
+            var selection = selections.GetValueOrDefault(r.GetString(0));
+            selection?.Restore(rows);
             snapshots.Add(id, new SourceSnapshot(id, new AcquisitionContext(r.IsDBNull(1) ? null : r.GetInt32(1), r.GetBoolean(5), (LibraryStore)r.GetInt32(6)),
-                [.. byId.GetValueOrDefault(r.GetString(0)) ?? []], r.IsDBNull(2) ? null : r.GetInt32(2), r.GetBoolean(3), r.GetBoolean(4)));
+                [.. rows], r.IsDBNull(2) ? null : r.GetInt32(2), r.GetBoolean(3), selection?.CountReviewed ?? r.GetBoolean(4), selection?.RegularCount));
         }
 
         return snapshots.ToImmutable();

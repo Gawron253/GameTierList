@@ -69,16 +69,19 @@ internal static class ProjectWriter
     private static void InsertSnapshot(SqliteConnection c, SqliteTransaction t, SourceSnapshot snapshot)
     {
         var id = snapshot.Id.ToString();
+        // Earlier v4 readers compare the headline to the retained list. The original
+        // full-year count decision is preserved by ReplayStorage for selective imports.
+        bool trimmedRegulars = snapshot.FullRegularCount is int total && total > snapshot.Rows.Count(r => r.Kind == GameKind.Game);
         Exec(c, t, "INSERT INTO snapshots VALUES ($id,$year,$played,$manual,$reviewed,$combined,$library)",
             ("$id", id), ("$year", snapshot.Context.Year), ("$played", snapshot.GamesPlayed),
-            ("$manual", snapshot.Manual), ("$reviewed", snapshot.Reviewed), ("$combined", snapshot.Context.IsCombined),
+            ("$manual", snapshot.Manual), ("$reviewed", snapshot.Reviewed || trimmedRegulars), ("$combined", snapshot.Context.IsCombined),
             ("$library", (int)snapshot.Context.Library));
         foreach (var row in snapshot.Rows)
         {
             Exec(c, t, "INSERT INTO items VALUES ($key,$steam) ON CONFLICT(game_id) DO NOTHING", ("$key", row.Item.Key), ("$steam", row.Item.SteamId));
             Exec(c, t, "INSERT INTO occurrences VALUES ($id,$pos,$app,$facts,$title,$included,$years,$product)",
                 ("$id", id), ("$pos", row.Ordinal), ("$app", row.Item.Key),
-                ("$facts", row.Annual == null ? null : JsonSerializer.SerializeToUtf8Bytes(row.Annual)), ("$title", row.EmbeddedTitle), ("$included", row.Included),
+                ("$facts", ReplayStorage.Write(snapshot, row)), ("$title", row.EmbeddedTitle), ("$included", row.Included),
                 ("$years", row.Years.IsDefaultOrEmpty ? null : JsonSerializer.SerializeToUtf8Bytes(row.Years)), ("$product", row.Product));
         }
     }

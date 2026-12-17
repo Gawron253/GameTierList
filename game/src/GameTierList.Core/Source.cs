@@ -38,13 +38,13 @@ public sealed record SourceOccurrence(GameId Item, int Ordinal, ReplayGame? Annu
     public string YearsPlayed => Years.IsDefaultOrEmpty ? "" : string.Join(", ", Years.Select(x => x.Year).Distinct().Order());
 }
 
-// One complete, reviewed year. An AppID can occur once per year and on
-// many snapshots. Only typed Replay observations enter a project.
+// Validate the full Replay before projecting the user's choices. Occurrence indexes
+// are dense inside a snapshot. Annual.SourceOrdinal is the position on Steam.
 public sealed class SourceSnapshot
 {
     private readonly Dictionary<GameId, OccurrenceRef> _first;
     public SourceSnapshot(SnapshotId id, AcquisitionContext context, ImmutableArray<SourceOccurrence> rows,
-        int? gamesPlayed, bool manual, bool reviewed)
+        int? gamesPlayed, bool manual, bool reviewed, int? fullRegularCount = null)
     {
         if (id.Value == Guid.Empty || rows.IsDefault ||
             rows.Where((row, i) => row.Ordinal != i || row.Item.LocalId == Guid.Empty ||
@@ -80,14 +80,18 @@ public sealed class SourceSnapshot
         {
             if (year is < 1900 or > 2200 || rows.IsEmpty || gamesPlayed < 0 ||
                 rows.Any(r => r.Annual is not { } play || play.AppId != r.Item.SteamId ||
-                    play.SourceOrdinal != r.Ordinal || play.TotalSessions < 0 ||
+                    play.SourceOrdinal < 0 || play.TotalSessions < 0 ||
                     play.TotalPlaytimePercentageX100 is < 0 or > 10000))
                 throw new ArgumentException("Invalid annual data.");
-            var preview = new ReplayPreview(year, rows.Select(x => x.Annual!), gamesPlayed) { IsManualCountOnly = manual };
-            if ((preview.Comparison != CountComparison.Match || manual) && !reviewed)
+            int regular = rows.Count(r => r.Kind == GameKind.Game);
+            if (fullRegularCount < regular || rows.Where((row, i) => fullRegularCount == null
+                ? row.Annual!.SourceOrdinal != i
+                : i > 0 && row.Annual!.SourceOrdinal <= rows[i - 1].Annual!.SourceOrdinal).Any())
+                throw new ArgumentException("Invalid annual selection.");
+            if ((gamesPlayed != (fullRegularCount ?? regular) || manual) && !reviewed)
                 throw new ArgumentException("Review the annual total first.");
         }
-        else if (gamesPlayed != null || manual || reviewed || rows.Any(r => r.Annual != null ||
+        else if (fullRegularCount != null || gamesPlayed != null || manual || reviewed || rows.Any(r => r.Annual != null ||
             (r.Item.SteamId == null && r.EmbeddedTitle == null)))
             throw new ArgumentException("Invalid manual source.");
         Id = id;
@@ -95,6 +99,7 @@ public sealed class SourceSnapshot
         GamesPlayed = gamesPlayed;
         Manual = manual;
         Reviewed = reviewed;
+        FullRegularCount = fullRegularCount;
         Rows = rows;
         Sequence = [.. rows.Select(r => new SequencedItem(r.Item, new OccurrenceRef(id, r.Ordinal)))];
         _first = Sequence.ToDictionary(r => r.Item, r => r.FirstOccurrence);
@@ -105,6 +110,18 @@ public sealed class SourceSnapshot
     public int? GamesPlayed { get; }
     public bool Manual { get; }
     public bool Reviewed { get; }
+    public int? FullRegularCount { get; }
+
+    public SourceSnapshot KeepSelectedGames(IReadOnlySet<GameId>? existing = null)
+    {
+        if (!Context.IsReplay) throw new InvalidOperationException("Only a Replay can be trimmed at review.");
+        var kept = Rows.Where(r => r.Included || existing?.Contains(r.Item) == true)
+            .Select((r, i) => r with { Ordinal = i }).ToImmutableArray();
+        if (kept.Length == Rows.Length) return this;
+        if (kept.IsEmpty) throw new InvalidOperationException("Select at least one game.");
+        return new SourceSnapshot(Id, Context, kept, GamesPlayed, Manual, Reviewed,
+            FullRegularCount ?? Rows.Count(r => r.Kind == GameKind.Game));
+    }
     public ImmutableArray<SourceOccurrence> Rows { get; }
     public ImmutableArray<SequencedItem> Sequence { get; }
     public int OccurrenceCount => Rows.Length;

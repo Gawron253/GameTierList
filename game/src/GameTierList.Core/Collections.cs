@@ -296,7 +296,7 @@ public static class CollectionOperations
                 }
 
                 // Order has its own comparison below. Keep all nullable play facts in record equality.
-                if (current.Annual != latest.Annual! with { SourceOrdinal = current.Ordinal })
+                if (current.Annual != latest.Annual! with { SourceOrdinal = current.Annual!.SourceOrdinal })
                 {
                     statisticChanges.Add(entry.Item);
                 }

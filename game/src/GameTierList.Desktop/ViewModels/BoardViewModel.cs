@@ -595,6 +595,27 @@ public sealed partial class BoardViewModel : ObservableObject
     private bool CanEdit() => !_project.EditsSuspended;
 
     [RelayCommand(CanExecute = nameof(CanEdit))]
+    private void UseCollectionOrder()
+    {
+        var board = _project.Session.Current.Board(Id);
+        var (order, description) = _project.CollectionOrder(Collection);
+        var next = BoardOperations.UseCollectionOrder(board, order);
+        if (ReferenceEquals(next, board))
+        {
+            _project.Status = "Order unchanged. Sort or filter the source collection first.";
+            return;
+        }
+
+        var matches = order.ToHashSet();
+        int count = board.Unranked.Count(key => matches.Contains(key.Item));
+        if (_project.App.Dialogs?.Confirm("Use collection order?",
+            $"Put the {count} matching unranked cards first in {description} from '{SourceCollectionName}'. " +
+            "Other cards follow in their current order. Ranked placements and board membership stay unchanged.") != true) return;
+        Edit("Use collection order", current => ReferenceEquals(current, board)
+            ? next : throw new InvalidOperationException("The board changed. Review the order again."));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanEdit))]
     private void Rename()
     {
         if (!string.IsNullOrWhiteSpace(RenameText) && RenameText.Trim() != Name)
@@ -811,7 +832,7 @@ public sealed partial class BoardViewModel : ObservableObject
         }
 
         if (tier.Entries.Count > 0 && _project.App.Dialogs?.Confirm("Delete tier",
-                $"Delete tier '{tier.Name}'? Its {(tier.Entries.Count == 1 ? "1 game returns" : $"{tier.Entries.Count} games return")} to Unranked in original collection order. You can undo this.") != true)
+                $"Delete tier '{tier.Name}'? Its {(tier.Entries.Count == 1 ? "1 game returns" : $"{tier.Entries.Count} games return")} to Unranked in board order. You can undo this.") != true)
         {
             return;
         }
@@ -953,6 +974,7 @@ public sealed partial class BoardViewModel : ObservableObject
         RenameCommand.NotifyCanExecuteChanged();
         DeleteCommand.NotifyCanExecuteChanged();
         ExportPngCommand.NotifyCanExecuteChanged();
+        UseCollectionOrderCommand.NotifyCanExecuteChanged();
         AddTierCommand.NotifyCanExecuteChanged();
         AppendNewTierCommand.NotifyCanExecuteChanged();
         AddTierBelowCommand.NotifyCanExecuteChanged();

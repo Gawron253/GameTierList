@@ -463,8 +463,10 @@
                                         <TextBlock Style="{StaticResource Text.Keycap}" Text="0" />
                                     </Border>
                                     <TextBlock Style="{StaticResource Text.BodyStrong}" Text="{Binding Header}" VerticalAlignment="Center" />
-                                    <TextBlock Style="{StaticResource Text.Muted}" Margin="8,0,0,0" VerticalAlignment="Center"
-                                               Text="Collection seed order (cannot reorder manually)" />
+                                    <Button Style="{StaticResource LinkButton}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                            Command="{Binding DataContext.UseCollectionOrderCommand, ElementName=Root}"
+                                            Content="Use collection order…"
+                                            ToolTip="Put games matching the collection filters first, in its current sort order. Ranked cards stay in place."/>
                                 </StackPanel>
                             </DockPanel>
                         </Border>

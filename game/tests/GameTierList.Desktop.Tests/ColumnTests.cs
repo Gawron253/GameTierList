@@ -48,8 +48,11 @@ public sealed partial class GameFlowTests
             });
             await File.WriteAllTextAsync(file, DesktopHarness.AnnualPage(new { game_summary = games }, 78));
             await acq.ReadAsync(file, CancellationToken.None);
+            // Deliberately keep both non-games, then exclude them within the collection.
+            acq.PreviewEntries[4].Include = acq.PreviewEntries[7].Include = true;
             acq.CreateCommand.Execute(null);
             var vm = Assert.IsType<CollectionViewModel>(project.Content);
+            vm.GamesOnlyCommand.Execute(null);
             vm.ViewMode = CollectionViewMode.List;
             vm.InspectorOpen = false;
             vm.TitleFilter = "?";

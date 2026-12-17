@@ -11,6 +11,7 @@
              Background="{DynamicResource Brush.BgCanvas}">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Visible" />
+        <views:InverseBooleanToVisibilityConverter x:Key="Hidden" />
         <views:NotEmptyToVisibilityConverter x:Key="IfAny" />
     </UserControl.Resources>
 
@@ -83,6 +84,9 @@
                         <Label Content="Collection na_me" Target="{Binding ElementName=NameBox}" Margin="0,0,6,0" />
                         <TextBox x:Name="NameBox" Width="210" IsReadOnly="{Binding Updating}" Text="{Binding CollectionName, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="Collection name" KeyDown="OnNameKeyDown" Margin="0,0,8,0" />
+                        <CheckBox Content="Skip demos &amp; playtests" Margin="4,0,14,0" VerticalAlignment="Center"
+                                  IsChecked="{Binding GamesOnly}" Visibility="{Binding Updating, Converter={StaticResource Hidden}}"
+                                  ToolTip="Hide and uncheck demos and playtests. Turn off to restore your checks. Decide unclassified games separately."/>
                         <Button Style="{StaticResource PrimaryButton}" Content="{Binding CreateLabel}" Command="{Binding CreateCommand}" />
                     </WrapPanel>
                 </StackPanel>
@@ -106,9 +110,10 @@
                         <Grid.Style><Style TargetType="Grid"><Style.Triggers>
                             <DataTrigger Binding="{Binding UndecidedOnly}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
                         </Style.Triggers></Style></Grid.Style>
-                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="142"/></Grid.ColumnDefinitions>
+                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <TextBox Text="{Binding ReviewSearch, UpdateSourceTrigger=PropertyChanged}" views:TextBoxAssist.Placeholder="Find title or AppID" AutomationProperties.Name="Find Replay game"/>
-                        <ComboBox Grid.Column="1" Margin="6,0,0,0" ItemsSource="{Binding ReviewKinds}" SelectedItem="{Binding ReviewKind}" AutomationProperties.Name="Replay game type"/>
+                        <ComboBox Grid.Column="1" Width="136" Margin="6,0,0,0" ItemsSource="{Binding ReviewKinds}" SelectedItem="{Binding ReviewKind}" AutomationProperties.Name="Replay game type"
+                                  Visibility="{Binding GamesOnly, Converter={StaticResource Hidden}}"/>
                     </Grid>
                 </DockPanel>
                 <ListBox ItemsSource="{Binding ReviewRows}" BorderThickness="0" Background="Transparent"

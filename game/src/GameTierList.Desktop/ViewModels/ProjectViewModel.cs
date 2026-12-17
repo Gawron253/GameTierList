@@ -171,6 +171,16 @@ public sealed partial class ProjectViewModel : ObservableObject, IAsyncDisposabl
         SelectedCollection = Collections.FirstOrDefault(c => c.Id == id);
     }
 
+    internal (GameId[] Order, string Description) CollectionOrder(CollectionId id)
+    {
+        var source = Session.Current.Collection(id);
+        if (!_collectionViews.TryGetValue(id, out var view))
+            return (source.Entries.Select(e => e.Item).ToArray(), "manual order");
+
+        view.Refresh(Session.Current);
+        return (view.VisibleGameOrder(), view.IsSorted ? view.SortLabel : "manual order");
+    }
+
     internal void ShowBoard(BoardId id)
     {
         Refresh();

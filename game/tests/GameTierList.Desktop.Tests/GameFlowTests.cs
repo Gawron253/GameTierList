@@ -38,6 +38,7 @@ public sealed partial class GameFlowTests
     private sealed class Catalog : IOnlineDetails
     {
         public int Calls { get; private set; }
+        public uint[] Requested { get; private set; } = [];
         public TaskCompletionSource? Hold { get; set; }
         public async Task<PortraitResults> PortraitsAsync(uint appId, DetailsProvider provider, string? key, CancellationToken token)
         {
@@ -55,8 +56,11 @@ public sealed partial class GameFlowTests
             Assert.Null(apiKey);
             if (Hold != null) await Hold.Task;
             string[] names = ["North Star", "Moon Atlas", "Tidal Drift", "Beyond", "Starfall", "Canopy", "Echo", "Solar Wind"];
+            Requested = [.. requests.Select(r => r.AppId)];
+            bool missing = requests.Any(r => r.NeedCover && r.AppId == 1004);
             return new LookupReport([.. requests.Select((r, i) => new GameDetails(r.AppId,
-                r.NeedTitle ? names[i % names.Length] : null, r.NeedCover && i != 3 ? Art(i) : null))], LookupIssue.Missing, 1);
+                r.NeedTitle ? names[i % names.Length] : null, r.NeedCover && r.AppId != 1004 ? Art(i) : null))],
+                missing ? LookupIssue.Missing : LookupIssue.None, missing ? 1 : 0);
         }
 
         private static Cover Art(int i)
@@ -141,7 +145,8 @@ public sealed partial class GameFlowTests
         Assert.NotEqual(before.AppliedSnapshot, Current().AppliedSnapshot);
         foreach (var (id, pinned) in original.Boards)
             Assert.Same(pinned, project.Session.Current.Board(id));
-        Assert.Equal<bool>([true, true, true, true, true, false, true], Current().Entries.Select(e => e.Included));
+        Assert.Equal<uint?>([1001, 1002, 1003, 1004, 1005, 1007], Current().Entries.Select(e => e.Item.SteamId));
+        Assert.All(Current().Entries, e => Assert.True(e.Included));
         Assert.IsType<SessionResult.Accepted>(project.Session.Undo());
         Assert.Equal(before.AppliedSnapshot, Current().AppliedSnapshot);
     });
@@ -225,6 +230,8 @@ public sealed partial class GameFlowTests
             acquisition.CreateCommand.Execute(null);
             var collection = Assert.IsType<CollectionViewModel>(project.Content);
             Assert.Equal(31, collection.IncludedCount);
+            Assert.Equal(31, collection.TotalCount);
+            Assert.DoesNotContain(collection.Entries, e => e.Item.SteamId == 1004);
             Assert.Equal(0, catalog.Calls);
             Assert.Empty(acquisition.Link);
             collection.ToggleLookupCommand.Execute(null);
@@ -232,6 +239,7 @@ public sealed partial class GameFlowTests
             Assert.Equal(0, catalog.Calls);
             await collection.FetchDetailsCommand.ExecuteAsync(null);
             Assert.Equal(1, catalog.Calls);
+            Assert.DoesNotContain(1004u, catalog.Requested);
             await Ui.UntilAsync(() => collection.Entries[0].Title == "North Star" && collection.Entries[0].HasCover, "looked up");
             collection.SearchText = "1002";
             Assert.Equal(1, collection.VisibleCount);
@@ -273,6 +281,11 @@ public sealed partial class GameFlowTests
             {
                 var copy = await store.LoadAsync(CancellationToken.None);
                 Assert.Equal(before.Entries.ToArray(), Assert.Single(copy.Boards).Entries.ToArray());
+                var sourceRows = Assert.Single(copy.Snapshots.Values);
+                Assert.Equal(32, sourceRows.FullRegularCount);
+                Assert.Equal(31, sourceRows.Rows.Length);
+                Assert.DoesNotContain(sourceRows.Rows, row => row.Item.SteamId == 1004);
+                Assert.Equal(4, sourceRows.Rows[3].Annual!.SourceOrdinal);
             }
             Assert.True(await shell.CloseProjectAsync());
             await shell.OpenProjectCommand.ExecuteAsync("Arcade");

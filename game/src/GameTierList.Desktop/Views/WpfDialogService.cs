@@ -26,11 +26,15 @@ public sealed class WpfDialogService(Window owner, OverlayHost overlays, ThemeMa
     public void ShowBoardEntryDetails(BoardEntryDetailsViewModel details) =>
         overlays.Show(new BoardEntryDetailsView { DataContext = details });
 
-    public string? PromptText(string title, string description, string fieldLabel, string initialValue, string confirmButtonText, string? note = null)
+    public string? PromptText(string title, string description, string fieldLabel, string initialValue, string confirmButtonText,
+        string? note = null, PromptOption? extraChoice = null)
     {
         var dialog = Prepare(new TextPromptWindow());
         dialog.Configure(title, description, fieldLabel, initialValue, confirmButtonText, note);
-        return dialog.ShowDialog() == true ? dialog.Value : null;
+        if (extraChoice != null) dialog.ShowOption(extraChoice.Label);
+        if (dialog.ShowDialog() != true) return null;
+        if (extraChoice != null) extraChoice.Checked = dialog.OptionChecked;
+        return dialog.Value;
     }
 
     public void ShowShortcuts(string initialSection) =>

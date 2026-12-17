@@ -5,6 +5,12 @@ namespace GameTierList.Desktop.Services;
 /// <summary>A chosen output file. <see cref="ReplaceExisting"/> is true only when the user confirmed replacing an existing file.</summary>
 public sealed record SaveFileChoice(string Path, bool ReplaceExisting);
 
+public sealed class PromptOption(string label)
+{
+    public string Label { get; } = label;
+    public bool Checked { get; set; }
+}
+
 /// <summary>Action chosen when attempting to close the window while a save has failed.</summary>
 public enum FailedSaveCloseAction
 {
@@ -32,7 +38,8 @@ public interface IDialogService
 
 
     /// <summary>Asks for a single validated text value (such as a new board name or rename). Null when cancelled.</summary>
-    string? PromptText(string title, string description, string fieldLabel, string initialValue, string confirmButtonText, string? note = null) => null;
+    string? PromptText(string title, string description, string fieldLabel, string initialValue, string confirmButtonText,
+        string? note = null, PromptOption? extraChoice = null) => null;
 
     /// <summary>Shows the keyboard shortcuts reference dialog.</summary>
     void ShowShortcuts(string initialSection)
