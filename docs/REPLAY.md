@@ -51,6 +51,12 @@ Choose **Update from Replay** in the collection menu. Import the same year, sele
 
 Each board has a separate **Update** action. Review membership and choose whether to keep pins, fill only missing or damaged covers, or refresh all titles and covers. Updating one board leaves the others untouched.
 
+### Offline Steam validation
+
+[SteamLookupFlowTests](../game/tests/GameTierList.Desktop.Tests/SteamLookupFlowTests.cs) sends synthetic responses through the collection command, HTTP adapter, Steam Store parser, WPF image decoder, asset store and SQLite session. The five rows include a manual name, an excluded game and games hidden by search. Two of four requested names and three of five portraits resolved. One game received only a name, one only a portrait and one neither. The manual name was preserved. The next explicit attempt sent only the three incomplete AppIDs. It ignored a contradictory response ID and did not redownload a saved image.
+
+The test checks the saved hashes, exact center pixels of the three normalized 200 × 300 images, names, order and inclusion after reopening with no additional requests. It covers both 600 × 900 and 300 × 450 input. These fixture outcomes do not estimate Steam coverage.
+
 ## Verification limits
 
 [Offline tests](WORKFLOW.md#conversion-checks) use synthetic pages and mock services. They cannot establish real title and portrait coverage, access rules, localized counts, omitted flags, treatment of playtests, older years, browser save modes, or service availability. The [earlier observations](history/REPLAY.md#follow-up-compatibility-and-metadata) are historical. Record any separately authorized compatibility evidence as non-identifying outcomes, never as a personal Replay fixture.
