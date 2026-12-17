@@ -26,6 +26,8 @@ Search by name or ID. Clear a checkbox to leave a game out. Hidden checked games
 
 In the inspector choose **Game details & links**. **Look up Steam details** sends one AppID to Steam for a missing overview. Choose **Apply** to keep it offline. Steam release and year played are different. Add genres, engine, HDR and ultrawide yourself. The three website buttons open in your browser and send the AppID to that site. Steam screenshots stay on the store page.
 
+[Game details](docs/images/preview5-game-info-904.png) · [Steam library](docs/images/preview5-steam-library-904.png) · [GOG editions](docs/images/preview5-GOG-matches-1240.png) · [Epic editions](docs/images/preview5-Epic-matches-904.png)
+
 ### Import your games
 
 Paste a public Steam Replay link and choose **Import games**. The link supplies the year. Leave **Games Played** blank unless you want to compare a number from the original page. To use a saved page offline, set **File year** and choose **Saved HTML**.
