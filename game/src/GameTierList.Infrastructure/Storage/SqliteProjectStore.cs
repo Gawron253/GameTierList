@@ -76,7 +76,10 @@ public sealed class SqliteProjectStore : IProjectStore
                 throw new ProjectStoreException("The folder does not contain a project.");
             }
 
-            using (var file = File.OpenRead(Path.Combine(projectDirectory, DatabaseFileName)))
+            // Inspect the version without excluding the current SQLite writer. AcquireLock below
+            // owns mutual exclusion and reports a second instance consistently.
+            using (var file = new FileStream(Path.Combine(projectDirectory, DatabaseFileName),
+                FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
             {
                 Span<byte> header = stackalloc byte[64];
                 if (file.Length < header.Length) throw new ProjectStoreException("Incomplete project.");

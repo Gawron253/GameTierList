@@ -324,6 +324,7 @@ public static class BoardPngExporter
                 throw new ExportException("The destination file was created during the export, so it was left untouched.");
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
             File.Move(temporary, destination, overwrite: replaceExisting);
         }
         catch (IOException ex)

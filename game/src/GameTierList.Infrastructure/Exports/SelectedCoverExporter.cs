@@ -8,7 +8,8 @@ using GameTierList.Infrastructure.Assets;
 
 namespace GameTierList.Infrastructure.Exports;
 
-public sealed record SelectedCoverManifestEntry(int Order, Guid LocalId, uint? SteamAppId, string Title, string AssetHash, string File);
+public sealed record SelectedCoverManifestEntry(int Order, Guid LocalId, uint? SteamAppId, string Title, string AssetHash, string File,
+    string Credit, long? SteamGridId);
 
 public sealed record SelectedCoverManifest(string Format, int Version, string Collection, ImmutableArray<SelectedCoverManifestEntry> Entries);
 
@@ -91,14 +92,16 @@ public static class SelectedCoverExporter
                 throw new ExportException("These included games have no usable cover, so nothing was exported. Fetch covers or use cover recovery, or exclude them.", affected.ToImmutable());
             }
 
-            var manifest = new SelectedCoverManifest("gametierlist.selected-covers", 2, collection.Name,
-                included.Select((e, i) => new SelectedCoverManifestEntry(i + 1, e.Item.LocalId, e.Item.SteamId, titles[i], records[i]!.Hash.Value, names[i])).ToImmutableArray());
+            var manifest = new SelectedCoverManifest("gametierlist.selected-covers", 3, collection.Name,
+                included.Select((e, i) => new SelectedCoverManifestEntry(i + 1, e.Item.LocalId, e.Item.SteamId, titles[i], records[i]!.Hash.Value, names[i],
+                    e.Cover!.Credit, e.Cover.GridId)).ToImmutableArray());
             await WriteAsync(Path.Combine(staging, ManifestFile), JsonSerializer.SerializeToUtf8Bytes(manifest, Json), cancellationToken).ConfigureAwait(false);
             if (Directory.Exists(destination) || File.Exists(destination))
             {
                 throw new ExportException("The destination was created during the export, so it was left untouched.");
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
             Directory.Move(staging, destination);
             return manifest;
         }

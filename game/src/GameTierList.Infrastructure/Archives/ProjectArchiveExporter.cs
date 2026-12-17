@@ -59,10 +59,11 @@ public static class ProjectArchiveExporter
                     broken.ToImmutable());
             }
 
-            await Task.Run(() => WriteArchive(temporary, database, assets, originals, limits), cancellationToken).ConfigureAwait(false);
+            await Task.Run(() => WriteArchive(temporary, database, assets, originals, limits, cancellationToken), cancellationToken).ConfigureAwait(false);
             await ProjectArchiveImporter.ValidateAsync(temporary, limits, cancellationToken).ConfigureAwait(false);
             try
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 File.Move(temporary, destination, overwrite: replaceExisting);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -141,7 +142,7 @@ public static class ProjectArchiveExporter
         }
     }
 
-    private static void WriteArchive(string temporary, string database, ImmutableArray<AssetRecord> assets, AssetStore originals, ArchiveLimits limits)
+    private static void WriteArchive(string temporary, string database, ImmutableArray<AssetRecord> assets, AssetStore originals, ArchiveLimits limits, CancellationToken cancellationToken)
     {
         var manifest = new ArchiveManifest(ProjectArchive.Format, ProjectArchive.FormatVersion, ProjectSchema.Version,
             assets.Select(a => new ArchiveManifestAsset(a.RelativePath, a.Hash.Value, a.ByteLength)).ToImmutableArray());
@@ -168,6 +169,7 @@ public static class ProjectArchiveExporter
                 zip.CreateEntryFromFile(database, ProjectArchive.DatabaseEntry, CompressionLevel.Optimal);
                 foreach (var asset in assets)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     // Originals are already compressed formats.
                     zip.CreateEntryFromFile(originals.PathOf(asset), asset.RelativePath, CompressionLevel.NoCompression);
                 }

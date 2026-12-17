@@ -233,6 +233,50 @@ public sealed class ExportTests : IDisposable
         Assert.True(duplicateRed > 200, $"Expected prominent red copy number on duplicate cover, found only {duplicateRed} red pixels.");
     }
 
+    [Fact]
+    public async Task ManifestCreditsFollowTheChosenCoverAndPreserveFullUnicodeTitles()
+    {
+        var collection = await CollectionAsync(3, [1, 2, 3]);
+        collection = collection.WithEntries([.. collection.Entries.Select((e, n) => n switch
+        {
+            0 => e with { Cover = e.Cover! with { Steam = true } },
+            1 => e with { Cover = e.Cover! with { GridId = 78 } },
+            _ => e
+        })]);
+        var name = new string('A', 79) + "🌊" + "e\u0301海";
+        await SelectedCoverExporter.ExportAsync(collection, _ => name, _assets, _store, Out("credits"), Ct);
+        using var doc = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(Out("credits"), "manifest.json")));
+        Assert.Equal(3, doc.RootElement.GetProperty("version").GetInt32());
+        var entries = doc.RootElement.GetProperty("entries");
+        Assert.Equal("Steam Store", entries[0].GetProperty("credit").GetString());
+        Assert.Equal("SteamGridDB · #78", entries[1].GetProperty("credit").GetString());
+        Assert.Equal(78, entries[1].GetProperty("steamGridId").GetInt64());
+        Assert.Equal("Local image", entries[2].GetProperty("credit").GetString());
+        foreach (var row in entries.EnumerateArray())
+        {
+            Assert.Equal(name, row.GetProperty("title").GetString());
+            var file = row.GetProperty("file").GetString()!;
+            Assert.DoesNotContain("�", file, StringComparison.Ordinal);
+            var expected = _assets[new AssetHash(row.GetProperty("assetHash").GetString()!)];
+            Assert.Equal(File.ReadAllBytes(_store.PathOf(expected)), File.ReadAllBytes(Path.Combine(Out("credits"), file)));
+        }
+    }
+
+    [Fact]
+    public async Task CancelledExportsLeaveExistingFilesAlone()
+    {
+        var collection = await CollectionAsync(2, [1, 2]);
+        var board = await BoardAsync(2, []);
+        File.WriteAllText(Out("old.png"), "original");
+        using var stop = new CancellationTokenSource();
+        stop.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            SelectedCoverExporter.ExportAsync(collection, _ => "Title", _assets, _store, Out("cancel"), stop.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            BoardPngExporter.ExportAsync(board, _assets, _store, Out("old.png"), true, true, stop.Token));
+        Assert.Equal("original", File.ReadAllText(Assert.Single(Directory.GetFileSystemEntries(Out("")))));
+    }
+
     private static bool Near(SKColor expected, SKColor actual) =>
         Math.Abs(expected.Red - actual.Red) < 24 && Math.Abs(expected.Green - actual.Green) < 24 && Math.Abs(expected.Blue - actual.Blue) < 24;
 

@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Reflection;
 using System.Security.Cryptography;
-using System.Text;
+using System.Text.Json;
 using GameTierList.Application.Assets;
 using GameTierList.Application.Session;
 using GameTierList.Application.Storage;
@@ -24,8 +24,16 @@ public static class Program
 {
     private static readonly AcquisitionContext Context = new(2025);
 
-    /// <summary>Extra image candidates per occurrence in an edit run's refresh snapshots.</summary>
-    private const int RefreshCandidates = 40;
+    private static string? _pauseAt;
+
+    // Only the test process owns stdin. Its open pipe holds the requested boundary until
+    // the parent terminates this instance. A closed pipe releases an orphaned worker.
+    private static void Signal(string phase, string details = "")
+    {
+        Console.WriteLine(phase + details);
+        Console.Out.Flush();
+        if (phase == _pauseAt) Console.ReadLine();
+    }
 
     public static async Task<int> Main(string[] args)
     {
@@ -35,6 +43,10 @@ public static class Program
             {
                 case ["seed", var project, var count]:
                     await SeedAsync(project, int.Parse(count, CultureInfo.InvariantCulture));
+                    break;
+                case ["checkpoint", var project, var phase] when phase is "writing" or "committed":
+                    _pauseAt = phase;
+                    await EditAsync(project, 1);
                     break;
                 case ["edit", var project, var steps]:
                     await EditAsync(project, int.Parse(steps, CultureInfo.InvariantCulture));
@@ -68,7 +80,7 @@ public static class Program
             }
 
             // Lets a test kill the process after the operation finished but before it exits.
-            if (int.TryParse(Environment.GetEnvironmentVariable("ANIMETIERLIST_WORKER_LINGER_MS"), CultureInfo.InvariantCulture, out var linger))
+            if (int.TryParse(Environment.GetEnvironmentVariable("GAMETIERLIST_WORKER_LINGER_MS"), CultureInfo.InvariantCulture, out var linger))
             {
                 await Task.Delay(linger);
             }
@@ -140,10 +152,10 @@ public static class Program
             Require(session.Execute("Edit", s =>
             {
                 var c = s.Collection(collection.Id);
-                if (step % 5 == 0)
+                if (_pauseAt != null || step % 5 == 0)
                 {
                     var order = c.Entries.Select(e => e.Item).ToList();
-                    var refresh = Snapshot([.. order.Skip(1), order[0]], extraCandidates: RefreshCandidates);
+                    var refresh = Snapshot([.. order.Skip(1), order[0]], sessions: 40);
                     s = s.WithSnapshot(refresh);
                     c = CollectionOperations.ApplyRefresh(c, refresh, adoptSourceOrder: true);
                 }
@@ -156,11 +168,22 @@ public static class Program
                 }
 
                 var next = s.WithAsset(record).WithCollection(c);
+                if (_pauseAt != null)
+                {
+                    var game = c.Entries[0] with
+                    {
+                        Status = GameStatus.Completed, Perfect = true, TitleOverride = "Islands 🌊",
+                        Info = new(null, new("Adventure", "Moon", Support.Partial, Support.Unknown, new(2025, 1, 1)))
+                    };
+                    var board = BoardOperations.DuplicateEntry(next.Boards.Values.Single(), game.Item, out var copy);
+                    next = next.WithCollection(c.WithEntries(c.Entries.SetItem(0, game)))
+                        .WithBoard(BoardOperations.MoveToTier(board, copy.Key, board.Tiers[1].Id, 0));
+                }
                 Console.WriteLine($"pending {step} {Digest(next)}");
                 return next;
             }));
             await FlushAsync(session);
-            Console.WriteLine($"committed {step} {Digest(session.Durable)}");
+            Signal("committed", $" {step} {Digest(session.Durable)}");
         }
     }
 
@@ -175,9 +198,7 @@ public static class Program
         {
             var state = session.Current;
             var assets = new AssetStore(project);
-            var referenced = state.Collections.Values.SelectMany(c => c.Entries).Select(e => e.Cover?.Asset)
-                .Concat(state.Boards.Values.SelectMany(b => b.Entries).Select(e => e.PinnedCover)).OfType<AssetHash>().Distinct();
-            foreach (var hash in referenced)
+            foreach (var hash in state.Assets.Keys)
             {
                 if (await assets.CheckAsync(state.Assets[hash], CancellationToken.None) != AssetAvailability.Available)
                 {
@@ -266,13 +287,9 @@ public static class Program
         }
     }
 
-    /// <summary>
-    /// Three named candidates in a deliberate non-alphabetical order, then <paramref name="extraCandidates"/> more. Refresh
-    /// snapshots carry many so their transaction lasts long enough for a test to kill the process inside it.
-    /// </summary>
-    private static SourceSnapshot Snapshot(List<GameId> items, int extraCandidates = 0) =>
+    private static SourceSnapshot Snapshot(List<GameId> items, int? sessions = null) =>
         new(SnapshotId.New(), Context, [.. items.Select((id, i) => new SourceOccurrence(
-            new ReplayGame(i,id.SteamId!.Value,false,false,null,extraCandidates), $"Test game {id}", true))], items.Count,false,false);
+            new ReplayGame(i,id.SteamId!.Value,false,false,0,sessions,true,null,false), $"Test game {id}", true))], items.Count,false,false);
 
     private static CoverProvenance Provenance(SourceSnapshot snapshot, OccurrenceRef occurrence, AssetHash asset)
     {
@@ -312,28 +329,30 @@ public static class Program
     /// <summary>SHA-256 of a canonical description of every persisted part of the revision.</summary>
     private static string Digest(ProjectState state)
     {
-        var text = string.Join("\n",
-            state.Snapshots.Values.Select(s => $"S {s.Id}|{s.Context}|" + string.Join("#", s.Rows.Select(r => r.ToString()))).Order(StringComparer.Ordinal)
-                .Concat(state.Assets.Values.Select(a => $"A {a.Hash}|{a.Format}|{a.Width}|{a.Height}|{a.ByteLength}").Order(StringComparer.Ordinal))
-                .Concat(state.CollectionOrder.Select((id, idx) =>
-                {
-                    var c = state.Collections[id];
-                    return $"C {idx}|{c.Id}|{c.Name}|{c.Context}|{c.AppliedSnapshot}|" + string.Join(";", c.Entries);
-                }))
-                .Concat(state.BoardOrder.Select((id, idx) =>
-                {
-                    var b = state.Boards[id];
-                    return $"B {idx}|{b.Id}|{b.Collection}|{b.Name}|" + string.Join(";", b.Tiers) + "|" + string.Join(";", b.Entries) + "|" +
-                        string.Join(";", b.Tiers.Select(t => t.Id + "=" + string.Join(",", b.Placements[t.Id])));
-                })));
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            Snapshots = state.Snapshots.Values.OrderBy(s => s.Id.Value).Select(s => new
+            {
+                s.Id, s.Context, s.GamesPlayed, s.Manual, s.Reviewed,
+                Rows = s.Rows.Select(r => new { r.Item, r.Ordinal, r.Annual, r.EmbeddedTitle, r.Included, r.Product, r.YearRows })
+            }),
+            Assets = state.Assets.Values.OrderBy(a => a.Hash.Value, StringComparer.Ordinal),
+            Collections = state.CollectionOrder.Select(key => state.Collection(key)).Select(c =>
+                new { c.Id, c.Name, c.Context, c.AppliedSnapshot, c.Entries }),
+            Boards = state.BoardOrder.Select(key => state.Board(key)).Select(b => new
+            {
+                b.Id, b.Collection, b.Name, b.Tiers, b.Entries,
+                Placements = b.Tiers.Select(t => b.Placements[t.Id]), b.Unranked
+            })
+        });
+        return Convert.ToHexStringLower(SHA256.HashData(bytes));
     }
 
     /// <summary>
     /// Prints "committing &lt;snapshots added&gt;" when the session's write reaches the store. For a commit that adds a
     /// snapshot, it also prints "writing" from SQLite's update hook on the store's own connection when the open
     /// transaction writes its first row, so a test can kill the process inside that transaction. The connection is
-    /// test-only reflection into the store; the hook only observes.
+    /// test-only reflection into the store; only the checkpoint command pauses the hook.
     /// </summary>
     private sealed class ReportingStore : IProjectStore
     {
@@ -349,7 +368,7 @@ public static class Program
             {
                 if (Interlocked.Exchange(ref _armed, 0) == 1)
                 {
-                    Console.WriteLine("writing");
+                    Signal("writing");
                 }
             };
             SQLitePCL.raw.sqlite3_update_hook(connection.Handle, _hook, null);

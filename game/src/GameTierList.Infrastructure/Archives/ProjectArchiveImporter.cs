@@ -40,6 +40,7 @@ public static class ProjectArchiveImporter
             await Task.Run(() => ExtractAndValidate(archivePath, staging, limits, cancellationToken), cancellationToken).ConfigureAwait(false);
             Directory.CreateDirectory(Path.Combine(staging, "assets"));
             Directory.CreateDirectory(Path.Combine(staging, "cache"));
+            cancellationToken.ThrowIfCancellationRequested();
             try
             {
                 Directory.Move(staging, destination);
@@ -164,7 +165,7 @@ public static class ProjectArchiveImporter
                 throw new ProjectArchiveException($"The archive entry '{name}' resolves outside the project.");
             }
 
-            var written = CopyBounded(entry, target, limit, ref total, limits.MaxTotalBytes);
+            var written = CopyBounded(entry, target, limit, ref total, limits.MaxTotalBytes, cancellationToken);
             if (name.StartsWith("assets/", StringComparison.Ordinal))
             {
                 assets[name] = written;
@@ -179,7 +180,7 @@ public static class ProjectArchiveImporter
         return assets;
     }
 
-    private static long CopyBounded(ZipArchiveEntry entry, string target, long limit, ref long total, long totalLimit)
+    private static long CopyBounded(ZipArchiveEntry entry, string target, long limit, ref long total, long totalLimit, CancellationToken cancellationToken)
     {
         if (entry.Length > limit)
         {
@@ -193,6 +194,7 @@ public static class ProjectArchiveImporter
         int read;
         while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             written += read;
             total += read;
             if (written > limit || total > totalLimit)
@@ -244,6 +246,7 @@ public static class ProjectArchiveImporter
         var listed = new HashSet<string>(StringComparer.Ordinal);
         foreach (var asset in manifest.Assets)
         {
+            if (asset == null) throw new ProjectArchiveException("The manifest contains an empty asset entry.");
             var match = ProjectArchive.AssetPath().Match(asset.Path);
             if (!match.Success || match.Groups["hash"].Value != asset.Sha256 || !listed.Add(asset.Path))
             {
