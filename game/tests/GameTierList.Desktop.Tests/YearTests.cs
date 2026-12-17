@@ -20,7 +20,7 @@ public sealed partial class GameFlowTests
         var root = Directory.CreateTempSubdirectory("gt-years-");
         var dialogs = new FakeDialogs { Answer = true };
         var catalog = new Catalog();
-        using var app = new AppServices(root.FullName, new ReplayImporter(() => throw new InvalidOperationException(), TimeSpan.FromSeconds(5)), catalog)
+        var app = new AppServices(root.FullName, new ReplayImporter(() => throw new InvalidOperationException(), TimeSpan.FromSeconds(5)), catalog)
             { Dialogs = dialogs };
         var shell = new ShellViewModel(app) { NewProjectName = "Library" };
         var window = new MainWindow { Width = width, Height = height, DataContext = shell };
@@ -133,6 +133,7 @@ public sealed partial class GameFlowTests
             if (shell.Project != null) await shell.CloseProjectAsync();
             window.DataContext = null;
             window.Close();
+            app.Dispose();
             root.Delete(true);
         }
     });

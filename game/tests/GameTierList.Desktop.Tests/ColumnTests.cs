@@ -28,7 +28,7 @@ public sealed partial class GameFlowTests
     {
         var root = Directory.CreateTempSubdirectory("gt-columns-");
         var catalog = new Catalog();
-        using var app = new AppServices(root.FullName, new ReplayImporter(() => new PageHandler(), TimeSpan.FromSeconds(5)), catalog)
+        var app = new AppServices(root.FullName, new ReplayImporter(() => new PageHandler(), TimeSpan.FromSeconds(5)), catalog)
             { Dialogs = new FakeDialogs() };
         var shell = new ShellViewModel(app) { NewProjectName = "Arcade" };
         var window = new MainWindow { Width = width, Height = height, DataContext = shell };
@@ -190,6 +190,7 @@ public sealed partial class GameFlowTests
             if (shell.Project != null) await shell.CloseProjectAsync();
             window.DataContext = null;
             window.Close();
+            app.Dispose();
             root.Delete(true);
         }
     });

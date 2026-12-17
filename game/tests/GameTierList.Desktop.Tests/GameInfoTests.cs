@@ -48,7 +48,7 @@ public sealed partial class GameFlowTests
         var calls = new List<string>();
         var service = new OnlineDetails(_ => throw new NotSupportedException(), _ => throw new NotSupportedException(),
             () => new InfoHandler(calls), new ProviderPacing(TimeProvider.System, TimeSpan.Zero));
-        using var app = new AppServices(root.FullName, details: service) { Dialogs = dialogs };
+        var app = new AppServices(root.FullName, details: service) { Dialogs = dialogs };
         var shell = new ShellViewModel(app) { NewProjectName = "Library" };
         var window = new MainWindow { Width = width, Height = height, DataContext = shell };
         try
@@ -115,6 +115,7 @@ public sealed partial class GameFlowTests
             if (shell.Project != null) await shell.CloseProjectAsync();
             window.DataContext = null;
             window.Close();
+            app.Dispose();
             root.Delete(true);
         }
     });

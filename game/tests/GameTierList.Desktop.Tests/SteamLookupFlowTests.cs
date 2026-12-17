@@ -80,7 +80,7 @@ public sealed class SteamLookupFlowTests
         var calls = new List<string>();
         var service = new OnlineDetails(_ => throw new NotSupportedException(), _ => throw new NotSupportedException(),
             () => new SteamResponses(calls), new ProviderPacing(TimeProvider.System, TimeSpan.Zero), CoverImages.DecodeSteam);
-        using var app = new AppServices(root.FullName, new ReplayImporter(() => throw new NotSupportedException(), TimeSpan.FromSeconds(1)), service)
+        var app = new AppServices(root.FullName, new ReplayImporter(() => throw new NotSupportedException(), TimeSpan.FromSeconds(1)), service)
             { Dialogs = new FakeDialogs() };
         var shell = new ShellViewModel(app) { NewProjectName = "Local" };
         try
@@ -138,6 +138,7 @@ public sealed class SteamLookupFlowTests
         finally
         {
             if (shell.Project != null) await shell.CloseProjectAsync();
+            app.Dispose();
             root.Delete(true);
         }
     });

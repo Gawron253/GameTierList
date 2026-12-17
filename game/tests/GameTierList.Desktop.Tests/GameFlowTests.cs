@@ -153,7 +153,7 @@ public sealed partial class GameFlowTests
     {
         var root = Directory.CreateTempSubdirectory("gt-lookup-");
         var catalog = new Catalog { Hold = new() };
-        using var app = new AppServices(root.FullName, new ReplayImporter(() => new PageHandler(), TimeSpan.FromSeconds(5)), catalog)
+        var app = new AppServices(root.FullName, new ReplayImporter(() => new PageHandler(), TimeSpan.FromSeconds(5)), catalog)
             { Dialogs = new FakeDialogs() };
         var shell = new ShellViewModel(app) { NewProjectName = "Local" };
         try
@@ -187,6 +187,7 @@ public sealed partial class GameFlowTests
         {
             catalog.Hold.TrySetResult();
             if (shell.Project != null) await shell.CloseProjectAsync();
+            app.Dispose();
             root.Delete(true);
         }
     });
