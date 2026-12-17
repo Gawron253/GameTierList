@@ -33,10 +33,12 @@ public readonly record struct GameId
     public override string ToString() => SteamId?.ToString(CultureInfo.InvariantCulture) ?? Key;
 }
 
-public sealed record AcquisitionContext(int? Year, bool IsCombined = false)
+public enum LibraryStore { None, Steam }
+
+public sealed record AcquisitionContext(int? Year, bool IsCombined = false, LibraryStore Library = LibraryStore.None)
 {
     public bool IsReplay => Year != null;
-    public bool IsManual => Year == null && !IsCombined;
+    public bool IsManual => Year == null && !IsCombined && Library == LibraryStore.None;
 }
 
 public enum GameStatus { Unset, Backlog, Playing, Completed, Dropped }

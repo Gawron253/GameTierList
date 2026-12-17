@@ -20,7 +20,8 @@ internal static class ProjectSchema
             id       TEXT PRIMARY KEY CHECK (length(id) = 36),
             year INTEGER CHECK(year BETWEEN 1900 AND 2200),
             played INTEGER, manual INTEGER NOT NULL, reviewed INTEGER NOT NULL,
-            combined INTEGER NOT NULL CHECK(combined IN (0,1))
+            combined INTEGER NOT NULL CHECK(combined IN (0,1)),
+            library INTEGER NOT NULL CHECK(library BETWEEN 0 AND 1)
         ) STRICT;
 
         CREATE TABLE occurrences (

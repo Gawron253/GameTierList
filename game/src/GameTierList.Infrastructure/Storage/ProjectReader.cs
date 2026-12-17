@@ -35,10 +35,10 @@ internal static class ProjectReader
                 r.IsDBNull(6) ? default : JsonSerializer.Deserialize<ImmutableArray<YearRecord>>((byte[])r.GetValue(6))));
         }
 
-        foreach (var r in Rows(c, "SELECT id,year,played,manual,reviewed,combined FROM snapshots"))
+        foreach (var r in Rows(c, "SELECT id,year,played,manual,reviewed,combined,library FROM snapshots"))
         {
             var id = new SnapshotId(Guid.Parse(r.GetString(0)));
-            snapshots.Add(id, new SourceSnapshot(id, new AcquisitionContext(r.IsDBNull(1) ? null : r.GetInt32(1), r.GetBoolean(5)),
+            snapshots.Add(id, new SourceSnapshot(id, new AcquisitionContext(r.IsDBNull(1) ? null : r.GetInt32(1), r.GetBoolean(5), (LibraryStore)r.GetInt32(6)),
                 [.. byId.GetValueOrDefault(r.GetString(0)) ?? []], r.IsDBNull(2) ? null : r.GetInt32(2), r.GetBoolean(3), r.GetBoolean(4)));
         }
 
@@ -97,7 +97,7 @@ internal static class ProjectReader
 
         var result = ImmutableArray.CreateBuilder<CollectionState>();
         var expectedOrdinal = 0;
-        foreach (var r in Rows(c, "SELECT c.id, c.name, c.year, c.applied_snapshot_id, c.ordinal, s.combined FROM collections c JOIN snapshots s ON s.id = c.applied_snapshot_id ORDER BY c.ordinal"))
+        foreach (var r in Rows(c, "SELECT c.id, c.name, c.year, c.applied_snapshot_id, c.ordinal, s.combined, s.library FROM collections c JOIN snapshots s ON s.id = c.applied_snapshot_id ORDER BY c.ordinal"))
         {
             var ordinal = r.GetInt32(4);
             if (ordinal != expectedOrdinal++)
@@ -105,7 +105,7 @@ internal static class ProjectReader
                 throw new ProjectStoreException($"Collection ordinals must be contiguous from zero; found {ordinal}.");
             }
 
-            var context = new AcquisitionContext(r.IsDBNull(2) ? null : r.GetInt32(2), r.GetBoolean(5));
+            var context = new AcquisitionContext(r.IsDBNull(2) ? null : r.GetInt32(2), r.GetBoolean(5), (LibraryStore)r.GetInt32(6));
             result.Add(new CollectionState(new CollectionId(Guid.Parse(r.GetString(0))), r.GetString(1), context, new SnapshotId(Guid.Parse(r.GetString(3))),
                 entries.TryGetValue(r.GetString(0), out var builder) ? builder.ToImmutable() : []));
         }

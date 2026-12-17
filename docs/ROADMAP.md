@@ -1,6 +1,6 @@
 # GameTierList development plan
 
-**GT-08, GT-09 and GT-10 are implemented.** GT-12 has a tested details panel. GT-13 is next. Live compatibility still needs separate authorization.
+**GT-08, GT-09 and GT-10 are implemented.** GT-12 has a tested details panel. GT-13 accepts saved libraries. GT-14 is next. Live compatibility still needs separate authorization.
 
 The active Windows preview is **0.1.0-preview.4** on `gt-anime-base`. Build [game/GameTierList.slnx](../game/GameTierList.slnx). The [root solution](../GameTierList.slnx) and [GT-05 history](history/ROADMAP.md) are preserved for reference. Its old “next” labels do not schedule work. Keep both data formats separate.
 
@@ -77,6 +77,12 @@ The [combined workflow](../game/tests/GameTierList.Desktop.Tests/YearTests.cs) u
 The [details panel](../game/src/GameTierList.Desktop/ViewModels/GameInformation.cs) opens fixed Steam Store, SteamDB and PCGamingWiki destinations only on click for a Steam game. A separate experimental lookup can stage the English short description, developer and Steam release date, showing the Steam source and UTC retrieval date. Apply commits a single collection edit. Cancel discards it. Genres, engine, HDR and ultrawide use dated personal notes. Steam screenshots stay on the linked store page. No scraping or screenshot downloads.
 
 The two [offscreen cases](../game/tests/GameTierList.Desktop.Tests/GameInfoTests.cs) passed at both sizes with fake HTTP, covering mismatched IDs, inert links, cancellation before applying, history, cached results and offline reopen. Schema and archive v4 are isolated from Preview 4. Browser launches and provider responses remain unverified live.
+
+## GT-13 Steam library files
+
+**New collection → Import library** reads saved [GetOwnedGames](https://partner.steamgames.com/doc/webapi/IPlayerService#GetOwnedGames) JSON offline. Direct account access would require a SteamID and a key. The file can only show what the caller could see, including any selection limits. No account queries, installation checks, lifetime play statistics or ownership assumptions about a year. A checkbox removes a game from the import. Existing AppIDs are shown for comparison. Every accepted library has its own choices, order and history.
+
+[Parser tests](../game/tests/GameTierList.Infrastructure.Tests/LibraryFileTests.cs) passed 11 cases including malformed data, ambiguous IDs, cancellation and the 20,000-game and 16 MiB bounds. [Two desktop cases](../game/tests/GameTierList.Desktop.Tests/LibraryFlowTests.cs) checked 150 entries, search, hidden decisions, unchanged file and Replay, rejection, undo, redo and offline reopen. No real library was used.
 
 ## Optional improvements
 

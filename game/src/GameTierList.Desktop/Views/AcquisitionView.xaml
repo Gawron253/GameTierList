@@ -19,6 +19,7 @@
         <DockPanel.Style>
             <Style TargetType="DockPanel">
                 <Style.Triggers>
+                    <DataTrigger Binding="{Binding ReviewingLibrary}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
                     <DataTrigger Binding="{Binding Combining}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
                 </Style.Triggers>
             </Style>
@@ -36,6 +37,7 @@
                             </Style.Triggers>
                         </Style>
                     </StackPanel.Style>
+                    <Button Content="Import library…" Command="{Binding PickLibraryCommand}" Margin="0,0,8,0"/>
                     <Button Content="Combine years…" Command="{Binding PickYearsCommand}" Margin="0,0,8,0"/>
                     <Button Content="Manual collection…" Command="{Binding CreateManualCommand}" />
                 </StackPanel>
@@ -160,6 +162,52 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
+    </DockPanel>
+    <DockPanel Margin="18,12" Visibility="{Binding ReviewingLibrary, Converter={StaticResource Visible}}">
+        <StackPanel DockPanel.Dock="Top">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Choose JSON file…" Command="{Binding ReadLibraryCommand}"/>
+                <TextBlock Text="Import a library" Style="{StaticResource Text.Title}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <TextBlock Text="Open a saved Steam GetOwnedGames response. Only games visible in the file can be imported. No sign-in or connection needed."
+                       TextWrapping="Wrap" Style="{StaticResource Text.Caption}" Margin="0,5,0,10"/>
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Collection name" Margin="0,0,0,4"/>
+                    <TextBox Text="{Binding LibraryName, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" AutomationProperties.Name="Library name"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Find by title or ID" Margin="0,0,0,4"/>
+                    <TextBox Text="{Binding LibrarySearch, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Find a library game"/>
+                </StackPanel>
+            </Grid>
+            <TextBlock Text="Only checked games will be added, including hidden selections. This creates a separate collection without play history." TextWrapping="Wrap" Margin="0,0,0,8"/>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock Text="{Binding LibraryNotice}" TextWrapping="Wrap" Visibility="{Binding LibraryNotice, Converter={StaticResource IfAny}}" Margin="0,6"/>
+            <DockPanel Margin="0,8,0,0">
+                <Button DockPanel.Dock="Right" Content="Create collection" Style="{StaticResource PrimaryButton}"
+                        IsEnabled="{Binding CanImportLibrary}" Command="{Binding ImportLibraryCommand}"/>
+                <Button DockPanel.Dock="Right" Content="Cancel" Command="{Binding CloseLibraryCommand}" Margin="0,0,8,0"/>
+                <TextBlock Text="{Binding LibrarySummary}" Style="{StaticResource Text.BodyStrong}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
+        </StackPanel>
+        <ListBox ItemsSource="{Binding VisibleLibrary}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
+                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <DockPanel Margin="6,5">
+                        <CheckBox DockPanel.Dock="Left" VerticalAlignment="Center" IsChecked="{Binding Keep}" AutomationProperties.Name="{Binding Name}" Margin="0,0,8,0"/>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Identity}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" Style="{StaticResource Text.BodyStrong}"/>
+                            <TextBlock Text="{Binding Match}" TextWrapping="Wrap" Style="{StaticResource Text.Caption}" Visibility="{Binding Match, Converter={StaticResource IfAny}}"/>
+                        </StackPanel>
+                    </DockPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
     </DockPanel>
     </Grid>
 </UserControl>

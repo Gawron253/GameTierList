@@ -50,6 +50,10 @@ public sealed class SourceSnapshot
             rows.Where((row, i) => row.Ordinal != i || row.Item.LocalId == Guid.Empty ||
                 (row.EmbeddedTitle != null && !CollectionSnapshot.IsValidTitle(row.EmbeddedTitle))).Any())
             throw new ArgumentException("Invalid source rows.");
+        if (context.Library != LibraryStore.None &&
+            (context.Library != LibraryStore.Steam || context.IsReplay || context.IsCombined ||
+             rows.IsEmpty || rows.Any(row => row.Item.SteamId == null)))
+            throw new ArgumentException("Invalid library source.");
         if (context.IsCombined)
         {
             if (context.IsReplay || rows.IsEmpty || rows.Any(row => row.Years.IsDefaultOrEmpty ||

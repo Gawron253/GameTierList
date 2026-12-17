@@ -18,6 +18,16 @@ public static class LibraryCommands
         return state.WithSnapshot(source).WithCollection(CollectionOperations.Create(id, name, source));
     }
 
+    public static ProjectState ImportLibrary(this ProjectState state, CollectionId id, string name, LibraryStore store,
+        IEnumerable<SourceOccurrence> games)
+    {
+        CheckName(state, name);
+        if (state.Collections.ContainsKey(id) || store == LibraryStore.None)
+            throw new InvalidOperationException("Choose a new library.");
+        var snapshot = new SourceSnapshot(SnapshotId.New(), new(null, Library: store), [.. games], null, false, false);
+        return state.WithSnapshot(snapshot).WithCollection(CollectionOperations.Create(id, name, snapshot));
+    }
+
     public static ProjectState AddManual(this ProjectState state, CollectionId id, GameId item, string? title)
     {
         var collection = state.Collection(id);

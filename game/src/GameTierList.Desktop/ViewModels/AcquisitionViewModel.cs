@@ -59,7 +59,7 @@ public sealed partial class AcquisitionViewModel(ProjectViewModel project) : Obs
     public ObservableCollection<PreviewEntryItem> PreviewEntries { get; } = [];
     public bool Updating => _update.HasValue;
     public string CreateLabel => Updating ? "Review update" : "Create collection";
-    public string Heading => Updating ? "Update collection from Steam Replay" : "New collection from Steam Replay";
+    public string Heading => Updating ? "Update collection from Steam Replay" : "New collection";
 
     internal void NotifyEditsSuspendedChanged() => CreateCommand.NotifyCanExecuteChanged();
 
@@ -67,6 +67,7 @@ public sealed partial class AcquisitionViewModel(ProjectViewModel project) : Obs
     {
         FetchCommand.Cancel();
         SavedCommand.Cancel();
+        CloseLibrary();
         Combining = false;
         _update = id;
         Link = CountText = "";

@@ -69,9 +69,10 @@ internal static class ProjectWriter
     private static void InsertSnapshot(SqliteConnection c, SqliteTransaction t, SourceSnapshot snapshot)
     {
         var id = snapshot.Id.ToString();
-        Exec(c, t, "INSERT INTO snapshots VALUES ($id,$year,$played,$manual,$reviewed,$combined)",
+        Exec(c, t, "INSERT INTO snapshots VALUES ($id,$year,$played,$manual,$reviewed,$combined,$library)",
             ("$id", id), ("$year", snapshot.Context.Year), ("$played", snapshot.GamesPlayed),
-            ("$manual", snapshot.Manual), ("$reviewed", snapshot.Reviewed), ("$combined", snapshot.Context.IsCombined));
+            ("$manual", snapshot.Manual), ("$reviewed", snapshot.Reviewed), ("$combined", snapshot.Context.IsCombined),
+            ("$library", (int)snapshot.Context.Library));
         foreach (var row in snapshot.Rows)
         {
             Exec(c, t, "INSERT INTO items VALUES ($key,$steam) ON CONFLICT(game_id) DO NOTHING", ("$key", row.Item.Key), ("$steam", row.Item.SteamId));
