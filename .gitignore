@@ -13,6 +13,8 @@ artifacts/
 
 # Local projects, input captures and credentials
 /data/
+GameTierListData/
+*.gamerankx
 *.gamerank-*
 *.gtl-tmp*
 *.sqlite*

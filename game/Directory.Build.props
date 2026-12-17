@@ -12,10 +12,9 @@
     <InvariantGlobalization>false</InvariantGlobalization>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <Product>AnimeTierlist</Product>
+    <Product>GameTierList</Product>
     <Authors>Gawron253</Authors>
     <Copyright>Copyright (c) 2026 Gawron253</Copyright>
-    <RepositoryUrl>https://github.com/Gawron253/AnimeTierlist</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>

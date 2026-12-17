@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>GameTierList.Desktop</RootNamespace>
+    <AssemblyName>GameTierList</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>0.1.0-preview.1</Version>
+    <Description>Portable Windows desktop app for ranking games from Steam Replay.</Description>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+    <!-- Portable Windows x64 distribution with its own runtime. Libraries stay RID-neutral. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\GameTierList.Application\GameTierList.Application.csproj" />
+    <ProjectReference Include="..\GameTierList.Infrastructure\GameTierList.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../../LICENSE;../../THIRD_PARTY_NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="GameTierList.Desktop.Tests" />
+  </ItemGroup>
+  <!-- Native package debug symbols (libSkiaSharp.pdb is ~100 MB) are not shipped in the portable release. -->
+  <Target Name="ExcludeNativePackageSymbols" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb' And $([System.String]::Copy('%(Filename)').StartsWith('GameTierList')) != 'true'" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,6 +1,6 @@
 # Third-party notices
 
-AnimeTierlist incorporates and redistributes the following third-party software components in its standalone Windows release. In packaged releases, the full upstream license and notice files for bundled runtimes and native libraries are also included under `licenses/`.
+GameTierList incorporates and redistributes the following third-party software components in its standalone Windows release. In packaged releases, the full upstream license and notice files for bundled runtimes and native libraries are also included under `licenses/`.
 
 ## Redistributed components
 
@@ -16,7 +16,6 @@ AnimeTierlist incorporates and redistributes the following third-party software 
 | SkiaSharp & SkiaSharp.NativeAssets.Win32 | MIT | Copyright (c) 2015-2016 Xamarin, Inc.; Copyright (c) Microsoft Corporation (see `licenses/SkiaSharp/`) |
 | SQLitePCLRaw (`bundle_e_sqlite3`, `core`, `lib.e_sqlite3`, `provider.e_sqlite3`) | Apache-2.0 | Copyright 2014-2024 SourceGear, LLC |
 | SQLite (`e_sqlite3.dll`) | Public Domain | SQLite authors disclaim copyright to the source code |
-| Microsoft.Web.WebView2 | BSD-3-Clause | Copyright (C) Microsoft Corporation (see `licenses/Microsoft.Web.WebView2/`) |
 
 ## Microsoft Windows runtime binaries
 
@@ -31,7 +30,7 @@ As documented in Microsoft's [.NET on Windows licensing notice](https://github.c
 - Covered by the **Microsoft Windows SDK License** (`docs/licenses/WINDOWS_SDK_LICENSE.txt`, packaged at `licenses/microsoft/WINDOWS_SDK_LICENSE.txt`):
   - `D3DCompiler_47_cor3.dll`
 
-These binaries are distributed only as part of AnimeTierlist for Windows and may not be distributed standalone or outside Windows. Using or redistributing the standalone package is conditioned on your agreement to the bundled Microsoft .NET Library License (`licenses/microsoft/MICROSOFT_DOTNET_LIBRARY_LICENSE.txt`) for the first five DLLs and the bundled Microsoft Windows SDK License (`licenses/microsoft/WINDOWS_SDK_LICENSE.txt`) for `D3DCompiler_47_cor3.dll`. Downstream distributors must require their recipients to agree to these same terms. AnimeTierlist is an independent project and is not affiliated with or endorsed by Microsoft.
+These binaries are distributed only as part of GameTierList for Windows and may not be distributed standalone or outside Windows. Using or redistributing the standalone package is conditioned on your agreement to the bundled Microsoft .NET Library License (`licenses/microsoft/MICROSOFT_DOTNET_LIBRARY_LICENSE.txt`) for the first five DLLs and the bundled Microsoft Windows SDK License (`licenses/microsoft/WINDOWS_SDK_LICENSE.txt`) for `D3DCompiler_47_cor3.dll`. Downstream distributors must require their recipients to agree to these same terms. GameTierList is an independent project and is not affiliated with or endorsed by Microsoft.
 
 ---
 
@@ -57,7 +56,9 @@ SOFTWARE.
 
 ---
 
-## BSD 3-Clause License (Microsoft.Web.WebView2)
+## Retained upstream notice for Microsoft.Web.WebView2
+
+The original AnimeTierlist distribution included WebView2. This conversion omits it. Its BSD 3-Clause notice is retained for provenance.
 
 Copyright (C) Microsoft Corporation. All rights reserved.
 
