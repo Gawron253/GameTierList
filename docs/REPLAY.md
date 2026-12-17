@@ -33,7 +33,7 @@ The [year-specific headline](../game/src/GameTierList.Infrastructure/ReplayHeadl
 
 ## Optional online details
 
-Inside a collection choose **Find names & covers**. Opening this panel makes no requests. **Start lookup** sends the selected service the AppIDs missing relevant fields across the entire collection, including hidden and excluded games. IDs can reveal what someone played. The panel describes this scope. Showing the exact count before sending is [planned](ROADMAP.md#next-development-sequence).
+Inside a collection choose **Find names & covers**. Opening this panel makes no requests. **Start lookup** sends the selected service the AppIDs missing relevant fields across the entire collection, including hidden and excluded games. IDs can reveal what someone played. The panel describes this scope. Showing the exact count before sending is an [optional improvement](ROADMAP.md#optional-improvements).
 
 | Service | Current behavior |
 | --- | --- |

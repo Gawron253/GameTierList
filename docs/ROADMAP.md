@@ -1,54 +1,67 @@
 # GameTierList development plan
 
-**Next up is GT-15 — review and sort large game lists.** Keep the AnimeTierlist workflow. A player should be able to paste a link, recognize the games, narrow the list, rank them and export the result even when a provider has gaps.
+**Next up is GT-07 — fix the Replay update count.** Reordering games can make the review report changes to play statistics that stayed the same. After that fix, restore sortable columns and numeric filters, then verify Steam lookup coverage.
 
 The active Windows preview is **0.1.0-preview.1** on `gt-anime-base`. Build [game/GameTierList.slnx](../game/GameTierList.slnx). The [root solution](../GameTierList.slnx) and [GT-05 history](history/ROADMAP.md) are preserved for reference. Its old “next” labels do not schedule work. Keep both data formats separate.
 
 ## What the preview already does
 
-| Area | Available today | Remaining work |
+| Area | Available today | Current limits |
 | --- | --- | --- |
-| Projects | Create and reopen named projects, switch collections and boards, change theme and density, undo across the project, autosave, retry or discard failed saves. | Verify recovery under interruption and test an isolated Windows profile. |
-| Steam Replay | A link supplies its year. Saved HTML uses **File year**. Annual rows, totals, classifications and individual checkboxes are reviewed before creating a collection. | Easier review of large lists. Cross-year, language and browser coverage is unverified. |
-| Collections | Grid and list, inspector, title edits, manual order, search, inclusion, cover and device filters, bulk actions and **Games only**. | Restore sortable columns and numeric filters from GT-05. Make whole-collection actions clear when filters are active. |
-| Details | A collection can request missing names and portraits from experimental key-free Steam Store, names from Wikidata, or grids from SteamGridDB with a key. Local covers work offline. | Show the exact scope before lookup, make partial results actionable and validate live coverage separately. No gallery of alternatives yet. |
-| Boards | Multiple independent rankings, editable tiers, keyboard and drag controls, numbered copies and pinned titles and covers. | Test physical input and scaling. Check the update flow with copies and multiple boards. |
-| Updates and export | Same-year Replay review, separate board updates, PNG with optional Unranked, numbered covers with a manifest and portable project archives. | A missing in-scope portrait blocks PNG and cover export. Verify refresh edge cases, archive integrity and recovery. |
+| Projects | Create and reopen named projects, switch collections and boards, change theme and density, undo across the project, autosave, retry or discard failed saves. | The preview uses its own project format. |
+| Steam Replay | A link supplies its year. Saved HTML uses **File year**. Review annual rows, totals, classifications and individual checkboxes before creating a collection. | Coverage across years, languages and browser save modes is unverified. |
+| Collections | Grid and list, inspector, title edits, manual order, search, inclusion, cover and device filters, bulk actions and **Games only**. | The list lacks sortable columns and numeric filters. |
+| Details · GT-04C implemented | Request missing names and portraits from experimental key-free Steam Store, names from Wikidata, or grids from SteamGridDB with a key. Local covers work offline. | Live Steam coverage is unverified. There is no gallery of alternatives yet. |
+| Boards and updates · GT-07 implemented with a known bug | Multiple independent rankings, editable tiers, keyboard and drag controls, numbered copies and pinned titles and covers. Same-year Replay review and board updates are separate. | A change of source position can inflate the reported statistics count. |
+| PNG export · GT-06 complete | [Export PNG](../README.md#export-and-back-up) writes a board image with or without Unranked. The inherited renderer fits portraits without stretching them. | As in AnimeTierlist, every game included in the image needs a usable cover. |
+| Project and cover exports · GT-11 complete | Export and import portable `.gamerankx` projects. Export numbered covers with a manifest. | Import creates a new project. Cover export requires all included images. |
 
 ## Next development sequence
 
-Follow the order in this table. GT-15 and GT-16 are new tasks. Earlier IDs keep their original meaning and cover the remaining work in [the converted app](REUSE.md#integration-map).
+Follow the order below in [the converted app](REUSE.md#integration-map). The IDs retain their original meaning. [Optional improvements](#optional-improvements) and [release checks](#gt-16-release-verification) are separate.
 
 | Order | Work | Acceptance check |
 | --- | --- | --- |
-| 1 · GT-15 | [Review and sort games](#gt-15-review-and-sort-games) | Use the same selection in both views. Sort sessions or playtime numerically, bulk edit the filtered games and restore manual order without changing a board. |
-| 2 · GT-04C follow-up | Improve **Find names & covers**. Show provider, distinct AppID count, missing names and covers, including how many hidden or excluded games are in scope. Give a clear way to retry gaps. | Use fake, out-of-order results with delays, partial failures and manual edits. No request on open or import. No key required for Steam. Cancel, switch projects and reopen offline without losing edits or leaking results. |
-| 3 · GT-06 | Finish PNG export for incomplete collections. Offer an explicit title placeholder for missing or damaged covers alongside the existing strict option. Check 2:3 portraits in the inherited 120 × 170 layout. | Export a mixed board offline with long titles, copies, wrapped rows and both Unranked choices. Verify pixels, output bounds, no dropped games and no replacement of a previous file on failure. Keep the actual cover export strict. |
-| 4 · GT-07 | Finish reviewed updates. Fix the [reproduced change-count issue](REUSE.md#gt-05-behavior-to-integrate). Show which games changed and their old and new values. | Reorder alone must not count as changed play. Exercise missing and returning games, a new demo, manual order, overrides, pinned art, two boards and copies. Cancel, accept, undo, save and reopen. Only the board explicitly updated may change. |
-| 5 · GT-11 | Harden the existing project and cover exports. Preview which play history, excluded games and artwork will travel with a project. Check cover attribution and the numbered manifest. | Compare the full project after import into a new folder. Reject damaged, oversized and invalid-path archives. Exercise interrupted writes and a destination collision without changing the source or installing a partial project. |
-| 6 · GT-16 | Qualify the converted build for wider testing using the [verification checklist](WORKFLOW.md#release-checks). | Record the exact build, working paths, unresolved service limits, clean-profile and accessibility results, recovery checks and package hashes. Publishing is a separate decision. |
+| 1 · GT-07 | [Correct the Replay update count](#gt-07-replay-update-count) | A reorder alone reports zero changed statistics. Moving two games and changing one session count reports one. |
+| 2 · GT-15 | [Restore column sorting and advanced filters](#gt-15-review-and-sort-games) | Sort sessions and playtime numerically, bulk edit filtered games and restore manual order without changing a board. |
+| 3 · GT-04C | Validate the existing [Steam names and covers lookup](REPLAY.md#optional-online-details) | Record title and portrait coverage separately, including unresolved games. Use synthetic data and fake HTTP for automated tests. Keep live coverage unverified until separately authorized, non-identifying evidence is available. |
+| 4 · GT-08 | Manual collections and game status | Introduce a stable local game identity and optional platform IDs before adding games without Steam. Plan a versioned upgrade for preview projects. Support Backlog, Playing, Completed, Dropped, replaying and 100% indicators. Confirm matches explicitly. |
+| 5 · GT-09 | Alternate covers | Offer several 2:3 grids, source credit, replacement and restore. Keep SteamGridDB optional. Cancellation or an invalid key must leave the selected cover intact. |
+| 6 · GT-10 | Combined years and personal statistics | Group by verified identity and retain each annual observation. Never add playtime percentages across years. Separate year played from release year. Keep unknowns visible. |
+| 7 · GT-12 | Rich game details and links | Start with explicit Steam Store, SteamDB and PCGamingWiki links. Evaluate descriptions, genres, developer, screenshots, HDR, ultrawide and engine with source and retrieval date. No SteamDB scraping. |
+| 8 · GT-13 then GT-14 | Full Steam library, then other stores | Keep ownership separate from annual play and explain access limits. Evaluate GOG, Epic and IGDB individually. Preserve distinct editions and allow rejection of a match. |
+
+## GT-07 Replay update count
+
+The [refresh comparison](../game/src/GameTierList.Core/Collections.cs) compares the entire [ReplayGame record](../game/src/GameTierList.Core/Replay.cs), which includes `SourceOrdinal`. In the [two-game reproduction](REUSE.md#gt-05-behavior-to-integrate), swapping the rows reported two changed statistics even when every play value was identical.
+
+Compare matching AppIDs independently of source position. Keep the order change visible in the review. Add regression cases for unchanged rows, a pure reorder, a session change with and without a reorder, and missing versus zero values. Verify that cancelling changes nothing and accepting a collection update leaves board pins and placements intact.
 
 ## GT-15 Review and sort games
 
-**Start here.** The current [review](../game/src/GameTierList.Desktop/Views/AcquisitionView.xaml) presents annual rows in source order. The [collection list](../game/src/GameTierList.Desktop/Views/CollectionView.xaml) has fixed headers and combines play data under the title. Filtering by type or device already works after collection creation. A list of unnamed AppIDs makes the initial decisions difficult.
+The [collection list](../game/src/GameTierList.Desktop/Views/CollectionView.xaml) has fixed headers and combines play data under the title. Search, type and device filters, checkboxes, **Games only**, **Include shown** and **Exclude shown** already work in a collection. Preserve them.
 
-1. Keep the main action focused on the link. Explain that **File year** is for HTML only. Show how to fill missing titles from the collection and allow the user to continue with placeholders. Keep lookup explicit.
-2. In review, offer search, type filtering and a way to jump to undecided entries. Keep simple checkboxes. **Games only** may skip known demos and playtests. Unclassified entries still need an explicit decision. Count acknowledgement stays independent. Show unresolved counts even if filtered out.
-3. In list view, expose sortable title, AppID, inclusion, type, sessions and playtime share. Provide column filters including ranges and missing values. Use the existing grid and inspector. Keep view sorting separate from manual order and prevent ambiguous drag reordering while sorted or filtered.
-4. Distinguish **Include shown** and **Exclude shown** from actions affecting the whole collection. Preserve selection, title and cover overrides across views. Clearing filters and sorting must restore the exact manual sequence.
+1. In list view, expose sortable title, AppID, inclusion, type, sessions and playtime share. Provide column filters including ranges and missing values.
+2. Keep sorting separate from manual order. Prevent ambiguous drag reordering while sorted or filtered. Clearing filters and sorting must restore the exact manual sequence.
+3. Keep the same selection, title overrides and covers across grid and list views. Bulk actions scoped to visible games must leave hidden games untouched.
 
-**Test before handoff.** Use synthetic games with duplicate titles, missing names, zero and unknown statistics, mixed types and more rows than fit on screen. Check numeric order with 2 and 10, hidden pending decisions, undo, redo, restart and unchanged board pins. Compare narrow and wide layouts. Start with the [existing curation code and checks](REUSE.md#gt-05-behavior-to-integrate).
+**Test before handoff.** Use synthetic games with duplicate titles, missing names, zero and unknown statistics, mixed types and more rows than fit on screen. Check numeric order with 2 and 10, undo, redo, restart and unchanged board pins. Compare narrow and wide layouts. Start with the [existing curation code and checks](REUSE.md#gt-05-behavior-to-integrate).
 
-## Later additions
+## Optional improvements
 
-| Priority | Feature | Dependency and expected outcome |
-| --- | --- | --- |
-| GT-08 | Manual collections and game status | Introduce a stable local game identity and optional platform IDs before adding games without Steam. Plan a versioned upgrade for preview projects. Support Backlog, Playing, Completed, Dropped, replaying and 100% indicators. Confirm matches explicitly. |
-| GT-09 | Alternate covers | Offer several 2:3 grids, source credit, replacement and restore. Keep SteamGridDB optional. Cancellation or an invalid key must leave the selected cover intact. |
-| GT-10 | Combined years and personal statistics | Group by verified identity and retain each annual observation. Never add playtime percentages across years. Separate year played from release year. Keep unknowns visible. |
-| GT-12 | Rich game details and links | Start with explicit Steam Store, SteamDB and PCGamingWiki links. Evaluate descriptions, genres, developer, screenshots, HDR, ultrawide and engine with source and retrieval date. No SteamDB scraping. |
-| GT-13 | Full Steam library | Use a separate collection and explain access and visibility limits. Ownership cannot establish when someone played a game. |
-| GT-14 | Other stores | Evaluate GOG, Epic and IGDB separately after identity and matching work. Preserve distinct editions and allow a user to reject a match. |
+These ideas are unscheduled. They do not block the next feature or release.
+
+- Allow a title placeholder in a PNG when artwork is missing. Keep strict cover validation as the default.
+- Display the provider-specific AppID count before lookup, including hidden and excluded games. Show missing titles and covers separately and offer a retry for gaps.
+- Add search, type filtering and a shortcut to undecided entries in the initial Replay review. Keep unresolved counts visible and require explicit decisions.
+- Show old and new play values per game in the update preview.
+- Preview which play history, excluded games and artwork will travel with a project archive.
+
+## GT-16 Release verification
+
+Before wider distribution, run the [release checklist](WORKFLOW.md#release-checks) on the candidate build. Record clean-profile, physical input, scaling, accessibility, save recovery and package checks. Publishing is a separate decision.
+
+Include regression checks for the completed exports. Verify PNG output with and without Unranked, missing covers, long titles and copies. Compare the numbered covers and manifest, attribution and the full project after archive import. Test damaged and oversized archives, invalid paths, interrupted writes and destination collisions without changing original files.
 
 **Outside the current plan.** Keep previous projects in their original apps. A read-only importer for GT-05 or standalone `.gamerank` files and the old Steam installation scanner are optional future decisions. Neither is required to use this preview. No anime migration, LiveChart or video integration.
 
@@ -62,6 +75,8 @@ Follow the order in this table. GT-15 and GT-16 are new tasks. Earlier IDs keep 
 | Verification | Locked restore from the cache, single-worker rebuild, zero warnings or errors, 453 offline cases passed with no skips. All 13 desktop cases also passed against the packaged DLLs, including six game-flow cases. [Commands](WORKFLOW.md#conversion-checks). |
 
 **Independent check on 17 December 2026.** At `8a9b271`, all 189 checkpoint files matched AnimeTierlist by path and Git blob. The cached locked restore and clean rebuild succeeded with zero warnings and errors. The six focused game-flow cases and all 453 offline cases passed with no skips. All four guide images matched fresh offscreen renders. All 267 ZIP entries matched their unpacked files and both package hashes matched their records. The packaged desktop test run above is the developer's result.
+
+**Priority review at `8a1d382`.** The [PNG exporter](../game/src/GameTierList.Infrastructure/Exports/BoardPngExporter.cs) retains AnimeTierlist's rendering and missing-cover rules. All 10 [export tests](../game/tests/GameTierList.Infrastructure.Tests/Exports/ExportTests.cs), six [game-flow tests](../game/tests/GameTierList.Desktop.Tests/GameFlowTests.cs) and the full 453-case offline suite passed. A separate two-game check reproduced the GT-07 count bug.
 
 The frozen GT-05 branch remains at `e1f5a40` with package `7e38699` and ZIP SHA-256 `F68FCEF99C182761C4397D4B576AA1EF9F2E373D50EC1788D65B9DAB747AA5B1`. No live services, private Replay, physical input or clean-machine test were used for this check.
 
