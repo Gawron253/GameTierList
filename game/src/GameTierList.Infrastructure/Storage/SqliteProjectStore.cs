@@ -42,9 +42,10 @@ public sealed class SqliteProjectStore : IProjectStore
             Directory.CreateDirectory(Path.Combine(projectDirectory, "assets"));
             Directory.CreateDirectory(Path.Combine(projectDirectory, "cache"));
             var projectLock = AcquireLock(projectDirectory);
+            SqliteConnection? connection = null;
             try
             {
-                var connection = Connect(projectDirectory, SqliteOpenMode.ReadWriteCreate);
+                connection = Connect(projectDirectory, SqliteOpenMode.ReadWriteCreate);
                 using (var transaction = connection.BeginTransaction())
                 {
                     Execute(connection, transaction, ProjectSchema.Create);
@@ -53,10 +54,14 @@ public sealed class SqliteProjectStore : IProjectStore
                     transaction.Commit();
                 }
 
+                // The format probe reads the main header even when there are uncheckpointed edits.
+                if (Convert.ToInt32(Scalar(connection, "PRAGMA wal_checkpoint(FULL)"), CultureInfo.InvariantCulture) != 0)
+                    throw new ProjectStoreException("Could not initialize the project header.");
                 return new SqliteProjectStore(projectDirectory, connection, projectLock);
             }
             catch
             {
+                connection?.Dispose();
                 projectLock.Dispose();
                 throw;
             }

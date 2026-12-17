@@ -7,6 +7,7 @@ using GameTierList.Desktop.ViewModels;
 using GameTierList.Infrastructure;
 using GameTierList.Infrastructure.Archives;
 using GameTierList.Infrastructure.Storage;
+using GameTierList.Infrastructure.Exports;
 using Microsoft.Data.Sqlite;
 
 namespace GameTierList.Desktop.Tests;
@@ -132,6 +133,62 @@ public sealed partial class GameFlowTests
             root.Delete(true);
         }
     });
+
+    [Fact]
+    public Task LocalGameExportsAndArchiveOnlyBackup() => Ui.RunAsync(async () =>
+    {
+        await using var harness = await DesktopHarness.CreateAsync();
+        harness.Dialogs.PromptResult = "Independent games";
+        var project = harness.Project;
+        project.Acquisition.CreateManualCommand.Execute(null);
+        var vm = Assert.IsType<CollectionViewModel>(project.Content);
+        vm.NewGameTitle = "Garden";
+        vm.AddGameCommand.Execute(null);
+        var item = vm.Entries.Single().Item;
+        foreach (byte shade in new byte[] { 70, 180 })
+        {
+            var path = Path.Combine(harness.ExportFolder, $"image-{shade}.jpg");
+            await File.WriteAllBytesAsync(path, DesktopHarness.Jpeg(shade));
+            vm.ChooseCoverCommand.Execute(null);
+            await vm.PreviewFileAsync(path);
+            await vm.ApplyPortraitCommand.ExecuteAsync(null);
+        }
+        var state = project.Session.Current;
+        var source = state.Collection(vm.Id);
+        var original = Assert.IsType<CoverProvenance>(source.Entry(item).Original);
+        var manifest = await SelectedCoverExporter.ExportAsync(source, e => state.ResolveTitle(source, e).Text,
+            state.Assets, project.Services.Assets, Path.Combine(harness.ExportFolder, "art"), CancellationToken.None);
+        var row = Assert.Single(manifest.Entries);
+        Assert.Null(row.SteamAppId);
+        Assert.Equal(item.LocalId, row.LocalId);
+        Assert.Equal(source.Entry(item).Cover!.Asset.Value, row.AssetHash);
+        Assert.NotEqual(original.Asset.Value, row.AssetHash);
+        harness.Dialogs.SaveFile = Path.Combine(harness.ExportFolder, "copy.gamerankx");
+        await project.ExportProjectCommand.ExecuteAsync(null);
+        var clone = Path.Combine(harness.ExportFolder, "restored");
+        await ProjectArchiveImporter.ImportAsync(harness.Dialogs.SaveFile, clone, ArchiveLimits.Default, CancellationToken.None);
+        await using var store = await SqliteProjectStore.OpenAsync(clone, CancellationToken.None);
+        var copy = ProjectState.FromData(await store.LoadAsync(CancellationToken.None));
+        Assert.Equal(original, copy.Collection(vm.Id).Entry(item).Original);
+        Assert.True(File.Exists(Path.Combine(clone, copy.Assets[original.Asset].RelativePath)));
+    });
+
+    [Fact]
+    public async Task CurrentHeaderIsReadableBeforeFirstClose()
+    {
+        var root = Directory.CreateTempSubdirectory("gt-header-");
+        try
+        {
+            await using var store = await SqliteProjectStore.CreateAsync(root.FullName, CancellationToken.None);
+            using var file = new FileStream(Path.Combine(root.FullName, SqliteProjectStore.DatabaseFileName),
+                FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            file.Position = 60;
+            var bytes = new byte[4];
+            file.ReadExactly(bytes);
+            Assert.Equal(3, System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(bytes));
+        }
+        finally { root.Delete(true); }
+    }
 
     [Theory]
     [InlineData(1)]
