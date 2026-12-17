@@ -42,9 +42,15 @@ public static class CombinedYears
                 .OfType<string>().FirstOrDefault();
             var observation = new OccurrenceRef(snapshotId, rows.Count);
             var art = group.Select(x => x.Entry.Cover).OfType<CoverProvenance>().FirstOrDefault();
+            // Copy complete records, so a displayed date always belongs to its source.
+            var store = group.Select(x => x.Entry.Info?.Store).OfType<StoreOverview>()
+                .OrderByDescending(x => x.SteamRelease.HasValue).ThenByDescending(x => x.Retrieved).FirstOrDefault();
+            var notes = group.Select(x => x.Entry.Info?.Notes).OfType<TechnicalNotes>()
+                .OrderByDescending(x => x.Edited).FirstOrDefault();
             bool include = years.Any(y => y.Included);
             rows.Add(new(group.Key, rows.Count, null, title, include, years));
-            entries.Add(new(group.Key, include, observation, false, art is null ? null : art with { Occurrence = observation }, null));
+            entries.Add(new(group.Key, include, observation, false, art is null ? null : art with { Occurrence = observation }, null,
+                Info: store == null && notes == null ? null : new(store, notes)));
         }
         var snapshot = new SourceSnapshot(snapshotId, new(null, true), rows.ToImmutable(), null, false, false);
         return state.WithSnapshot(snapshot).WithCollection(new CollectionState(destination, name, snapshot.Context,

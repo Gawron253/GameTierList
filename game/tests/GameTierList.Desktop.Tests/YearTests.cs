@@ -54,6 +54,13 @@ public sealed partial class GameFlowTests
             }
 
             var first = await Annual("Original run", 2024, 702, 22, 4250);
+            var info = new GameInfo(new("Night flight", "Harbour Works", new(2022, 1, 1), new(2026, 1, 1)),
+                new("Adventure", "Moon", Support.Yes, Support.Unknown, new(2026, 2, 1)));
+            Assert.IsType<SessionResult.Accepted>(project.Session.Execute("Add game information", state =>
+            {
+                var source = state.Collection(first.Id);
+                return state.WithCollection(source.WithEntries(source.Entries.SetItem(0, source.Entries[0] with { Info = info })));
+            }));
             await first.FetchDetailsCommand.ExecuteAsync(null);
             await Ui.UntilAsync(() => first.Entries[0].HasCover, "looked up");
             first.Entries[0].Included = false;
@@ -88,6 +95,8 @@ public sealed partial class GameFlowTests
             Assert.Equal<bool>([true, true, true, false], all.Select(e => e.Included));
             Assert.Equal(3, combined.Entries.Count(e => e.Title == "Twin Moons"));
             Assert.True(combined.Entries[1].HasCover);
+            Assert.Equal(info, all[1].Info);
+            Assert.Contains("2022", combined.Entries[1].ReleaseLabel, StringComparison.Ordinal);
             Assert.Equal(GameStatus.Unset, combined.Entries[1].Status);
             Assert.Equal<long?>([null, 4, 26], combined.YearSummaries.Select(x => x.Sessions));
             var years = combined.Entries[1].Facts.Years;

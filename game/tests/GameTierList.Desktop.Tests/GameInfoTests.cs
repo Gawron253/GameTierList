@@ -1,4 +1,5 @@
 using System.IO;
+using System.Windows.Input;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
@@ -34,6 +35,8 @@ public sealed partial class GameFlowTests
                  "release":{"steam_release_date":1704067200}}]}}
                 """;
             if (requests.Count == 1) body = body.Replace("\"id\":1001", "\"id\":1002", StringComparison.Ordinal);
+            if (requests.Count == 3) body = body.Replace("1704067200", "0", StringComparison.Ordinal);
+            if (requests.Count == 4) body = body.Replace("Harbour Works", "Updated Studio", StringComparison.Ordinal);
             return Task.FromResult(new HttpResponseMessage { Content = new StringContent(body, Encoding.UTF8, "application/json") });
         }
     }
@@ -89,6 +92,16 @@ public sealed partial class GameFlowTests
             Assert.Null(Game().Info);
             vm.ShowInfoCommand.Execute(null);
             await vm.ReadStoreCommand.ExecuteAsync(null);
+            Assert.Null(vm.Overview!.SteamRelease);
+            vm.ApplyInfoCommand.Execute(null);
+            vm.ShowInfoCommand.Execute(null);
+            Assert.True(MainWindow.TryHandleCollectionAccessKey(shell, ModifierKeys.Alt, Key.X, Key.None));
+            Assert.True(Game().Included);
+            Assert.True(vm.CanReadStore);
+            await vm.ReadStoreCommand.ExecuteAsync(null);
+            Assert.Equal(new DateOnly(2024, 1, 1), vm.Overview!.SteamRelease);
+            Assert.Equal("Harbour Works", vm.Overview.Developers);
+            Assert.False(vm.CanReadStore);
             vm.Genres = "Adventure, Strategy";
             vm.Engine = "Lighthouse";
             vm.Hdr = Support.Yes;
@@ -99,16 +112,17 @@ public sealed partial class GameFlowTests
             Assert.Equal(Support.Partial, expected.Info!.Notes!.Ultrawide);
             Assert.Equal("Harbour Works", expected.Info.Store!.Developers);
             Assert.IsType<SessionResult.Accepted>(project.Session.Undo());
-            Assert.Null(Game().Info);
+            Assert.Null(Game().Info!.Store!.SteamRelease);
+            Assert.Null(Game().Info!.Notes);
             Assert.IsType<SessionResult.Accepted>(project.Session.Redo());
             vm.ShowInfoCommand.Execute(null);
             await vm.ReadStoreCommand.ExecuteAsync(null);
-            Assert.Equal(3, calls.Count);
+            Assert.Equal(4, calls.Count);
             vm.CloseInfoCommand.Execute(null);
             Assert.True(await shell.CloseProjectAsync());
             await shell.OpenProjectCommand.ExecuteAsync("Library");
             Assert.Equal(expected, shell.Project!.Session.Current.Collection(vm.Id).Entry(expected.Item));
-            Assert.Equal(3, calls.Count);
+            Assert.Equal(4, calls.Count);
         }
         finally
         {
@@ -120,4 +134,45 @@ public sealed partial class GameFlowTests
         }
     });
 
+
+    [Fact]
+    public Task GameInformationSurvivesCoverCompletion() => Ui.RunAsync(async () =>
+    {
+        var root = Directory.CreateTempSubdirectory("gt-lookup-info-");
+        var catalog = new Catalog { Hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously) };
+        var app = new AppServices(root.FullName, details: catalog)
+        {
+            Dialogs = new FakeDialogs { Answer = true, PromptResult = "Weekend" }
+        };
+        var shell = new ShellViewModel(app) { NewProjectName = "Library" };
+        try
+        {
+            await shell.CreateProjectCommand.ExecuteAsync(null);
+            var project = Assert.IsType<ProjectViewModel>(shell.Project);
+            project.Acquisition.CreateManualCommand.Execute(null);
+            var vm = Assert.IsType<CollectionViewModel>(project.Content);
+            vm.NewGameTitle = "North Star";
+            vm.NewAppId = "1001";
+            vm.AddGameCommand.Execute(null);
+            var lookup = vm.FetchDetailsCommand.ExecuteAsync(null);
+            Assert.False(lookup.IsCompleted);
+            vm.ShowInfoCommand.Execute(null);
+            vm.Genres = "Exploration";
+            catalog.Hold.SetResult();
+            await lookup;
+            Assert.True(vm.InfoOpen);
+            vm.ApplyInfoCommand.Execute(null);
+            var saved = Assert.Single(project.Session.Current.Collection(vm.Id).Entries);
+            Assert.NotNull(saved.Cover);
+            Assert.Equal("Exploration", saved.Info!.Notes!.Genres);
+            Assert.True(saved.Included);
+        }
+        finally
+        {
+            catalog.Hold.TrySetResult();
+            if (shell.Project != null) await shell.CloseProjectAsync();
+            app.Dispose();
+            root.Delete(true);
+        }
+    });
 }

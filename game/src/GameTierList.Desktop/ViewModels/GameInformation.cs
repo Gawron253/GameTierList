@@ -16,7 +16,8 @@ public sealed partial class CollectionViewModel
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanReadStore))]
     private StoreOverview? _overview;
     public bool HasSteamPage => _infoTarget?.Item.SteamId != null;
-    public bool CanReadStore => HasSteamPage && Overview == null;
+    public bool CanReadStore => HasSteamPage &&
+        (Overview?.Description == null || Overview.Developers == null || Overview.SteamRelease == null);
     public Support[] SupportChoices { get; } = Enum.GetValues<Support>();
     public string NotesLabel => _infoTarget?.Info?.Notes is { } notes ? $"My notes   ·   {notes.Edited:yyyy-MM-dd}" : "My notes";
 
@@ -66,8 +67,20 @@ public sealed partial class CollectionViewModel
         {
             var result = await _project.App.Details.OverviewAsync(id, linked.Token);
             if (linked.IsCancellationRequested || target != _infoTarget) return;
-            Overview = result;
-            InfoMessage = result == null ? "No verified details returned. Try again later." : "Apply to keep this information offline.";
+            if (result == null)
+            {
+                InfoMessage = "No verified details returned. Try again later.";
+                return;
+            }
+            var merged = new StoreOverview(Overview?.Description ?? result.Description,
+                Overview?.Developers ?? result.Developers, Overview?.SteamRelease ?? result.SteamRelease, result.Retrieved);
+            if (Overview == (merged with { Retrieved = Overview?.Retrieved ?? result.Retrieved }))
+            {
+                InfoMessage = "No additional details returned. Your saved information is unchanged.";
+                return;
+            }
+            Overview = merged;
+            InfoMessage = "Apply to keep this information offline.";
         }
         catch (OperationCanceledException) when (linked.IsCancellationRequested) { }
         finally { _project.IsFetchingDetails = false; }
@@ -87,7 +100,8 @@ public sealed partial class CollectionViewModel
         if (_infoTarget is not { } target || _project.EditsSuspended) return;
         var collection = _project.Session.Current.Collection(Id);
         var index = collection.IndexOf(target.Item);
-        if (index < 0 || collection.Entries[index] != target)
+        if (index < 0 || collection.Entries[index].Info != target.Info ||
+            collection.Entries[index].AcceptedOccurrence != target.AcceptedOccurrence)
         {
             InfoMessage = "The game changed. Close and reopen its details.";
             return;
@@ -107,6 +121,6 @@ public sealed partial class CollectionViewModel
         }
         GameInfo? info = notes == null && Overview == null ? null : new(Overview, notes);
         if (target.Info == info || Edit("Edit game details", c =>
-            c.WithEntries(c.Entries.SetItem(index, target with { Info = info })))) CloseInfo();
+            c.WithEntries(c.Entries.SetItem(index, c.Entries[index] with { Info = info })))) CloseInfo();
     }
 }

@@ -89,6 +89,17 @@ public partial class CollectionView : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(CollectionViewModel.InfoOpen))
+        {
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+            {
+                if (ViewModel == sender && IsVisible)
+                {
+                    if (ViewModel!.InfoOpen) CancelInfo.Focus();
+                    else if (InfoLauncher.IsVisible) InfoLauncher.Focus();
+                }
+            });
+        }
         if (e.PropertyName == nameof(CollectionViewModel.ViewMode) && ViewModel is { } vm)
         {
             // SelectedItem covers the inspector. Preserve additional Ctrl/Shift selections too.
@@ -322,7 +333,8 @@ public partial class CollectionView : UserControl
     {
         if (ViewModel is { InfoOpen: true } sheet)
         {
-            if (e.Key == Key.Escape) { sheet.CloseInfoCommand.Execute(null); e.Handled = true; }
+            if (e.Key == Key.Escape && Keyboard.FocusedElement is not ComboBox { IsDropDownOpen: true })
+            { sheet.CloseInfoCommand.Execute(null); e.Handled = true; }
             return;
         }
         if (ViewModel is { GalleryOpen: true } gallery)

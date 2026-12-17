@@ -215,4 +215,26 @@ public sealed class SteamStoreTests
         });
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.FindAsync([new(7,true,true)], Mode, null, null, cancel.Token));
     }
+
+    [Theory]
+    [InlineData(true, false, false, 1704067200L)]
+    [InlineData(false, true, false, 1704067200L)]
+    [InlineData(false, false, true, 1704067200L)]
+    [InlineData(false, false, false, 4294967295L)]
+    [InlineData(false, false, false, 0L)]
+    public async Task UncertainReleaseDoesNotBecomeAPlayOrReleaseDate(bool upcoming, bool abridged, bool custom, long seconds)
+    {
+        var release = new Dictionary<string, object>
+        {
+            ["steam_release_date"] = seconds,
+            ["is_coming_soon"] = upcoming,
+            ["is_abridged_release_date"] = abridged
+        };
+        if (custom) release.Add("custom_release_date_message", "Next year");
+        var service = Client((_, _) => Json(new { appid = 7, success = 1, release,
+            basic_info = new { short_description = "Adventure" } }));
+        var information = await service.OverviewAsync(7, Token);
+        Assert.Equal("Adventure", information!.Description);
+        Assert.Null(information.SteamRelease);
+    }
 }

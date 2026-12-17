@@ -115,6 +115,15 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (Shell?.Project?.Content is CollectionViewModel { InfoOpen: true } sheet &&
+            e.Key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None &&
+            Keyboard.FocusedElement is not ComboBox { IsDropDownOpen: true })
+        {
+            sheet.CloseInfoCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
         if (TryHandleCollectionAccessKey(Shell, Keyboard.Modifiers, e.Key, e.SystemKey))
         {
             e.Handled = true;
@@ -144,6 +153,7 @@ public partial class MainWindow : Window
         }
 
         var effectiveKey = key == Key.System ? systemKey : key;
+        if (collection.InfoOpen || collection.GalleryOpen) return effectiveKey is Key.I or Key.X;
         if (effectiveKey == Key.I && collection.IncludeAllCommand.CanExecute(null))
         {
             collection.IncludeAllCommand.Execute(null);

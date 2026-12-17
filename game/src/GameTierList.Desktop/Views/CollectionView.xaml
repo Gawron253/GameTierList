@@ -809,7 +809,7 @@
                                 </StackPanel>
                             </Grid>
 
-                            <Button Content="Game details &amp; links…" Command="{Binding ShowInfoCommand}" Margin="0,0,0,12"/>
+                            <Button x:Name="InfoLauncher" Content="Game details &amp; links…" Command="{Binding ShowInfoCommand}" Margin="0,0,0,12"/>
                             <StackPanel Margin="0,0,0,12" IsEnabled="{Binding Project.EditsEnabled}">
                                 <TextBlock Style="{StaticResource Text.Section}" Text="PROGRESS" Margin="0,0,0,4"/>
                                 <ComboBox ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedEntry.Status}" AutomationProperties.Name="Game status"/>
@@ -906,7 +906,7 @@
                 <TextBlock DockPanel.Dock="Top" Text="{Binding SelectedEntry.Title}" Style="{StaticResource Text.Title}" TextTrimming="CharacterEllipsis" Margin="0,0,0,8"/>
                 <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
                     <Button DockPanel.Dock="Right" Command="{Binding ApplyInfoCommand}" Content="Apply" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"/>
-                    <Button DockPanel.Dock="Right" Command="{Binding CloseInfoCommand}" Content="Cancel"/>
+                    <Button x:Name="CancelInfo" DockPanel.Dock="Right" Command="{Binding CloseInfoCommand}" Content="Cancel"/>
                     <TextBlock Text="{Binding InfoMessage}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0"/>
                 </DockPanel>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -924,7 +924,7 @@
                                 <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers>
                                     <DataTrigger Binding="{Binding Overview}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
                                 </Style.Triggers></Style></StackPanel.Style>
-                                <TextBlock Text="{Binding Overview.Retrieved, StringFormat=Steam Store   ·   retrieved {0:yyyy-MM-dd}}" Style="{StaticResource Text.Section}"/>
+                                <TextBlock Text="{Binding Overview.Retrieved, StringFormat=Steam Store   ·   last updated {0:yyyy-MM-dd}}" Style="{StaticResource Text.Section}"/>
                                 <TextBlock Text="{Binding Overview.Description, TargetNullValue=Description unavailable}" TextWrapping="Wrap" Margin="0,6"/>
                                 <TextBlock Text="{Binding Overview.Developers, StringFormat=Developer   ·   {0}, TargetNullValue=Developer unknown}" TextWrapping="Wrap"/>
                                 <TextBlock Text="{Binding Overview.SteamRelease, StringFormat=Steam release   ·   {0:yyyy-MM-dd}, TargetNullValue=Steam release unknown}"/>
