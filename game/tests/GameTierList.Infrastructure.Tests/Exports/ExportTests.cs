@@ -14,7 +14,7 @@ public sealed class ExportTests : IDisposable
     private readonly string _root = Path.Combine(Path.GetTempPath(), "gametierlist-tests", Guid.NewGuid().ToString("N"));
     private readonly AssetStore _store;
     private readonly Dictionary<AssetHash, AssetRecord> _assets = [];
-    private readonly Dictionary<SteamAppId, SKColor> _colors = [];
+    private readonly Dictionary<GameId, SKColor> _colors = [];
 
     public ExportTests()
     {
@@ -45,9 +45,9 @@ public sealed class ExportTests : IDisposable
         using var bitmap = SKBitmap.Decode(Out("board.png"));
         Assert.Equal((layout.Width, layout.Height), (bitmap.Width, bitmap.Height));
         Assert.Equal(["S", "A", "B", "C", "D", "Unranked"], layout.Rows.Select(r => r.Label));
-        Assert.Equal([1, 2], layout.Rows[0].Cells.Select(c => (int)c.Item.Value));
-        Assert.Equal([3], layout.Rows[2].Cells.Select(c => (int)c.Item.Value));
-        Assert.Equal([4, 5], layout.Rows[5].Cells.Select(c => (int)c.Item.Value));
+        Assert.Equal([1, 2], layout.Rows[0].Cells.Select(c => (int)c.Item.SteamId!.Value));
+        Assert.Equal([3], layout.Rows[2].Cells.Select(c => (int)c.Item.SteamId!.Value));
+        Assert.Equal([4, 5], layout.Rows[5].Cells.Select(c => (int)c.Item.SteamId!.Value));
         foreach (var cell in layout.Cells)
         {
             var center = bitmap.GetPixel((int)(cell.CoverBox.X + (cell.CoverBox.Width / 2)), (int)(cell.CoverBox.Y + (cell.CoverBox.Height / 2)));
@@ -73,7 +73,7 @@ public sealed class ExportTests : IDisposable
     public async Task Png_with_a_missing_or_damaged_in_scope_cover_names_the_shows_and_keeps_an_existing_file()
     {
         var board = await BoardAsync(3, ranked: [(0, [1, 2, 3])], missingCover: [2]);
-        File.WriteAllBytes(_store.PathOf(_assets[board.Entries.Single(e => e.Item.Value == 3).PinnedCover!.Value]), [1, 2, 3]);
+        File.WriteAllBytes(_store.PathOf(_assets[board.Entries.Single(e => e.Item.SteamId!.Value == 3).PinnedCover!.Value]), [1, 2, 3]);
         File.WriteAllText(Out("keep.png"), "previous export");
 
         var error = await Assert.ThrowsAsync<ExportException>(() => BoardPngExporter.ExportAsync(board, _assets, _store, Out("keep.png"), includeUnranked: false, replaceExisting: true, Ct));
@@ -100,7 +100,7 @@ public sealed class ExportTests : IDisposable
     [Fact]
     public async Task Png_beyond_the_pixel_limit_fails_before_rendering()
     {
-        var entries = Enumerable.Range(1, 1500).Select(i => new BoardEntry(new SteamAppId(i), $"Title {i}", null)).ToImmutableArray();
+        var entries = Enumerable.Range(1, 1500).Select(i => new BoardEntry(new GameId(i), $"Title {i}", null)).ToImmutableArray();
         var board = new BoardState(BoardId.New(), CollectionId.New(), "Huge", BoardOperations.DefaultTiers(), entries, ImmutableDictionary<TierId, ImmutableArray<BoardEntryKey>>.Empty);
 
         var error = await Assert.ThrowsAsync<ExportException>(() => BoardPngExporter.ExportAsync(board, _assets, _store, Out("huge.png"), true, false, Ct));
@@ -115,7 +115,7 @@ public sealed class ExportTests : IDisposable
     {
         const string cjk = "進撃の巨人 The Final Season 完結編 後編 ずっと続く長いタイトル";
         const string latin = "Mobile Suit Gundam: Iron-Blooded Orphans Urdr-Hunt -Path of the Little Challenger-";
-        var entries = ImmutableArray.Create(new BoardEntry(new SteamAppId(1), cjk, null), new BoardEntry(new SteamAppId(2), latin, null));
+        var entries = ImmutableArray.Create(new BoardEntry(new GameId(1), cjk, null), new BoardEntry(new GameId(2), latin, null));
         var board = new BoardState(BoardId.New(), CollectionId.New(), "Text", BoardOperations.DefaultTiers(), entries, ImmutableDictionary<TierId, ImmutableArray<BoardEntryKey>>.Empty);
 
         var first = BoardPngExporter.Layout(board, includeUnranked: true);
@@ -134,11 +134,11 @@ public sealed class ExportTests : IDisposable
     public async Task Selected_covers_follow_effective_order_with_safe_names_and_a_manifest()
     {
         var collection = await CollectionAsync(4, include: [1, 2, 4]);
-        collection = CollectionOperations.Move(collection, new SteamAppId(4), 0);
+        collection = CollectionOperations.Move(collection, new GameId(4), 0);
 
-        var manifest = await SelectedCoverExporter.ExportAsync(collection, e => $"Title {e.Item.Value}", _assets, _store, Out("covers"), Ct);
+        var manifest = await SelectedCoverExporter.ExportAsync(collection, e => $"Title {e.Item.SteamId!.Value}", _assets, _store, Out("covers"), Ct);
 
-        Assert.Equal([4, 1, 2], manifest.Entries.Select(e => (int)e.SteamAppId));
+        Assert.Equal([4, 1, 2], manifest.Entries.Select(e => (int)e.SteamAppId!.Value));
         Assert.Equal(["0001 Title 4 [4].jpg", "0002 Title 1 [1].jpg", "0003 Title 2 [2].jpg"], manifest.Entries.Select(e => e.File));
         Assert.Equal(["0001 Title 4 [4].jpg", "0002 Title 1 [1].jpg", "0003 Title 2 [2].jpg", "manifest.json"], Directory.EnumerateFiles(Out("covers")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         foreach (var entry in manifest.Entries)
@@ -161,7 +161,7 @@ public sealed class ExportTests : IDisposable
         File.WriteAllText(Path.Combine(Out("existing"), "keep.txt"), "keep");
 
         await Assert.ThrowsAsync<ExportException>(() => SelectedCoverExporter.ExportAsync(none, e => "t", _assets, _store, Out("empty"), Ct));
-        var error = await Assert.ThrowsAsync<ExportException>(() => SelectedCoverExporter.ExportAsync(missing, e => $"Title {e.Item.Value}", _assets, _store, Out("missing"), Ct));
+        var error = await Assert.ThrowsAsync<ExportException>(() => SelectedCoverExporter.ExportAsync(missing, e => $"Title {e.Item.SteamId!.Value}", _assets, _store, Out("missing"), Ct));
         await Assert.ThrowsAsync<ExportException>(() => SelectedCoverExporter.ExportAsync(missing, e => "t", _assets, _store, Out("existing"), Ct));
 
         Assert.Equal(["Title 2 [2] (no cover)"], error.Affected);
@@ -174,11 +174,11 @@ public sealed class ExportTests : IDisposable
     {
         var names = SelectedCoverExporter.FileNames(
         [
-            (new SteamAppId(1), "CON", ".jpg"),
-            (new SteamAppId(2), "What? <Season> 2: \"Part\" A/B\\C|D*. ", ".png"),
-            (new SteamAppId(3), new string('x', 300), ".webp"),
-            (new SteamAppId(4), "🎉🎉🎉", ".jpg"),
-            (new SteamAppId(5), "...", ".jpg"),
+            (new GameId(1), "CON", ".jpg"),
+            (new GameId(2), "What? <Season> 2: \"Part\" A/B\\C|D*. ", ".png"),
+            (new GameId(3), new string('x', 300), ".webp"),
+            (new GameId(4), "🎉🎉🎉", ".jpg"),
+            (new GameId(5), "...", ".jpg"),
         ], longestFolderPath: 40);
 
         Assert.Equal("0001 CON [1].jpg", names[0]);
@@ -187,19 +187,19 @@ public sealed class ExportTests : IDisposable
         Assert.Equal("0004 🎉🎉🎉 [4].jpg", names[3]);
         Assert.Equal("0005 untitled [5].jpg", names[4]);
 
-        var tight = SelectedCoverExporter.FileNames([(new SteamAppId(12345), "A fairly long title for a tight path", ".jpg")], longestFolderPath: 230);
+        var tight = SelectedCoverExporter.FileNames([(new GameId(12345), "A fairly long title for a tight path", ".jpg")], longestFolderPath: 230);
         Assert.Equal(SelectedCoverExporter.MaxPathLength, Math.Max(230 + 1 + tight[0].Length, SelectedCoverExporter.MaxPathLength));
         Assert.EndsWith(" [12345].jpg", tight[0], StringComparison.Ordinal);
-        Assert.Throws<ExportException>(() => SelectedCoverExporter.FileNames([(new SteamAppId(1), "x", ".jpg")], longestFolderPath: 250));
+        Assert.Throws<ExportException>(() => SelectedCoverExporter.FileNames([(new GameId(1), "x", ".jpg")], longestFolderPath: 250));
     }
 
     [Fact]
     public async Task Png_draws_big_red_copy_number_on_duplicated_entries_only()
     {
         var board = await BoardAsync(2, ranked: []);
-        board = BoardOperations.DuplicateEntry(board, new SteamAppId(1));
-        board = BoardOperations.MoveToTier(board, new BoardEntryKey(new SteamAppId(1), 1), board.Tiers[0].Id, 0);
-        board = BoardOperations.MoveToTier(board, new BoardEntryKey(new SteamAppId(1), 2), board.Tiers[0].Id, 1);
+        board = BoardOperations.DuplicateEntry(board, new GameId(1));
+        board = BoardOperations.MoveToTier(board, new BoardEntryKey(new GameId(1), 1), board.Tiers[0].Id, 0);
+        board = BoardOperations.MoveToTier(board, new BoardEntryKey(new GameId(1), 2), board.Tiers[0].Id, 1);
 
         await BoardPngExporter.ExportAsync(board, _assets, _store, Out("duplicates.png"), includeUnranked: true, replaceExisting: false, Ct);
 
@@ -239,7 +239,7 @@ public sealed class ExportTests : IDisposable
     private async Task<AssetRecord> InstallCoverAsync(int id)
     {
         var color = new SKColor((byte)(40 * id % 256), (byte)(255 - (30 * id % 256)), (byte)(90 + (20 * id % 120)));
-        _colors[new SteamAppId(id)] = color;
+        _colors[new GameId(id)] = color;
         using var bitmap = new SKBitmap(175, 250);
         using (var canvas = new SKCanvas(bitmap))
         {
@@ -261,11 +261,11 @@ public sealed class ExportTests : IDisposable
         for (var id = 1; id <= count; id++)
         {
             var cover = missingCover?.Contains(id) == true ? (AssetHash?)null : (await InstallCoverAsync(id)).Hash;
-            entries.Add(new BoardEntry(new SteamAppId(id), $"Title {id}", cover));
+            entries.Add(new BoardEntry(new GameId(id), $"Title {id}", cover));
         }
 
         var tiers = BoardOperations.DefaultTiers();
-        var placements = ranked.ToImmutableDictionary(r => tiers[r.Tier].Id, r => r.Items.Select(i => new BoardEntryKey(new SteamAppId(i))).ToImmutableArray());
+        var placements = ranked.ToImmutableDictionary(r => tiers[r.Tier].Id, r => r.Items.Select(i => new BoardEntryKey(new GameId(i))).ToImmutableArray());
         return new BoardState(BoardId.New(), CollectionId.New(), "My ranking", tiers, entries.ToImmutable(), placements);
     }
 
@@ -274,15 +274,15 @@ public sealed class ExportTests : IDisposable
         var snapshot = new SourceSnapshot(SnapshotId.New(), Context, [.. Enumerable.Range(1,count).Select(i =>
             new SourceOccurrence(new ReplayGame(i-1,(uint)i,false,false,null,null), $"Title {i}",true))], count,false,false);
         var collection = CollectionOperations.SetAllIncluded(CollectionOperations.Create(CollectionId.New(), "Summer 2025", snapshot), included: false);
-        collection = CollectionOperations.SetIncluded(collection, include.Select(i => new SteamAppId(i)).ToList(), true);
+        collection = CollectionOperations.SetIncluded(collection, include.Select(i => new GameId(i)).ToList(), true);
         foreach (var entry in collection.Entries.ToList())
         {
-            if (missingCover?.Contains((int)entry.Item.Value) == true)
+            if (missingCover?.Contains((int)entry.Item.SteamId!.Value) == true)
             {
                 continue;
             }
 
-            var asset = await InstallCoverAsync((int)entry.Item.Value);
+            var asset = await InstallCoverAsync((int)entry.Item.SteamId!.Value);
             Assert.True(CollectionOperations.TryAttachDownloadedCover(collection, entry.Item, new CoverProvenance(entry.AcceptedOccurrence, asset.Hash), out collection));
         }
 

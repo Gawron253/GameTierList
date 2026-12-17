@@ -12,10 +12,10 @@ namespace GameTierList.Infrastructure.Tests.Session;
 /// </summary>
 public sealed class ProjectSessionTests : IAsyncDisposable
 {
-    private static readonly SteamAppId A = new(201);
-    private static readonly SteamAppId B = new(202);
-    private static readonly SteamAppId C = new(203);
-    private static readonly SteamAppId D = new(204);
+    private static readonly GameId A = new(201);
+    private static readonly GameId B = new(202);
+    private static readonly GameId C = new(203);
+    private static readonly GameId D = new(204);
     private static readonly AcquisitionContext Summer = new(2025);
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "gametierlist-tests", Guid.NewGuid().ToString("N"));
@@ -109,7 +109,7 @@ public sealed class ProjectSessionTests : IAsyncDisposable
         CreateCollection();
         var before = Session.Current;
 
-        var rejected = Assert.IsType<SessionResult.Rejected>(Session.Execute("Move unknown", s => Edit(s, c => CollectionOperations.Move(c, new SteamAppId(999), 0))));
+        var rejected = Assert.IsType<SessionResult.Rejected>(Session.Execute("Move unknown", s => Edit(s, c => CollectionOperations.Move(c, new GameId(999), 0))));
         var unchanged = Session.Execute("Nothing", s => s);
 
         var sameContent = Session.Execute("Exclude all again", s => Edit(s, c => CollectionOperations.SetAllIncluded(c, false)));
@@ -422,8 +422,8 @@ public sealed class ProjectSessionTests : IAsyncDisposable
 
     private static void Accepted(SessionResult result) => Assert.IsType<SessionResult.Accepted>(result);
 
-    private static SourceSnapshot Snapshot(params SteamAppId[] ids) =>
-        new(SnapshotId.New(), Summer, [.. ids.Select((id,i) => new SourceOccurrence(new ReplayGame(i,id.Value,false,false,null,null), $"Title {id}", true))], ids.Length,false,false);
+    private static SourceSnapshot Snapshot(params GameId[] ids) =>
+        new(SnapshotId.New(), Summer, [.. ids.Select((id,i) => new SourceOccurrence(new ReplayGame(i,id.SteamId!.Value,false,false,null,null), $"Title {id}", true))], ids.Length,false,false);
 
     private static AssetHash Hash(char c) => new(new string(c, 64));
 

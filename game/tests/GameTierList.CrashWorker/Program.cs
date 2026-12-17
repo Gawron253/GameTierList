@@ -86,13 +86,13 @@ public static class Program
     /// <summary>A project with one collection (all included, each with a cover) and one board with some ranked games.</summary>
     private static async Task SeedAsync(string project, int count)
     {
-        var snapshot = Snapshot(Enumerable.Range(1, count).Select(i => new SteamAppId(700_000 + i)).ToList());
+        var snapshot = Snapshot(Enumerable.Range(1, count).Select(i => new GameId(700_000 + i)).ToList());
         var assets = new AssetStore(project);
         var collection = CollectionOperations.SetAllIncluded(CollectionOperations.Create(CollectionId.New(), "Crash test", snapshot), true);
         var records = new List<AssetRecord>();
         foreach (var entry in collection.Entries.ToList())
         {
-            var (bytes, record) = Cover((int)entry.Item.Value);
+            var (bytes, record) = Cover((int)entry.Item.SteamId!.Value);
             records.Add(await assets.InstallAsync(bytes, record, CancellationToken.None));
             if (!CollectionOperations.TryAttachDownloadedCover(collection, entry.Item, Provenance(snapshot, entry.AcceptedOccurrence, record.Hash), out collection))
             {
@@ -270,9 +270,9 @@ public static class Program
     /// Three named candidates in a deliberate non-alphabetical order, then <paramref name="extraCandidates"/> more. Refresh
     /// snapshots carry many so their transaction lasts long enough for a test to kill the process inside it.
     /// </summary>
-    private static SourceSnapshot Snapshot(List<SteamAppId> items, int extraCandidates = 0) =>
+    private static SourceSnapshot Snapshot(List<GameId> items, int extraCandidates = 0) =>
         new(SnapshotId.New(), Context, [.. items.Select((id, i) => new SourceOccurrence(
-            new ReplayGame(i,id.Value,false,false,null,extraCandidates), $"Test game {id.Value}", true))], items.Count,false,false);
+            new ReplayGame(i,id.SteamId!.Value,false,false,null,extraCandidates), $"Test game {id}", true))], items.Count,false,false);
 
     private static CoverProvenance Provenance(SourceSnapshot snapshot, OccurrenceRef occurrence, AssetHash asset)
     {

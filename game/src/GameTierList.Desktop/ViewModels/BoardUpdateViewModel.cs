@@ -6,12 +6,12 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace GameTierList.Desktop.ViewModels;
 
-public sealed partial class SelectableGame(SteamAppId item, string title) : ObservableObject
+public sealed partial class SelectableGame(GameId item, string title) : ObservableObject
 {
     [ObservableProperty]
     private bool _isSelected = true;
 
-    public SteamAppId Item { get; } = item;
+    public GameId Item { get; } = item;
 
     public string Title { get; } = title;
 
@@ -106,9 +106,9 @@ public sealed partial class BoardUpdateViewModel : ObservableObject
     /// <summary>True when at least one addition, removal, or presentation update is currently selected to apply.</summary>
     public bool HasSelectedChanges => SelectedAdditions.Count > 0 || SelectedRemovals.Count > 0 || PresentationChanges.Count > 0;
 
-    public IReadOnlyCollection<SteamAppId> SelectedAdditions => Additions.Where(a => a.IsSelected).Select(a => a.Item).ToList();
+    public IReadOnlyCollection<GameId> SelectedAdditions => Additions.Where(a => a.IsSelected).Select(a => a.Item).ToList();
 
-    public IReadOnlyCollection<SteamAppId> SelectedRemovals => Removals.Where(r => r.IsSelected).Select(r => r.Item).ToList();
+    public IReadOnlyCollection<GameId> SelectedRemovals => Removals.Where(r => r.IsSelected).Select(r => r.Item).ToList();
 
     public string AdditionsSummary => $"Add games included in collection ({SelectedAdditions.Count} of {Additions.Count} selected; added unranked)";
 

@@ -2,7 +2,7 @@ namespace GameTierList.Infrastructure.Storage;
 
 internal static class ProjectSchema
 {
-    public const int Version = 1;
+    public const int Version = 2;
     public const string ApplicationId = "GameTierList.ReplayProject";
 
     public const string Create = """
@@ -12,23 +12,24 @@ internal static class ProjectSchema
         ) STRICT;
 
         CREATE TABLE items (
-            app_id INTEGER PRIMARY KEY CHECK (app_id > 0)
+            game_id TEXT PRIMARY KEY CHECK (length(game_id)=36),
+            app_id INTEGER UNIQUE CHECK (app_id BETWEEN 1 AND 4294967295)
         ) STRICT;
 
         CREATE TABLE snapshots (
             id       TEXT PRIMARY KEY CHECK (length(id) = 36),
-            year INTEGER NOT NULL CHECK(year BETWEEN 1900 AND 2200),
+            year INTEGER CHECK(year BETWEEN 1900 AND 2200),
             played INTEGER, manual INTEGER NOT NULL, reviewed INTEGER NOT NULL
         ) STRICT;
 
         CREATE TABLE occurrences (
             snapshot_id TEXT NOT NULL REFERENCES snapshots(id),
             ordinal INTEGER NOT NULL CHECK(ordinal >= 0),
-            app_id INTEGER NOT NULL REFERENCES items(app_id),
-            facts BLOB NOT NULL,
+            game_id TEXT NOT NULL REFERENCES items(game_id),
+            facts BLOB,
             title TEXT,
             included INTEGER NOT NULL CHECK(included IN (0,1)),
-            PRIMARY KEY(snapshot_id,ordinal), UNIQUE(snapshot_id,app_id)
+            PRIMARY KEY(snapshot_id,ordinal), UNIQUE(snapshot_id,game_id)
         ) STRICT;
 
         CREATE TABLE assets (
@@ -43,14 +44,14 @@ internal static class ProjectSchema
         CREATE TABLE collections (
             id                  TEXT PRIMARY KEY CHECK (length(id) = 36),
             name                TEXT NOT NULL CHECK (length(trim(name)) > 0),
-            year                INTEGER NOT NULL CHECK (year BETWEEN 1900 AND 2200),
+            year INTEGER CHECK (year BETWEEN 1900 AND 2200),
             applied_snapshot_id TEXT NOT NULL REFERENCES snapshots (id),
             ordinal             INTEGER NOT NULL UNIQUE CHECK (ordinal >= 0)
         ) STRICT;
 
         CREATE TABLE collection_entries (
             collection_id         TEXT NOT NULL REFERENCES collections (id) ON DELETE CASCADE,
-            app_id          INTEGER NOT NULL REFERENCES items (app_id),
+            game_id TEXT NOT NULL REFERENCES items (game_id),
             ordinal               INTEGER NOT NULL CHECK (ordinal >= 0),
             included              INTEGER NOT NULL CHECK (included IN (0, 1)),
             source_missing        INTEGER NOT NULL CHECK (source_missing IN (0, 1)),
@@ -61,7 +62,10 @@ internal static class ProjectSchema
             cover_snapshot_id     TEXT,
             cover_ordinal         INTEGER,
             grid_id INTEGER, lookup_title TEXT,
-            PRIMARY KEY(collection_id,app_id),
+            status INTEGER NOT NULL CHECK(status BETWEEN 0 AND 4),
+            replaying INTEGER NOT NULL CHECK(replaying IN (0,1)),
+            perfect INTEGER NOT NULL CHECK(perfect IN (0,1)),
+            PRIMARY KEY(collection_id,game_id),
             UNIQUE(collection_id,ordinal),
             FOREIGN KEY(accepted_snapshot_id,accepted_ordinal) REFERENCES occurrences(snapshot_id,ordinal),
             FOREIGN KEY(cover_snapshot_id,cover_ordinal) REFERENCES occurrences(snapshot_id,ordinal),
@@ -88,14 +92,14 @@ internal static class ProjectSchema
 
         CREATE TABLE board_entries (
             board_id          TEXT NOT NULL REFERENCES boards (id) ON DELETE CASCADE,
-            app_id      INTEGER NOT NULL REFERENCES items (app_id),
+            game_id TEXT NOT NULL REFERENCES items (game_id),
             copy_number       INTEGER NOT NULL CHECK (copy_number >= 1),
             seed              INTEGER NOT NULL CHECK (seed >= 0),
             pinned_title      TEXT NOT NULL CHECK (length(trim(pinned_title)) > 0),
             pinned_asset_hash TEXT REFERENCES assets (hash),
             tier_id           TEXT,
             tier_position     INTEGER CHECK (tier_position IS NULL OR tier_position >= 0),
-            PRIMARY KEY (board_id, app_id, copy_number),
+            PRIMARY KEY (board_id, game_id, copy_number),
             UNIQUE (board_id, seed),
             UNIQUE (board_id, tier_id, tier_position),
             FOREIGN KEY (board_id, tier_id) REFERENCES tiers (board_id, id),

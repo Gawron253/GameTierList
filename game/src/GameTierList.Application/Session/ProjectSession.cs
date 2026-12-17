@@ -42,7 +42,7 @@ public abstract record SessionResult
 /// Issued when a cover download starts. Completion is accepted only for the same accepted occurrence while no
 /// explicit cover decision (such as mark missing) or discard has happened since.
 /// </summary>
-public sealed record CoverRequest(CollectionId Collection, SteamAppId Item, OccurrenceRef Occurrence, long Epoch);
+public sealed record CoverRequest(CollectionId Collection, GameId Item, OccurrenceRef Occurrence, long Epoch);
 
 /// <summary>
 /// The open project's working session. Each completed edit gesture becomes one durable commit through a single
@@ -223,7 +223,7 @@ public sealed class ProjectSession : IAsyncDisposable
     public SessionResult Redo() => Travel(_redo, _undo, entry => entry.After);
 
     /// <summary>Records the start of a cover download for an entry's current accepted occurrence.</summary>
-    public CoverRequest BeginCoverRequest(CollectionId collection, SteamAppId item)
+    public CoverRequest BeginCoverRequest(CollectionId collection, GameId item)
     {
         lock (_gate)
         {
@@ -839,7 +839,7 @@ public sealed class ProjectSession : IAsyncDisposable
 
     private void RaiseChanged() => Changed?.Invoke(this, EventArgs.Empty);
 
-    private readonly record struct EntryKey(CollectionId Collection, SteamAppId Item);
+    private readonly record struct EntryKey(CollectionId Collection, GameId Item);
 
     private sealed record CoverEvidence(CoverProvenance Provenance, AssetRecord Asset);
 

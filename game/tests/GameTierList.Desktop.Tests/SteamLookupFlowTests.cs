@@ -105,11 +105,11 @@ public sealed class SteamLookupFlowTests
             await vm.FetchDetailsCommand.ExecuteAsync(null);
             Assert.Equal(4, calls.Count);
             var first = project.Session.Current.Collection(vm.Id);
-            Assert.Equal<uint>([1005, 1001, 1002, 1003, 1004], first.Entries.Select(e => e.Item.Value));
-            Assert.Equal<uint>([1001, 1002], first.Entries.Where(e => e.LookupTitle != null).Select(e => e.Item.Value));
-            Assert.Equal<uint>([1001, 1003, 1004], first.Entries.Where(e => e.Cover != null).Select(e => e.Item.Value));
+            Assert.Equal<uint>([1005, 1001, 1002, 1003, 1004], first.Entries.Select(e => e.Item.SteamId!.Value));
+            Assert.Equal<uint>([1001, 1002], first.Entries.Where(e => e.LookupTitle != null).Select(e => e.Item.SteamId!.Value));
+            Assert.Equal<uint>([1001, 1003, 1004], first.Entries.Where(e => e.Cover != null).Select(e => e.Item.SteamId!.Value));
             Assert.Equal<uint>([1005, 1002, 1003], first.Entries.Where(e => e.Cover == null ||
-                (e.LookupTitle == null && e.TitleOverride == null)).Select(e => e.Item.Value));
+                (e.LookupTitle == null && e.TitleOverride == null)).Select(e => e.Item.SteamId!.Value));
             Assert.False(first.Entry(new(1002)).Included);
             vm.ToggleLookupCommand.Execute(null);
             Assert.Equal(4, calls.Count);
@@ -130,7 +130,7 @@ public sealed class SteamLookupFlowTests
                 Assert.Equal(AssetAvailability.Available, await store.CheckAsync(asset, CancellationToken.None));
                 using var portrait = SKBitmap.Decode(store.PathOf(asset));
                 Assert.Equal((200, 300), (portrait.Width, portrait.Height));
-                var expected = e.Item.Value switch { 1001 => SKColors.Blue, 1003 => SKColors.Green, _ => SKColors.Red };
+                var expected = e.Item.SteamId!.Value switch { 1001 => SKColors.Blue, 1003 => SKColors.Green, _ => SKColors.Red };
                 Assert.Equal(expected, portrait.GetPixel(100, 150));
             }
             Assert.Equal(5, calls.Count);

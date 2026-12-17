@@ -45,6 +45,7 @@ public partial class CollectionView : UserControl
         }
 
         UpdateSortHeaders();
+        SyncListTitleColumnWidth();
         _attachedViewModel?.SetDpiScale(VisualTreeHelper.GetDpi(this).DpiScaleY);
         SyncCompactViewportDensity();
         ApplyInspectorPlacement();
@@ -165,7 +166,7 @@ public partial class CollectionView : UserControl
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)
     {
         // Keep the list and its inspector reachable with several notices open.
-        HeaderScroll.MaxHeight = Math.Max(150, e.NewSize.Height - 159);
+        HeaderScroll.MaxHeight = Math.Max(150, e.NewSize.Height - 165);
         var compact = e.NewSize.Width < 960;
         if (compact != _isCompactWidth)
         {
@@ -216,7 +217,14 @@ public partial class CollectionView : UserControl
         }
 
         // The thumbnail and inspector still show cover state on a narrower list.
-        ListStatusColumn.Width = EntryList.ActualWidth >= 842 ? 110 : 0;
+        bool local = ViewModel?.IsManual == true;
+        ListStatusColumn.Width = local || EntryList.ActualWidth >= 842 ? 110 : 0;
+        foreach (var column in gridView.Columns)
+        {
+            if (column.Header is GridViewColumnHeader { Tag: GameColumn key } &&
+                key is GameColumn.Type or GameColumn.Sessions or GameColumn.Playtime)
+                column.Width = local ? 0 : key switch { GameColumn.Type => 87, GameColumn.Sessions => 76, _ => 79 };
+        }
         var fixedWidth = 0.0;
         foreach (var column in gridView.Columns)
         {

@@ -25,7 +25,7 @@ Follow the order below in [the converted app](REUSE.md#integration-map). The IDs
 | 1 · GT-07 complete | [Correct the Replay update count](#gt-07-replay-update-count) | A reorder alone reports zero changed statistics. Moving two games and changing one session count reports one. |
 | 2 · GT-15 complete | [Restore column sorting and advanced filters](#gt-15-review-and-sort-games) | Sort sessions and playtime numerically, bulk edit filtered games and restore manual order without changing a board. |
 | 3 · GT-04C offline complete | Validate the existing [Steam names and covers lookup](REPLAY.md#optional-online-details) | Record title and portrait coverage separately, including unresolved games. Use synthetic data and fake HTTP for automated tests. Keep live coverage unverified until separately authorized, non-identifying evidence is available. |
-| 4 · GT-08 | Manual collections and game status | Introduce a stable local game identity and optional platform IDs before adding games without Steam. Plan a versioned upgrade for preview projects. Support Backlog, Playing, Completed, Dropped, replaying and 100% indicators. Confirm matches explicitly. |
+| 4 · GT-08 complete | Manual collections and game status | Introduce a stable local game identity and optional platform IDs before adding games without Steam. Plan a versioned upgrade for preview projects. Support Backlog, Playing, Completed, Dropped, replaying and 100% indicators. Confirm matches explicitly. |
 | 5 · GT-09 | Alternate covers | Offer several 2:3 grids, source credit, replacement and restore. Keep SteamGridDB optional. Cancellation or an invalid key must leave the selected cover intact. |
 | 6 · GT-10 | Combined years and personal statistics | Group by verified identity and retain each annual observation. Never add playtime percentages across years. Separate year played from release year. Keep unknowns visible. |
 | 7 · GT-12 | Rich game details and links | Start with explicit Steam Store, SteamDB and PCGamingWiki links. Evaluate descriptions, genres, developer, screenshots, HDR, ultrawide and engine with source and retrieval date. No SteamDB scraping. |
@@ -48,6 +48,12 @@ All 21 [numeric filter cases](../game/tests/GameTierList.Core.Tests/NumericFilte
 All 184 focused provider cases passed. The [desktop integration case](../game/tests/GameTierList.Desktop.Tests/SteamLookupFlowTests.cs) also passed. Synthetic Steam responses filled two of four requested names and three of five requested portraits. Three games remained incomplete. A second explicit lookup requested only those AppIDs. Offline reopen verified image hashes, pixels, manual title, ordered identities and inclusion. [Fixture details](REPLAY.md#offline-steam-validation).
 
 No real Steam requests, keys or personal samples. Live access, title and portrait coverage, and artwork permissions remain unverified. Keep live validation separate. The next planned feature is GT-08.
+
+## GT-08 Manual collections and game progress
+
+Preview 3 introduces schema and archive v2 under GameTierListDataV2. Local games get persistent GUIDs. Steam games have a deterministic GUID in a separate namespace and a confirmed or imported numeric AppID. A typed ID requires confirmation, does not contact Steam and cannot prove that a Steam listing exists. Duplicate AppIDs in a collection are rejected. Equal titles never merge. New manual observations have neither an annual row nor a year. Game status, replaying and 100% are independent collection choices for Replay and manual games.
+
+[Manual flow tests](../game/tests/GameTierList.Desktop.Tests/ManualFlowTests.cs) exercise both window sizes, declined matches, duplicate names, ordering, status filters, undo/redo, separate choices for a shared AppID, board copies, archive transfer and offline reopen. Temporary older and newer SQLite versions were rejected without file changes. The 20 desktop cases passed. Physical input and cross-version import are outside this preview. Next is GT-09.
 
 ## Optional improvements
 

@@ -957,7 +957,7 @@ public sealed partial class ProjectViewModel : ObservableObject, IAsyncDisposabl
     }
 
     internal static string Describe(AcquisitionContext context) =>
-        $"Steam Replay {context.Year}";
+        context.IsReplay ? $"Steam Replay {context.Year}" : "Manual collection";
 }
 
 /// <summary>Sidebar item representing a ranking board.</summary>

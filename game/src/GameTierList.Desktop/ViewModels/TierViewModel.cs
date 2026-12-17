@@ -172,7 +172,7 @@ public sealed partial class BoardEntryViewModel : ObservableObject
 
     public BoardEntryKey Key { get; }
 
-    public SteamAppId Item => Key.Item;
+    public GameId Item => Key.Item;
 
     public int CopyNumber => Key.CopyNumber;
 
@@ -180,7 +180,7 @@ public sealed partial class BoardEntryViewModel : ObservableObject
 
     public string CopyBadgeLabel => IsDuplicate ? $"Copy #{CopyNumber}" : "Original";
 
-    public string IdText => Item.Value.ToString(CultureInfo.InvariantCulture);
+    public string IdText => Item.SteamId?.ToString(CultureInfo.InvariantCulture) ?? "—";
 
     public ImageSource? Thumbnail
     {

@@ -15,7 +15,7 @@ public sealed class RefreshTests
     {
         static SourceSnapshot Snapshot(bool reverse, int? sessions) =>
             new(SnapshotId.New(), new(2026), [.. (reverse ? new[] { B, A } : [A, B]).Select((id, i) =>
-                new SourceOccurrence(new ReplayGame(i, id.Value, false, false, 5000, id == A ? sessions : 7), Name(id), true))],
+                new SourceOccurrence(new ReplayGame(i, id.SteamId!.Value, false, false, 5000, id == A ? sessions : 7), Name(id), true))],
                 2, false, false);
 
         var initial = Snapshot(false, before);
@@ -25,6 +25,6 @@ public sealed class RefreshTests
         Assert.Empty(review.TitleChanges);
         Assert.Empty(review.Added);
         Assert.Empty(review.NewlyMissing);
-        Assert.Equal<SteamAppId>(changed ? [A] : [], review.StatisticChanges);
+        Assert.Equal<GameId>(changed ? [A] : [], review.StatisticChanges);
     }
 }

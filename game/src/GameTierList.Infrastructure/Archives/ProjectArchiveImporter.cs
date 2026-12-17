@@ -339,7 +339,7 @@ public static class ProjectArchiveImporter
             throw new ProjectArchiveException("The archive database has broken references.");
         }
 
-        if (Rows(connection, "SELECT CAST(app_id AS TEXT), '' FROM items WHERE app_id NOT IN (SELECT app_id FROM occurrences UNION SELECT app_id FROM collection_entries UNION SELECT app_id FROM board_entries)").Any())
+        if (Rows(connection, "SELECT CAST(game_id AS TEXT), '' FROM items WHERE game_id NOT IN (SELECT game_id FROM occurrences UNION SELECT game_id FROM collection_entries UNION SELECT game_id FROM board_entries)").Any())
         {
             throw new ProjectArchiveException("The archive database contains unreferenced items.");
         }

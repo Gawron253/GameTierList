@@ -113,10 +113,10 @@ public static class ProjectArchiveExporter
                     DELETE FROM occurrences WHERE snapshot_id NOT IN (SELECT id FROM kept_snapshots);
                     DELETE FROM snapshots WHERE id NOT IN (SELECT id FROM kept_snapshots);
                     DROP TABLE kept_snapshots;
-                    DELETE FROM items WHERE app_id NOT IN (
-                        SELECT app_id FROM occurrences
-                        UNION SELECT app_id FROM collection_entries
-                        UNION SELECT app_id FROM board_entries);
+                    DELETE FROM items WHERE game_id NOT IN (
+                        SELECT game_id FROM occurrences
+                        UNION SELECT game_id FROM collection_entries
+                        UNION SELECT game_id FROM board_entries);
                     """, transaction);
                 transaction.Commit();
             }

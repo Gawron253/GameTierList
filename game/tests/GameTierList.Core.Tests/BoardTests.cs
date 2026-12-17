@@ -12,7 +12,7 @@ public sealed class BoardTests
     private static BoardState NewBoard(CollectionState collection, Func<AssetHash, bool>? valid = null) =>
         BoardOperations.Create(BoardId.New(), "Board", collection, Title, valid ?? (_ => true), BoardOperations.DefaultTiers());
 
-    private static CollectionState Included(params SteamAppId[] ids) =>
+    private static CollectionState Included(params GameId[] ids) =>
         CollectionOperations.SetAllIncluded(CollectionOperations.Create(CollectionId.New(), "c", AnnualSnapshot(ids)), true);
 
     [Fact]
@@ -282,7 +282,7 @@ public sealed class BoardTests
     [Fact]
     public void Randomized_move_sequences_preserve_exactly_one_placement_per_entry()
     {
-        var ids = Enumerable.Range(1, 40).Select(i => new SteamAppId(i)).ToArray();
+        var ids = Enumerable.Range(1, 40).Select(i => new GameId(i)).ToArray();
         var board = NewBoard(Included(ids));
         var random = new Random(20261117);
 
@@ -312,7 +312,7 @@ public sealed class BoardTests
             Assert.Equal(ids.Select(i => new BoardEntryKey(i)).ToHashSet(), placed.ToHashSet());
         }
 
-        Assert.Equal(ids.Select(i => i.Value), board.Entries.Select(e => e.Item.Value));
+        Assert.Equal(ids.Select(i => i.SteamId!.Value), board.Entries.Select(e => e.Item.SteamId!.Value));
     }
 
     [Fact]

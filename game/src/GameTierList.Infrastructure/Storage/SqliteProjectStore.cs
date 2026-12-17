@@ -62,12 +62,8 @@ public sealed class SqliteProjectStore : IProjectStore
             }
         }, cancellationToken);
 
-    /// <summary>Opens an existing project for exclusive writing. Rejects newer or unknown schemas without modifying them; upgrades v1 projects safely.</summary>
+    /// <summary>Open only the current format. Never upgrade a previous build in place.</summary>
     public static Task<SqliteProjectStore> OpenAsync(string projectDirectory, CancellationToken cancellationToken) =>
-        OpenAsync(projectDirectory, beforeUpgradeInstall: null, cancellationToken);
-
-    /// <summary>Internal overload supporting interrupted-upgrade rollback verification in tests.</summary>
-    internal static Task<SqliteProjectStore> OpenAsync(string projectDirectory, Action? beforeUpgradeInstall, CancellationToken cancellationToken) =>
         Task.Run(() =>
         {
             if (!File.Exists(Path.Combine(projectDirectory, DatabaseFileName)))
@@ -75,6 +71,14 @@ public sealed class SqliteProjectStore : IProjectStore
                 throw new ProjectStoreException("The folder does not contain a project.");
             }
 
+            using (var file = File.OpenRead(Path.Combine(projectDirectory, DatabaseFileName)))
+            {
+                Span<byte> header = stackalloc byte[64];
+                if (file.Length < header.Length) throw new ProjectStoreException("Incomplete project.");
+                file.ReadExactly(header);
+                if (System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(header[60..]) != ProjectSchema.Version)
+                    throw new ProjectStoreException("Unsupported format. Use the build that created this project.");
+            }
             var projectLock = AcquireLock(projectDirectory);
             SqliteConnection? connection = null;
             try

@@ -17,7 +17,7 @@ public readonly record struct LayoutRect(float X, float Y, float Width, float He
 /// <summary>One wrapped title line, with its left edge, baseline, and measured width.</summary>
 public sealed record LayoutLine(string Text, float X, float Baseline, float Width);
 
-public sealed record LayoutCell(SteamAppId Item, string Title, AssetHash? Cover, LayoutRect CoverBox, ImmutableArray<LayoutLine> TitleLines, int CopyNumber = 1);
+public sealed record LayoutCell(GameId Item, string Title, AssetHash? Cover, LayoutRect CoverBox, ImmutableArray<LayoutLine> TitleLines, int CopyNumber = 1);
 
 /// <summary>One exported row: a tier, or the unranked pool when <see cref="Color"/> is null.</summary>
 public sealed record LayoutRow(string Label, TierColor? Color, LayoutRect Bounds, LayoutRect LabelBox, ImmutableArray<LayoutLine> LabelLines, ImmutableArray<LayoutCell> Cells);
@@ -129,7 +129,7 @@ public static class BoardPngExporter
         var affected = ImmutableArray.CreateBuilder<string>();
         foreach (var cell in layout.Cells)
         {
-            var tag = cell.CopyNumber > 1 ? $"{cell.Title} #{cell.CopyNumber} [{cell.Item.Value}]" : $"{cell.Title} [{cell.Item.Value}]";
+            var tag = cell.CopyNumber > 1 ? $"{cell.Title} #{cell.CopyNumber} [{cell.Item}]" : $"{cell.Title} [{cell.Item}]";
             if (cell.Cover is not { } hash || !assets.TryGetValue(hash, out var record))
             {
                 affected.Add($"{tag} (no cover)");

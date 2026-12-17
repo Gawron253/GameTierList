@@ -52,7 +52,7 @@ public sealed record FilterOption(string Value, string Label)
 public sealed partial class CollectionViewModel : ObservableObject
 {
     private readonly ProjectViewModel _project;
-    private readonly Dictionary<SteamAppId, CoverEntryStatus> _coverStatuses = [];
+    private readonly Dictionary<GameId, CoverEntryStatus> _coverStatuses = [];
     private bool _updating;
     private int _inspection;
     private CoverProvenance? _inspectedCover;
@@ -212,6 +212,8 @@ public sealed partial class CollectionViewModel : ObservableObject
     {
         _project = project;
         Id = id;
+        IsReplay = project.Session.Current.Collection(id).Context.IsReplay;
+        IsManual = !IsReplay;
         _viewMode = project.App.Preferences.Current.CollectionViewMode;
         _density = project.App.Preferences.Current.CollectionDensity;
         _inspectorOpen = project.App.Preferences.Current.CollectionInspectorOpen;
@@ -250,7 +252,7 @@ public sealed partial class CollectionViewModel : ObservableObject
     public string DeckFilter { get => _deckFilter; set => SetDetailFilter(ref _deckFilter, value); }
     public string VrFilter { get => _vrFilter; set => SetDetailFilter(ref _vrFilter, value); }
     public int ActiveDetailFilterCount =>
-        ColumnFilterCount + Selected(_inclusionFilter) + Selected(_kindFilter) +
+        ColumnFilterCount + Selected(_progressFilter) + (PerfectOnly ? 1 : 0) + (ReplayingOnly ? 1 : 0) + Selected(_inclusionFilter) + Selected(_kindFilter) +
         Selected(_controllerFilter) + Selected(_deckFilter) + Selected(_vrFilter);
 
     private static int Selected(string filter) => filter == FilterOption.AnyValue ? 0 : 1;
@@ -466,7 +468,7 @@ public sealed partial class CollectionViewModel : ObservableObject
         }
     }
 
-    internal bool SetIncluded(SteamAppId item, bool included) =>
+    internal bool SetIncluded(GameId item, bool included) =>
         Edit(included ? "Include entry" : "Exclude entry", c => CollectionOperations.SetIncluded(c, [item], included));
 
     /// <summary>Updates cover-count chips and active cover-status filters when an entry's async thumbnail load fails or recovers.</summary>
@@ -549,7 +551,8 @@ public sealed partial class CollectionViewModel : ObservableObject
             return;
         }
 
-        _kindFilter = _controllerFilter = _deckFilter = _vrFilter = _inclusionFilter = FilterOption.AnyValue;
+        _progressFilter = _kindFilter = _controllerFilter = _deckFilter = _vrFilter = _inclusionFilter = FilterOption.AnyValue;
+        ReplayingOnly = PerfectOnly = false;
         TitleFilter = AppIdFilter = SessionsFilter = PlaytimeFilter = "";
         OnDetailFiltersChanged();
     }
@@ -712,7 +715,7 @@ public sealed partial class CollectionViewModel : ObservableObject
     private void GamesOnly()
     {
         var state = _project.Session.Current;
-        var skip = state.Collection(Id).Entries.Where(e => state.Observation(e.AcceptedOccurrence).Facts.Kind != GameKind.Game)
+        var skip = state.Collection(Id).Entries.Where(e => state.Observation(e.AcceptedOccurrence).Kind is { } kind && kind != GameKind.Game)
             .Select(e => e.Item).ToList();
         if (skip.Count != 0) Edit("Games only", c => CollectionOperations.SetIncluded(c, skip, false));
     }
@@ -734,8 +737,8 @@ public sealed partial class CollectionViewModel : ObservableObject
         var state = _project.Session.Current;
         if (!state.Collections.TryGetValue(Id, out var collection)) return;
         if (_project.IsFetchingDetails) { DetailsStatus = "Another lookup is running. Stop it or wait for it to finish."; return; }
-        var requests = collection.Entries.Select(e =>
-            new DetailRequest(e.Item.Value, e.TitleOverride == null && e.LookupTitle == null &&
+        var requests = collection.Entries.Where(e => e.Item.SteamId.HasValue).Select(e =>
+            new DetailRequest(e.Item.SteamId!.Value, e.TitleOverride == null && e.LookupTitle == null &&
                 state.Observation(e.AcceptedOccurrence).EmbeddedTitle == null, provider != DetailsProvider.Wikidata && e.Cover == null))
             .Where(r => r.NeedTitle || r.NeedCover).ToList();
         if (requests.Count == 0) { DetailsStatus = "Nothing missing for this provider."; return; }
@@ -748,12 +751,12 @@ public sealed partial class CollectionViewModel : ObservableObject
         {
             var progress = new Progress<LookupProgress>(p => { if (IsFetchingDetails) DetailsProgressCompleted = p.Completed; });
             var report = await _project.App.Details.FindAsync(requests, provider, secret, progress, linked.Token);
-            var results = new Dictionary<SteamAppId, (string? Title, AssetRecord? Art, long? Grid)>();
+            var results = new Dictionary<GameId, (string? Title, AssetRecord? Art, long? Grid)>();
             foreach (var detail in report.Results)
             {
                 linked.Token.ThrowIfCancellationRequested();
                 var art = detail.Cover == null ? null : await SavePixelsAsync(detail.Cover, linked.Token);
-                results[new SteamAppId(detail.AppId)] = (detail.Title, art, detail.Cover?.SteamGridId);
+                results[new GameId(detail.AppId)] = (detail.Title, art, detail.Cover?.SteamGridId);
             }
             linked.Token.ThrowIfCancellationRequested();
             if (!_project.Session.Current.Collections.TryGetValue(Id, out var latest) || latest.AppliedSnapshot != collection.AppliedSnapshot)
@@ -903,7 +906,7 @@ public sealed partial class CollectionViewModel : ObservableObject
     private bool CanClearTitleOverride() => SelectedEntry is { HasCustomTitle: true } && !_project.EditsSuspended;
 
     [RelayCommand(CanExecute = nameof(CanEdit))]
-    private void CheckForUpdates() => _project.UpdateCollection(Id);
+    private void CheckForUpdates() { if (IsReplay) _project.UpdateCollection(Id); }
 
 
     [RelayCommand(CanExecute = nameof(CanMarkCoverMissing))]
@@ -1267,7 +1270,7 @@ public sealed partial class CollectionViewModel : ObservableObject
         SelectedCoverText = text;
     }
 
-    private void FinishRecovery(SteamAppId item, SessionResult result, string success)
+    private void FinishRecovery(GameId item, SessionResult result, string success)
     {
         if (result is SessionResult.Accepted)
         {
@@ -1358,8 +1361,8 @@ public sealed partial class CollectionViewModel : ObservableObject
     {
         static bool Match(string filter, bool? value) =>
             filter == "*" || filter == (value switch { true => "yes", false => "no", null => "?" });
-        return (_kindFilter == "*" || _kindFilter == item.Facts.Kind.ToString()) &&
-            Match(_controllerFilter, item.Facts.PlayedController) && Match(_deckFilter, item.Facts.PlayedDeck) && Match(_vrFilter, item.Facts.PlayedVr);
+        return (_kindFilter == "*" || _kindFilter == item.Kind.ToString()) &&
+            Match(_controllerFilter, item.Annual?.PlayedController) && Match(_deckFilter, item.Annual?.PlayedDeck) && Match(_vrFilter, item.Annual?.PlayedVr);
     }
 
     private void SetDetailFilter(ref string field, string? value, [CallerMemberName] string? name = null)
@@ -1399,6 +1402,7 @@ public sealed partial class CollectionViewModel : ObservableObject
 
     private void NotifyDetailFilterValues()
     {
+        OnPropertyChanged(nameof(ProgressFilter));
         OnPropertyChanged(nameof(KindFilter));
         OnPropertyChanged(nameof(ControllerFilter));
         OnPropertyChanged(nameof(DeckFilter));

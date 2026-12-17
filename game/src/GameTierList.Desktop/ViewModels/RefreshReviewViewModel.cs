@@ -22,8 +22,8 @@ public sealed partial class RefreshReviewViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(preview);
         ArgumentNullException.ThrowIfNull(state);
         CollectionName = collection.Name;
-        string Current(SteamAppId item) => state.ResolveTitle(collection, collection.Entry(item)).Text;
-        string Candidate(SteamAppId item) => candidate.TryGetFirstOccurrence(item, out var first) ? candidate.Occurrence(first).Titles.Displayed : item.ToString();
+        string Current(GameId item) => state.ResolveTitle(collection, collection.Entry(item)).Text;
+        string Candidate(GameId item) => candidate.TryGetFirstOccurrence(item, out var first) ? candidate.Occurrence(first).Titles.Displayed : item.ToString();
 
         Added = preview.Added.Select(Candidate).ToList();
         NoLongerListed = preview.NewlyMissing.Select(Current).ToList();

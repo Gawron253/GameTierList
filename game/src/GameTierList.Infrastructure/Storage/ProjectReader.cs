@@ -12,32 +12,33 @@ internal static class ProjectReader
 {
     public static ProjectData Read(SqliteConnection connection)
     {
-        var snapshots = ReadSnapshots(connection);
+        var games = new Dictionary<string, GameId>();
+        foreach (var r in Rows(connection, "SELECT game_id,app_id FROM items"))
+            games.Add(r.GetString(0), GameId.Restore(Guid.Parse(r.GetString(0)), r.IsDBNull(1) ? null : r.GetInt64(1)));
+        var snapshots = ReadSnapshots(connection, games);
         var assets = ReadAssets(connection);
-        var collections = ReadCollections(connection);
-        var boards = ReadBoards(connection);
+        var collections = ReadCollections(connection, games);
+        var boards = ReadBoards(connection, games);
         return new ProjectData(snapshots, collections, boards, assets);
     }
 
-    private static ImmutableDictionary<SnapshotId, SourceSnapshot> ReadSnapshots(SqliteConnection c)
+    private static ImmutableDictionary<SnapshotId, SourceSnapshot> ReadSnapshots(SqliteConnection c, Dictionary<string, GameId> games)
     {
         var snapshots = ImmutableDictionary.CreateBuilder<SnapshotId, SourceSnapshot>();
         var byId = new Dictionary<string, List<SourceOccurrence>>();
-        foreach (var r in Rows(c, "SELECT snapshot_id,ordinal,app_id,facts,title,included FROM occurrences ORDER BY snapshot_id,ordinal"))
+        foreach (var r in Rows(c, "SELECT snapshot_id,ordinal,game_id,facts,title,included FROM occurrences ORDER BY snapshot_id,ordinal"))
         {
             var id = r.GetString(0);
             if (!byId.TryGetValue(id, out var rows)) byId[id] = rows = [];
-            var facts = JsonSerializer.Deserialize<ReplayGame>((byte[])r.GetValue(3));
-            if (facts == null || facts.SourceOrdinal != r.GetInt64(1) || facts.AppId != r.GetInt64(2))
-                throw new ProjectStoreException("Annual observation does not match its game.");
-            rows.Add(new SourceOccurrence(facts, NullableString(r, 4), r.GetBoolean(5)));
+            var facts = r.IsDBNull(3) ? null : JsonSerializer.Deserialize<ReplayGame>((byte[])r.GetValue(3));
+            rows.Add(new SourceOccurrence(games[r.GetString(2)], r.GetInt32(1), facts, NullableString(r, 4), r.GetBoolean(5)));
         }
 
         foreach (var r in Rows(c, "SELECT id,year,played,manual,reviewed FROM snapshots"))
         {
             var id = new SnapshotId(Guid.Parse(r.GetString(0)));
-            snapshots.Add(id, new SourceSnapshot(id, new AcquisitionContext(r.GetInt32(1)),
-                [.. byId[r.GetString(0)]], r.IsDBNull(2) ? null : r.GetInt32(2), r.GetBoolean(3), r.GetBoolean(4)));
+            snapshots.Add(id, new SourceSnapshot(id, new AcquisitionContext(r.IsDBNull(1) ? null : r.GetInt32(1)),
+                [.. byId.GetValueOrDefault(r.GetString(0)) ?? []], r.IsDBNull(2) ? null : r.GetInt32(2), r.GetBoolean(3), r.GetBoolean(4)));
         }
 
         return snapshots.ToImmutable();
@@ -62,12 +63,12 @@ internal static class ProjectReader
         return result.ToImmutable();
     }
 
-    private static ImmutableArray<CollectionState> ReadCollections(SqliteConnection c)
+    private static ImmutableArray<CollectionState> ReadCollections(SqliteConnection c, Dictionary<string, GameId> games)
     {
         var entries = new Dictionary<string, ImmutableArray<CollectionEntry>.Builder>();
         foreach (var r in Rows(c, """
-            SELECT collection_id, app_id, included, source_missing, title_override,
-                   accepted_snapshot_id, accepted_ordinal, cover_asset_hash, cover_snapshot_id, cover_ordinal, grid_id, lookup_title
+            SELECT collection_id, game_id, included, source_missing, title_override,
+                   accepted_snapshot_id, accepted_ordinal, cover_asset_hash, cover_snapshot_id, cover_ordinal, grid_id, lookup_title, status, replaying, perfect
             FROM collection_entries ORDER BY collection_id, ordinal
             """))
         {
@@ -75,8 +76,9 @@ internal static class ProjectReader
             CoverProvenance? cover = r.IsDBNull(7) ? null : new CoverProvenance(
                 new OccurrenceRef(new SnapshotId(Guid.Parse(r.GetString(8))), r.GetInt32(9)),
                 new AssetHash(r.GetString(7)), r.IsDBNull(10) ? null : r.GetInt64(10));
-            var entry = new CollectionEntry(new SteamAppId(r.GetInt64(1)), r.GetBoolean(2), accepted,
-                r.GetBoolean(3), cover, NullableString(r, 4), NullableString(r, 11));
+            var entry = new CollectionEntry(games[r.GetString(1)], r.GetBoolean(2), accepted,
+                r.GetBoolean(3), cover, NullableString(r, 4), NullableString(r, 11),
+                (GameStatus)r.GetInt32(12), r.GetBoolean(13), r.GetBoolean(14));
             var key = r.GetString(0);
             if (!entries.TryGetValue(key, out var builder))
             {
@@ -96,7 +98,7 @@ internal static class ProjectReader
                 throw new ProjectStoreException($"Collection ordinals must be contiguous from zero; found {ordinal}.");
             }
 
-            var context = new AcquisitionContext(r.GetInt32(2));
+            var context = new AcquisitionContext(r.IsDBNull(2) ? null : r.GetInt32(2));
             result.Add(new CollectionState(new CollectionId(Guid.Parse(r.GetString(0))), r.GetString(1), context, new SnapshotId(Guid.Parse(r.GetString(3))),
                 entries.TryGetValue(r.GetString(0), out var builder) ? builder.ToImmutable() : []));
         }
@@ -104,7 +106,7 @@ internal static class ProjectReader
         return result.ToImmutable();
     }
 
-    private static ImmutableArray<BoardState> ReadBoards(SqliteConnection c)
+    private static ImmutableArray<BoardState> ReadBoards(SqliteConnection c, Dictionary<string, GameId> games)
     {
         var tiers = new Dictionary<string, ImmutableArray<Tier>.Builder>();
         foreach (var r in Rows(c, "SELECT board_id, id, name, color FROM tiers ORDER BY board_id, ordinal"))
@@ -119,10 +121,10 @@ internal static class ProjectReader
 
         var entries = new Dictionary<string, ImmutableArray<BoardEntry>.Builder>();
         var placements = new Dictionary<string, Dictionary<TierId, SortedList<int, BoardEntryKey>>>();
-        foreach (var r in Rows(c, "SELECT board_id, app_id, copy_number, pinned_title, pinned_asset_hash, tier_id, tier_position FROM board_entries ORDER BY board_id, seed"))
+        foreach (var r in Rows(c, "SELECT board_id, game_id, copy_number, pinned_title, pinned_asset_hash, tier_id, tier_position FROM board_entries ORDER BY board_id, seed"))
         {
             var board = r.GetString(0);
-            var item = new SteamAppId(r.GetInt64(1));
+            var item = games[r.GetString(1)];
             var copyNumber = r.GetInt32(2);
             var entryKey = new BoardEntryKey(item, copyNumber);
             if (!entries.TryGetValue(board, out var builder))

@@ -18,7 +18,7 @@ public sealed partial class BoardEntryDetailsViewModel
         var row = state.Observation(collection.Entry(entry.Item).AcceptedOccurrence);
         Summary = row.Description;
         Devices = row.Devices;
-        Source = $"{collection.Name}   ·   Steam AppID {entry.Item}";
+        Source = entry.Item.SteamId is { } id ? $"{collection.Name}   ·   Steam AppID {id}" : $"{collection.Name}   ·   Local game";
     }
 
     [RelayCommand]

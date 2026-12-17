@@ -17,7 +17,21 @@
     <DockPanel Margin="16,12">
         <!-- Top configuration card -->
         <StackPanel DockPanel.Dock="Top">
-            <TextBlock Style="{StaticResource Text.Title}" Text="{Binding Heading}"/>
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Updating}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                <DataTrigger Binding="{Binding HasPreview}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                <DataTrigger Binding="{Binding IsFetching}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <Button Content="Manual collection…" Command="{Binding CreateManualCommand}" />
+                </StackPanel>
+                <TextBlock Style="{StaticResource Text.Title}" Text="{Binding Heading}" VerticalAlignment="Center"/>
+            </DockPanel>
             <TextBlock Style="{StaticResource Text.Caption}" Text="Import one public Replay or read a saved page offline. Review your selection before adding it." Margin="0,2,0,10"/>
 
             <Border Background="{DynamicResource Brush.BgSurface}" BorderBrush="{DynamicResource Brush.BorderSubtle}"

@@ -98,7 +98,7 @@ public sealed partial class GameFlowTests
         CollectionState Current() => project.Session.Current.Collection(collection.Id);
         Assert.Equal(5, Current().IncludedEntries.Count());
         collection.GamesOnlyCommand.Execute(null);
-        Assert.Equal(new uint[] { 1001, 1005 }, Current().IncludedEntries.Select(x => x.Item.Value));
+        Assert.Equal(new uint[] { 1001, 1005 }, Current().IncludedEntries.Select(x => x.Item.SteamId!.Value));
         Assert.IsType<SessionResult.Accepted>(project.Session.Undo());
         Assert.Equal(5, Current().IncludedEntries.Count());
         var before = Current();
@@ -275,7 +275,7 @@ public sealed partial class GameFlowTests
             Assert.NotNull(restored.Entries[0].PinnedCover);
             var source = state.Collection(collection.Id);
             Assert.Equal("North Star", state.ResolveTitle(source, source.Entries[0]).Text);
-            Assert.Equal(0, state.Observation(source.Entries[0].AcceptedOccurrence).Facts.TotalSessions);
+            Assert.Equal(0, state.Observation(source.Entries[0].AcceptedOccurrence).Annual!.TotalSessions);
             Assert.False(source.Entries[1].Included);
             Assert.Equal(1, handler.Calls);
             Assert.Equal(1, catalog.Calls);

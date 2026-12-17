@@ -84,7 +84,7 @@ public sealed record Tier
 /// </summary>
 public readonly record struct BoardEntryKey
 {
-    public BoardEntryKey(SteamAppId item, int copyNumber = 1)
+    public BoardEntryKey(GameId item, int copyNumber = 1)
     {
         if (copyNumber < 1)
         {
@@ -95,7 +95,7 @@ public readonly record struct BoardEntryKey
         CopyNumber = copyNumber;
     }
 
-    public SteamAppId Item { get; }
+    public GameId Item { get; }
 
     public int CopyNumber { get; }
 
@@ -110,7 +110,7 @@ public readonly record struct BoardEntryKey
 /// </summary>
 public sealed record BoardEntry
 {
-    public BoardEntry(SteamAppId item, string pinnedTitle, AssetHash? pinnedCover, int copyNumber = 1)
+    public BoardEntry(GameId item, string pinnedTitle, AssetHash? pinnedCover, int copyNumber = 1)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pinnedTitle);
         if (copyNumber < 1)
@@ -124,7 +124,7 @@ public sealed record BoardEntry
         CopyNumber = copyNumber;
     }
 
-    public SteamAppId Item { get; }
+    public GameId Item { get; }
 
     public string PinnedTitle { get; init; }
 
@@ -234,21 +234,21 @@ public sealed record BoardState
         return null;
     }
 
-    public TierId? TierOf(SteamAppId item) => TierOf(new BoardEntryKey(item));
+    public TierId? TierOf(GameId item) => TierOf(new BoardEntryKey(item));
 
     public bool Contains(BoardEntryKey entry) => Entries.Any(e => e.Key == entry);
 
-    public bool Contains(SteamAppId item) => Entries.Any(e => e.Item == item);
+    public bool Contains(GameId item) => Entries.Any(e => e.Item == item);
 
     /// <summary>Returns all entries on this board for <paramref name="item"/>, in seed order.</summary>
-    public ImmutableArray<BoardEntry> CopiesOf(SteamAppId item) => Entries.Where(e => e.Item == item).ToImmutableArray();
+    public ImmutableArray<BoardEntry> CopiesOf(GameId item) => Entries.Where(e => e.Item == item).ToImmutableArray();
 
     internal BoardState With(string? name = null, ImmutableArray<Tier>? tiers = null, ImmutableArray<BoardEntry>? entries = null, ImmutableDictionary<TierId, ImmutableArray<BoardEntryKey>>? placements = null) =>
         new(Id, Collection, name ?? Name, tiers ?? Tiers, entries ?? Entries, placements ?? Placements);
 }
 
 /// <summary>A reviewed board membership/presentation update. Declining removals cancels the whole update.</summary>
-public sealed record BoardUpdateProposal(ImmutableArray<SteamAppId> AdditionCandidates, ImmutableArray<SteamAppId> RemovalCandidates);
+public sealed record BoardUpdateProposal(ImmutableArray<GameId> AdditionCandidates, ImmutableArray<GameId> RemovalCandidates);
 
 public enum PresentationUpdate
 {
@@ -309,7 +309,7 @@ public static class BoardOperations
     }
 
     /// <summary>Places copy 1 of <paramref name="item"/> in a tier at <paramref name="index"/>.</summary>
-    public static BoardState MoveToTier(BoardState board, SteamAppId item, TierId tier, int index) =>
+    public static BoardState MoveToTier(BoardState board, GameId item, TierId tier, int index) =>
         MoveToTier(board, new BoardEntryKey(item), tier, index);
 
     /// <summary>Returns an entry copy to the unranked pool, where it takes its seed-order position.</summary>
@@ -321,14 +321,14 @@ public static class BoardOperations
     }
 
     /// <summary>Returns copy 1 of <paramref name="item"/> to the unranked pool.</summary>
-    public static BoardState ReturnToUnranked(BoardState board, SteamAppId item) =>
+    public static BoardState ReturnToUnranked(BoardState board, GameId item) =>
         ReturnToUnranked(board, new BoardEntryKey(item));
 
     /// <summary>
     /// Creates a numbered duplicate copy of <paramref name="item"/> on the board and places it unranked
     /// immediately next to the original (and any lower-numbered copies) in seed order.
     /// </summary>
-    public static BoardState DuplicateEntry(BoardState board, SteamAppId item, out BoardEntry created)
+    public static BoardState DuplicateEntry(BoardState board, GameId item, out BoardEntry created)
     {
         ArgumentNullException.ThrowIfNull(board);
         var copies = board.CopiesOf(item);
@@ -367,7 +367,7 @@ public static class BoardOperations
     }
 
     /// <summary>Creates a numbered duplicate copy of <paramref name="item"/> in the unranked pool next to the original.</summary>
-    public static BoardState DuplicateEntry(BoardState board, SteamAppId item) =>
+    public static BoardState DuplicateEntry(BoardState board, GameId item) =>
         DuplicateEntry(board, item, out _);
 
     /// <summary>Removes a duplicated copy (<see cref="BoardEntryKey.CopyNumber"/> &gt; 1) and any tier placement it held.</summary>
@@ -443,8 +443,8 @@ public static class BoardOperations
     public static BoardState ApplyUpdate(
         BoardState board,
         CollectionState collection,
-        IReadOnlyCollection<SteamAppId> additions,
-        IReadOnlyCollection<SteamAppId> removals,
+        IReadOnlyCollection<GameId> additions,
+        IReadOnlyCollection<GameId> removals,
         PresentationUpdate presentation,
         Func<CollectionEntry, ResolvedTitle> resolveTitle,
         Func<AssetHash, bool> isAssetValid)

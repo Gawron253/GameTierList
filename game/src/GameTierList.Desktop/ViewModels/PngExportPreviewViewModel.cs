@@ -100,7 +100,7 @@ public sealed partial class PngExportPreviewViewModel : ObservableObject
         MissingOrBrokenInScope.Clear();
         foreach (var cell in layout.Cells)
         {
-            var label = cell.CopyNumber > 1 ? $"{cell.Title} #{cell.CopyNumber} [{cell.Item.Value}]" : $"{cell.Title} [{cell.Item.Value}]";
+            var label = cell.CopyNumber > 1 ? $"{cell.Title} #{cell.CopyNumber} [{cell.Item}]" : $"{cell.Title} [{cell.Item}]";
             if (cell.Cover is not { } hash || !_assets.ContainsKey(hash))
             {
                 MissingOrBrokenInScope.Add($"{label} — no cover");

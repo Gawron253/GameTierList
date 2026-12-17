@@ -101,12 +101,12 @@ public sealed class ProjectState
         foreach (var entry in collection.Entries)
         {
             RequireObservation(entry.AcceptedOccurrence, entry.Item, collection.Context);
-            if (entry.SourceMissing == applied.Contains(entry.Item))
+            if (collection.Context.IsReplay ? entry.SourceMissing == applied.Contains(entry.Item) : entry.SourceMissing)
             {
                 throw new InvalidOperationException($"Item {entry.Item} must be marked source-missing exactly when the applied snapshot lacks it.");
             }
 
-            if (!entry.SourceMissing && (!applied.TryGetFirstOccurrence(entry.Item, out var first) || first != entry.AcceptedOccurrence))
+            if (collection.Context.IsReplay && !entry.SourceMissing && (!applied.TryGetFirstOccurrence(entry.Item, out var first) || first != entry.AcceptedOccurrence))
             {
                 throw new InvalidOperationException($"Observed item {entry.Item} must use its first occurrence in the applied snapshot.");
             }
@@ -254,7 +254,7 @@ public sealed class ProjectState
     private SourceSnapshot RequireSnapshot(SnapshotId id) =>
         Snapshots.TryGetValue(id, out var snapshot) ? snapshot : throw new KeyNotFoundException($"Snapshot {id} does not exist.");
 
-    private void RequireObservation(OccurrenceRef occurrence, SteamAppId item, AcquisitionContext context)
+    private void RequireObservation(OccurrenceRef occurrence, GameId item, AcquisitionContext context)
     {
         var snapshot = RequireSnapshot(occurrence.Snapshot);
         if (snapshot.Context != context || snapshot.Occurrence(occurrence).Item != item)

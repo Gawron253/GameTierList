@@ -385,7 +385,7 @@ public sealed partial class BoardViewModel : ObservableObject
     private void OpenSelectedEntryDetails() => OpenEntryDetails(SelectedEntry);
 
     /// <summary>Creates a numbered duplicate copy of <paramref name="item"/> in the unranked pool right next to the original.</summary>
-    public BoardEntry? DuplicateEntry(SteamAppId item)
+    public BoardEntry? DuplicateEntry(GameId item)
     {
         BoardEntry? created = null;
         if (Edit("Duplicate entry", b => BoardOperations.DuplicateEntry(b, item, out created)) && created is not null)

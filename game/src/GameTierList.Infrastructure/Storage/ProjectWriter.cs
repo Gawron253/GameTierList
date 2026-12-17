@@ -74,10 +74,10 @@ internal static class ProjectWriter
             ("$manual", snapshot.Manual), ("$reviewed", snapshot.Reviewed));
         foreach (var row in snapshot.Rows)
         {
-            Exec(c, t, "INSERT OR IGNORE INTO items VALUES ($app)", ("$app", (long)row.Item.Value));
+            Exec(c, t, "INSERT INTO items VALUES ($key,$steam) ON CONFLICT(game_id) DO NOTHING", ("$key", row.Item.Key), ("$steam", row.Item.SteamId));
             Exec(c, t, "INSERT INTO occurrences VALUES ($id,$pos,$app,$facts,$title,$included)",
-                ("$id", id), ("$pos", row.Ordinal), ("$app", (long)row.Item.Value),
-                ("$facts", JsonSerializer.SerializeToUtf8Bytes(row.Facts)), ("$title", row.EmbeddedTitle), ("$included", row.Included));
+                ("$id", id), ("$pos", row.Ordinal), ("$app", row.Item.Key),
+                ("$facts", row.Annual == null ? null : JsonSerializer.SerializeToUtf8Bytes(row.Annual)), ("$title", row.EmbeddedTitle), ("$included", row.Included));
         }
     }
 
@@ -113,7 +113,7 @@ internal static class ProjectWriter
             INSERT INTO collections (id, name, year, applied_snapshot_id, ordinal)
             VALUES ($id, $name, $year, $snapshot, $ordinal)
             ON CONFLICT(id) DO UPDATE SET name=excluded.name, applied_snapshot_id=excluded.applied_snapshot_id
-            WHERE year=excluded.year
+            WHERE year IS excluded.year
             """, ("$id", id), ("$name", collection.Name), ("$year", collection.Context.Year),
             ("$snapshot", collection.AppliedSnapshot.ToString()), ("$ordinal", nextOrdinal));
 
@@ -124,12 +124,13 @@ internal static class ProjectWriter
             var cover = e.Cover;
             Exec(c, t, """
                 INSERT INTO collection_entries VALUES
-                ($id,$app,$ord,$inc,$missing,$title,$snap,$pos,$hash,$cs,$co,$grid,$lookup)
-                """, ("$id", id), ("$app", (long)e.Item.Value), ("$ord", ordinal), ("$inc", e.Included),
+                ($id,$app,$ord,$inc,$missing,$title,$snap,$pos,$hash,$cs,$co,$grid,$lookup,$status,$replay,$perfect)
+                """, ("$id", id), ("$app", e.Item.Key), ("$ord", ordinal), ("$inc", e.Included),
                 ("$missing", e.SourceMissing), ("$title", e.TitleOverride), ("$snap", e.AcceptedOccurrence.Snapshot.ToString()),
                 ("$pos", e.AcceptedOccurrence.Ordinal), ("$hash", cover?.Asset.Value),
                 ("$cs", cover?.Occurrence.Snapshot.ToString()), ("$co", cover?.Occurrence.Ordinal),
-                ("$grid", cover?.GridId), ("$lookup", e.LookupTitle));
+                ("$grid", cover?.GridId), ("$lookup", e.LookupTitle),
+                ("$status", (int)e.Status), ("$replay", e.Replaying), ("$perfect", e.Perfect));
         }
     }
 
@@ -158,10 +159,10 @@ internal static class ProjectWriter
             var tier = board.TierOf(entry.Key);
             int? position = tier is { } placed ? board.Placements[placed].IndexOf(entry.Key) : null;
             Exec(c, t, """
-                INSERT INTO board_entries (board_id, app_id, copy_number, seed, pinned_title, pinned_asset_hash, tier_id, tier_position)
+                INSERT INTO board_entries (board_id, game_id, copy_number, seed, pinned_title, pinned_asset_hash, tier_id, tier_position)
                 VALUES ($b, $item, $copy, $seed, $title, $hash, $tier, $position)
                 """,
-                ("$b", id), ("$item", entry.Item.Value), ("$copy", entry.CopyNumber), ("$seed", seed), ("$title", entry.PinnedTitle), ("$hash", entry.PinnedCover?.Value),
+                ("$b", id), ("$item", entry.Item.Key), ("$copy", entry.CopyNumber), ("$seed", seed), ("$title", entry.PinnedTitle), ("$hash", entry.PinnedCover?.Value),
                 ("$tier", tier?.ToString()), ("$position", position));
         }
 

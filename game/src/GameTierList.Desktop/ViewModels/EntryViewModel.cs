@@ -76,16 +76,35 @@ public sealed partial class EntryViewModel : ObservableObject
     private ImageSource? _thumbnail;
 
     /// <summary>Creates an entry view model bound to a Steam Replay identity within a collection.</summary>
-    public EntryViewModel(CollectionViewModel owner, SteamAppId item)
+    public EntryViewModel(CollectionViewModel owner, GameId item)
     {
         _owner = owner;
         Item = item;
     }
 
-    public SteamAppId Item { get; }
+    private GameStatus _status;
+    private bool _replaying;
+    private bool _perfect;
+    public GameStatus Status
+    {
+        get => _status;
+        set { if (_status != value) _owner.UpdateProgress(Item, value, Replaying, Perfect); }
+    }
+    public bool Replaying
+    {
+        get => _replaying;
+        set { if (_replaying != value) _owner.UpdateProgress(Item, Status, value, Perfect); }
+    }
+    public bool Perfect
+    {
+        get => _perfect;
+        set { if (_perfect != value) _owner.UpdateProgress(Item, Status, Replaying, value); }
+    }
+    public GameId Item { get; }
 
-    public string IdText => Item.Value.ToString(CultureInfo.InvariantCulture);
+    public string IdText => Item.SteamId?.ToString(CultureInfo.InvariantCulture) ?? "—";
 
+    public string IdentityText => Item.SteamId == null ? $"Local game · {Item.Key[..8]}" : $"Steam AppID {IdText}";
     public string PositionText => $"#{Position}";
 
     public string SearchText { get; private set; } = string.Empty;
@@ -193,7 +212,13 @@ public sealed partial class EntryViewModel : ObservableObject
         Title = title.Text;
         MissingName = title.Source == TitleSource.SourceDefault && facts.EmbeddedTitle == null;
         HasCustomTitle = title.Source == TitleSource.UserOverride;
-        TitleNote = title.Source switch
+        SetProperty(ref _status, entry.Status, nameof(Status));
+        SetProperty(ref _replaying, entry.Replaying, nameof(Replaying));
+        SetProperty(ref _perfect, entry.Perfect, nameof(Perfect));
+        TitleNote = Status != GameStatus.Unset || Replaying || Perfect
+            ? string.Join(" · ", new[] { Status == GameStatus.Unset ? null : Status.ToString(),
+                Replaying ? "Replaying" : null, Perfect ? "100%" : null }.OfType<string>())
+            : title.Source switch
         {
             TitleSource.UserOverride => "Custom title",
             _ => null,

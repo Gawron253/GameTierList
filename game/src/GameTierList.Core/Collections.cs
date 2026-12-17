@@ -41,12 +41,13 @@ public sealed record CoverProvenance(OccurrenceRef Occurrence, AssetHash Asset, 
 /// (never acquired, or explicitly marked missing).
 /// </summary>
 public sealed record CollectionEntry(
-    SteamAppId Item,
+    GameId Item,
     bool Included,
     OccurrenceRef AcceptedOccurrence,
     bool SourceMissing,
     CoverProvenance? Cover,
-    string? TitleOverride, string? LookupTitle = null);
+    string? TitleOverride, string? LookupTitle = null,
+    GameStatus Status = GameStatus.Unset, bool Replaying = false, bool Perfect = false);
 
 /// <summary>A collection's complete curated state. Entry order is the effective collection order.</summary>
 public sealed record CollectionState
@@ -60,10 +61,10 @@ public sealed record CollectionState
             throw new ArgumentException("Entries must be initialized.", nameof(entries));
         }
 
-        var seen = new HashSet<SteamAppId>();
+        var seen = new HashSet<GameId>();
         foreach (var entry in entries)
         {
-            if (entry.TitleOverride != null && !CollectionSnapshot.IsValidTitle(entry.TitleOverride) ||
+            if (!Enum.IsDefined(entry.Status) || entry.TitleOverride != null && !CollectionSnapshot.IsValidTitle(entry.TitleOverride) ||
                 entry.LookupTitle != null && !CollectionSnapshot.IsValidTitle(entry.LookupTitle) || entry.Cover?.GridId <= 0)
                 throw new ArgumentException("Invalid game details.", nameof(entries));
             if (!seen.Add(entry.Item))
@@ -71,7 +72,7 @@ public sealed record CollectionState
                 throw new ArgumentException($"Item {entry.Item} appears more than once in the collection.", nameof(entries));
             }
 
-            if (!entry.SourceMissing && entry.AcceptedOccurrence.Snapshot != appliedSnapshot)
+            if (context.IsReplay && !entry.SourceMissing && entry.AcceptedOccurrence.Snapshot != appliedSnapshot)
             {
                 throw new ArgumentException($"Observed item {entry.Item} must use an occurrence from the applied snapshot.", nameof(entries));
             }
@@ -97,7 +98,7 @@ public sealed record CollectionState
 
     public IEnumerable<CollectionEntry> IncludedEntries => Entries.Where(e => e.Included);
 
-    public int IndexOf(SteamAppId item)
+    public int IndexOf(GameId item)
     {
         for (var i = 0; i < Entries.Length; i++)
         {
@@ -110,7 +111,7 @@ public sealed record CollectionState
         return -1;
     }
 
-    public CollectionEntry Entry(SteamAppId item)
+    public CollectionEntry Entry(GameId item)
     {
         var index = IndexOf(item);
         return index >= 0 ? Entries[index] : throw new KeyNotFoundException($"Item {item} is not in collection '{Name}'.");
@@ -125,18 +126,18 @@ public sealed record CollectionState
 
 /// <summary>Reviewable difference between a collection and a candidate snapshot from the same context.</summary>
 public sealed record RefreshPreview(
-    ImmutableArray<SteamAppId> Added,
-    ImmutableArray<SteamAppId> NewlyMissing,
-    ImmutableArray<SteamAppId> Reappeared,
+    ImmutableArray<GameId> Added,
+    ImmutableArray<GameId> NewlyMissing,
+    ImmutableArray<GameId> Reappeared,
     ImmutableArray<TitleChange> TitleChanges,
     bool SourceOrderDiffers,
-    ImmutableArray<SteamAppId> StatisticChanges)
+    ImmutableArray<GameId> StatisticChanges)
 {
     /// <summary>True when applying the candidate would change nothing the user can see or acquire.</summary>
     public bool IsEmpty => Added.IsEmpty && NewlyMissing.IsEmpty && Reappeared.IsEmpty && TitleChanges.IsEmpty && !SourceOrderDiffers && StatisticChanges.IsEmpty;
 }
 
-public sealed record TitleChange(SteamAppId Item, SourceTitles Before, SourceTitles After);
+public sealed record TitleChange(GameId Item, SourceTitles Before, SourceTitles After);
 
 public static class CollectionOperations
 {
@@ -156,7 +157,7 @@ public static class CollectionOperations
         return state.With(name: name);
     }
 
-    public static CollectionState SetIncluded(CollectionState state, IReadOnlyCollection<SteamAppId> items, bool included)
+    public static CollectionState SetIncluded(CollectionState state, IReadOnlyCollection<GameId> items, bool included)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(items);
@@ -177,7 +178,7 @@ public static class CollectionOperations
     }
 
     /// <summary>Moves one entry to a new position in the effective order.</summary>
-    public static CollectionState Move(CollectionState state, SteamAppId item, int newIndex)
+    public static CollectionState Move(CollectionState state, GameId item, int newIndex)
     {
         ArgumentNullException.ThrowIfNull(state);
         var from = state.IndexOf(item);
@@ -192,7 +193,7 @@ public static class CollectionOperations
         return state.WithEntries(state.Entries.RemoveAt(from).Insert(newIndex, entry));
     }
 
-    public static CollectionState SetTitleOverride(CollectionState state, SteamAppId item, string? title)
+    public static CollectionState SetTitleOverride(CollectionState state, GameId item, string? title)
     {
         ArgumentNullException.ThrowIfNull(state);
         var index = state.IndexOf(item);
@@ -209,7 +210,7 @@ public static class CollectionOperations
     /// Attaches a completed download only when the entry has no selected cover and the download was for the
     /// entry's current accepted occurrence. A stale download never attaches to a different observation.
     /// </summary>
-    public static bool TryAttachDownloadedCover(CollectionState state, SteamAppId item, CoverProvenance provenance, out CollectionState updated)
+    public static bool TryAttachDownloadedCover(CollectionState state, GameId item, CoverProvenance provenance, out CollectionState updated)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(provenance);
@@ -231,7 +232,7 @@ public static class CollectionOperations
     }
 
     /// <summary>Reviewed recovery: clears an invalid selection to explicit missing state. Source identity and curation are unchanged.</summary>
-    public static CollectionState MarkCoverMissing(CollectionState state, SteamAppId item)
+    public static CollectionState MarkCoverMissing(CollectionState state, GameId item)
     {
         ArgumentNullException.ThrowIfNull(state);
         var index = state.IndexOf(item);
@@ -244,7 +245,7 @@ public static class CollectionOperations
     }
 
     /// <summary>Reviewed recovery: replaces an invalid selection with a different validated cover for the entry's own item.</summary>
-    public static CollectionState ReplaceInvalidCover(CollectionState state, SteamAppId item, CoverProvenance replacement, Func<AssetHash, bool> isAssetValid)
+    public static CollectionState ReplaceInvalidCover(CollectionState state, GameId item, CoverProvenance replacement, Func<AssetHash, bool> isAssetValid)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(replacement);
@@ -278,7 +279,7 @@ public static class CollectionOperations
         var reappeared = state.Entries.Where(e => e.SourceMissing && candidate.Contains(e.Item)).Select(e => e.Item).ToImmutableArray();
 
         var titleChanges = ImmutableArray.CreateBuilder<TitleChange>();
-        var statisticChanges = ImmutableArray.CreateBuilder<SteamAppId>();
+        var statisticChanges = ImmutableArray.CreateBuilder<GameId>();
         foreach (var entry in state.Entries)
         {
             if (candidate.TryGetFirstOccurrence(entry.Item, out var next))
@@ -291,7 +292,7 @@ public static class CollectionOperations
                 }
 
                 // Order has its own comparison below. Keep all nullable play facts in record equality.
-                if (current.Facts != latest.Facts with { SourceOrdinal = current.Ordinal })
+                if (current.Annual != latest.Annual! with { SourceOrdinal = current.Ordinal })
                 {
                     statisticChanges.Add(entry.Item);
                 }
@@ -343,7 +344,7 @@ public static class CollectionOperations
 
     private static void RequireSameContext(CollectionState state, SourceSnapshot candidate)
     {
-        if (state.Context != candidate.Context)
+        if (!state.Context.IsReplay || state.Context != candidate.Context)
         {
             throw new InvalidOperationException("A refresh must come from the collection's own acquisition context; another context creates another collection.");
         }

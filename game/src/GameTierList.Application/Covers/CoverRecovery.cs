@@ -22,7 +22,7 @@ public enum CoverCondition
 /// </summary>
 public static class CoverRecovery
 {
-    public static async Task<CoverCondition> InspectAsync(ProjectState state, CollectionId collection, SteamAppId item, IAssetStore assets, CancellationToken cancellationToken)
+    public static async Task<CoverCondition> InspectAsync(ProjectState state, CollectionId collection, GameId item, IAssetStore assets, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(assets);
@@ -41,7 +41,7 @@ public static class CoverRecovery
     /// invalidates pending downloads for the entry, so a late completion cannot undo the decision. Undo restores the
     /// broken reference, not null.
     /// </summary>
-    public static async Task<SessionResult> MarkMissingAsync(ProjectSession session, IAssetStore assets, CollectionId collection, SteamAppId item, CancellationToken cancellationToken)
+    public static async Task<SessionResult> MarkMissingAsync(ProjectSession session, IAssetStore assets, CollectionId collection, GameId item, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(assets);
@@ -74,7 +74,7 @@ public static class CoverRecovery
     /// asset. Refused when the current cover is valid, the selection changed since the offer, or the offered file is
     /// no longer intact. Board pins are not affected.
     /// </summary>
-    public static async Task<SessionResult> ReplaceAsync(ProjectSession session, IAssetStore assets, CollectionId collection, SteamAppId item, CoverReplacement replacement, CancellationToken cancellationToken)
+    public static async Task<SessionResult> ReplaceAsync(ProjectSession session, IAssetStore assets, CollectionId collection, GameId item, CoverReplacement replacement, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(assets);
@@ -116,7 +116,7 @@ public static class CoverRecovery
 
     private static SessionResult Gone => new SessionResult.Rejected("The entry is no longer in the collection.");
 
-    private static bool TryGetEntry(ProjectState state, CollectionId collection, SteamAppId item, out CollectionEntry entry)
+    private static bool TryGetEntry(ProjectState state, CollectionId collection, GameId item, out CollectionEntry entry)
     {
         entry = null!;
         if (!state.Collections.TryGetValue(collection, out var current) || current.IndexOf(item) < 0)
@@ -128,7 +128,7 @@ public static class CoverRecovery
         return true;
     }
 
-    private static void RequireUnchanged(CollectionState collection, SteamAppId item, CoverProvenance inspected)
+    private static void RequireUnchanged(CollectionState collection, GameId item, CoverProvenance inspected)
     {
         if (collection.Entry(item).Cover != inspected)
         {
@@ -170,4 +170,4 @@ public sealed record CoverReplacement(CoverProvenance Provenance, AssetRecord As
 /// One entry's outcome. <paramref name="Unreachable"/> marks a failure where the image host could not be reached.
 /// <paramref name="Replacement"/> is set for <see cref="CoverStatus.NeedsReview"/>: the cover the source supplies now.
 /// </summary>
-public sealed record CoverEntryStatus(SteamAppId Item, CoverStatus Status, string? Detail, bool Unreachable = false, CoverReplacement? Replacement = null);
+public sealed record CoverEntryStatus(GameId Item, CoverStatus Status, string? Detail, bool Unreachable = false, CoverReplacement? Replacement = null);

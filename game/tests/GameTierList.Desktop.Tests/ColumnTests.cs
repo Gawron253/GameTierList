@@ -65,9 +65,9 @@ public sealed partial class GameFlowTests
             var pinned = project.Session.Current.Board(board.Id);
             project.ShowCollection(vm.Id);
             Assert.True(vm.MoveEntryTo(vm.Entries[8], 0));
-            var manual = vm.Entries.Select(e => e.Item.Value).ToArray();
+            var manual = vm.Entries.Select(e => e.Item.SteamId!.Value).ToArray();
             Assert.Equal(1008u, manual[0]);
-            var selected = vm.Entries.Single(e => e.Item.Value == 1010);
+            var selected = vm.Entries.Single(e => e.Item.SteamId!.Value == 1010);
             vm.SelectedEntry = selected;
             await RenderAsync(window, "manual", width, height);
             var list = Assert.IsType<ListView>(FindVisual<ListView>(window.Content as FrameworkElement ?? window));
@@ -75,11 +75,11 @@ public sealed partial class GameFlowTests
             var headers = columns.Select(c => c.Header).OfType<GridViewColumnHeader>().ToDictionary(h => (GameColumn)h.Tag);
             Assert.Equal(6, headers.Count);
             void Sort(GameColumn column) => headers[column].RaiseEvent(new RoutedEventArgs(GridViewColumnHeader.ClickEvent));
-            uint[] Order() => vm.View.Cast<EntryViewModel>().Select(e => e.Item.Value).ToArray();
+            uint[] Order() => vm.View.Cast<EntryViewModel>().Select(e => e.Item.SteamId!.Value).ToArray();
             Sort(GameColumn.AppID);
             Assert.Equal<uint>([2, 10], Order().Take(2));
             Sort(GameColumn.Title);
-            Assert.Equal<uint>([1008, 10], vm.View.Cast<EntryViewModel>().Where(e => e.Title == "North Star").Take(2).Select(e => e.Item.Value));
+            Assert.Equal<uint>([1008, 10], vm.View.Cast<EntryViewModel>().Where(e => e.Title == "North Star").Take(2).Select(e => e.Item.SteamId!.Value));
             Sort(GameColumn.Included);
             Assert.Equal<uint>([1004, 1007], Order().Take(2));
             Sort(GameColumn.Type);
@@ -151,7 +151,7 @@ public sealed partial class GameFlowTests
             Assert.True(selected.HasCover);
             var visible = (EntryViewModel)list.Items[0];
             visible.Included = false;
-            Assert.DoesNotContain(visible.Item.Value, Order());
+            Assert.DoesNotContain(visible.Item.SteamId!.Value, Order());
             Assert.IsType<SessionResult.Accepted>(project.Session.Undo());
             await Ui.UntilAsync(() => vm.VisibleCount == matches.Length, "undo sorted checkbox");
             vm.ExcludeVisibleCommand.Execute(null);
@@ -173,9 +173,9 @@ public sealed partial class GameFlowTests
             var reopened = Assert.IsType<ProjectViewModel>(shell.Project);
             var restored = reopened.Session.Current;
             var entries = restored.Collection(vm.Id).Entries;
-            Assert.Equal(manual, entries.Select(e => e.Item.Value));
+            Assert.Equal(manual, entries.Select(e => e.Item.SteamId!.Value));
             foreach (var e in entries)
-                Assert.Equal(e.Item.Value is not (1004 or 1007) && !matches.Contains(e.Item.Value), e.Included);
+                Assert.Equal(e.Item.SteamId!.Value is not (1004 or 1007) && !matches.Contains(e.Item.SteamId!.Value), e.Included);
             Assert.Equal("Local title", restored.Collection(vm.Id).Entry(selected.Item).TitleOverride);
             Assert.NotNull(restored.Collection(vm.Id).Entry(selected.Item).Cover);
             var savedBoard = restored.Board(board.Id);

@@ -70,7 +70,7 @@ public sealed partial class AcquisitionViewModel(ProjectViewModel project) : Obs
         _update = id;
         Link = CountText = "";
         Clear();
-        if (id is { } key) YearText = project.Session.Current.Collection(key).Context.Year.ToString(CultureInfo.InvariantCulture);
+        if (id is { } key) YearText = project.Session.Current.Collection(key).Context.Year?.ToString(CultureInfo.InvariantCulture) ?? "";
         OnPropertyChanged(nameof(Updating));
         OnPropertyChanged(nameof(CreateLabel));
         OnPropertyChanged(nameof(Heading));
@@ -86,6 +86,22 @@ public sealed partial class AcquisitionViewModel(ProjectViewModel project) : Obs
 
     partial void OnYearTextChanged(string value) => Clear();
     partial void OnCountTextChanged(string value) => Clear();
+
+    [RelayCommand]
+    private void CreateManual()
+    {
+        if (project.EditsSuspended || IsFetching || Updating) return;
+        string? name = project.App.Dialogs?.PromptText("Manual collection", "Add games by title or Steam AppID.",
+            "Collection name", "", "Create collection")?.Trim();
+        if (name == null) return;
+        var id = CollectionId.New();
+        if (project.Execute("Create manual collection", s => s.CreateManual(id, name)) is SessionResult.Accepted)
+        {
+            Begin(null);
+            project.ShowCollection(id);
+        }
+        else Failure = project.Status;
+    }
 
     private void Clear()
     {
@@ -196,7 +212,7 @@ public sealed partial class AcquisitionViewModel(ProjectViewModel project) : Obs
             }
             CollectionName = source?.Name ?? $"Steam Replay {preview.Year}";
             NeedsReview = preview.Comparison != CountComparison.Match || preview.IsManualCountOnly;
-            var prior = source?.Entries.ToDictionary(e => e.Item.Value, e => e.Included);
+            var prior = source?.Entries.ToDictionary(e => e.Item.SteamId!.Value, e => e.Included);
             foreach (var e in CollectionSnapshot.FromPreview(preview).Entries)
             {
                 bool? included = e.Included;

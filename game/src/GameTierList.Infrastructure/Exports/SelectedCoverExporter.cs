@@ -8,7 +8,7 @@ using GameTierList.Infrastructure.Assets;
 
 namespace GameTierList.Infrastructure.Exports;
 
-public sealed record SelectedCoverManifestEntry(int Order, uint SteamAppId, string Title, string AssetHash, string File);
+public sealed record SelectedCoverManifestEntry(int Order, Guid LocalId, uint? SteamAppId, string Title, string AssetHash, string File);
 
 public sealed record SelectedCoverManifest(string Format, int Version, string Collection, ImmutableArray<SelectedCoverManifestEntry> Entries);
 
@@ -69,14 +69,14 @@ public static class SelectedCoverExporter
             {
                 if (records[i] is not { } record)
                 {
-                    affected.Add($"{titles[i]} [{included[i].Item.Value}] (no cover)");
+                    affected.Add($"{titles[i]} [{included[i].Item}] (no cover)");
                     continue;
                 }
 
                 var bytes = await ReadValidatedAsync(store, record, cancellationToken).ConfigureAwait(false);
                 if (bytes is null)
                 {
-                    affected.Add($"{titles[i]} [{included[i].Item.Value}] (cover file missing or damaged)");
+                    affected.Add($"{titles[i]} [{included[i].Item}] (cover file missing or damaged)");
                     continue;
                 }
 
@@ -91,8 +91,8 @@ public static class SelectedCoverExporter
                 throw new ExportException("These included games have no usable cover, so nothing was exported. Fetch covers or use cover recovery, or exclude them.", affected.ToImmutable());
             }
 
-            var manifest = new SelectedCoverManifest("gametierlist.selected-covers", 1, collection.Name,
-                included.Select((e, i) => new SelectedCoverManifestEntry(i + 1, e.Item.Value, titles[i], records[i]!.Hash.Value, names[i])).ToImmutableArray());
+            var manifest = new SelectedCoverManifest("gametierlist.selected-covers", 2, collection.Name,
+                included.Select((e, i) => new SelectedCoverManifestEntry(i + 1, e.Item.LocalId, e.Item.SteamId, titles[i], records[i]!.Hash.Value, names[i])).ToImmutableArray());
             await WriteAsync(Path.Combine(staging, ManifestFile), JsonSerializer.SerializeToUtf8Bytes(manifest, Json), cancellationToken).ConfigureAwait(false);
             if (Directory.Exists(destination) || File.Exists(destination))
             {
@@ -124,7 +124,7 @@ public static class SelectedCoverExporter
     /// ID for collision resistance, and the verified extension. The order prefix means a name can never equal a
     /// reserved Windows device name. Fails rather than truncate the prefix, ID, or extension.
     /// </summary>
-    internal static IReadOnlyList<string> FileNames(IReadOnlyList<(SteamAppId Item, string Title, string Extension)> entries, int longestFolderPath)
+    internal static IReadOnlyList<string> FileNames(IReadOnlyList<(GameId Item, string Title, string Extension)> entries, int longestFolderPath)
     {
         var digits = Math.Max(4, entries.Count.ToString(CultureInfo.InvariantCulture).Length);
         var budget = MaxPathLength - longestFolderPath - 1;
@@ -133,7 +133,7 @@ public static class SelectedCoverExporter
         {
             var (item, title, extension) = entries[i];
             var prefix = (i + 1).ToString("D" + digits.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture) + " ";
-            var id = $" [{item.Value.ToString(CultureInfo.InvariantCulture)}]";
+            var id = $" [{item.ToString()}]";
             var room = Math.Min(MaxTitleLength, budget - prefix.Length - id.Length - extension.Length);
             if (room < 1)
             {
