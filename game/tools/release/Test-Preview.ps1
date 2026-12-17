@@ -49,7 +49,7 @@ try {
     if ($files.Count -ne $zip.Entries.Count) { throw 'ZIP entry count mismatch' }
     foreach ($file in $files) {
         $id = [IO.Path]::GetRelativePath($out, $file.FullName).Replace('\','/')
-        if ($id -match 'GameTierListData|\.pdb$|WebView2|LiveChart|\.sqlite|\.gamerankx?$|\.html?$|\.log$|settings\.json$|CrashWorker|\.Tests\.|\.env$|\.key$') {
+        if ($id -match 'GameTierListData|\.pdb$|WebView2|LiveChart|\.sqlite(?:-wal|-shm|-journal)?$|\.gamerankx?$|\.html?$|\.log$|settings\.json$|CrashWorker|\.Tests\.|\.env$|\.key$') {
             throw "Unexpected packaged file $id"
         }
         $entry = $zip.GetEntry($id)
