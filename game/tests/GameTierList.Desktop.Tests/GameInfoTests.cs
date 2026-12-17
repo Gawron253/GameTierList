@@ -35,8 +35,9 @@ public sealed partial class GameFlowTests
                  "release":{"steam_release_date":1704067200}}]}}
                 """;
             if (requests.Count == 1) body = body.Replace("\"id\":1001", "\"id\":1002", StringComparison.Ordinal);
-            if (requests.Count == 3) body = body.Replace("1704067200", "0", StringComparison.Ordinal);
-            if (requests.Count == 4) body = body.Replace("Harbour Works", "Updated Studio", StringComparison.Ordinal);
+            if (requests.Count == 5) body = """{"response":{"store_items":[]}}""";
+            if (requests.Count is 3 or 4 or 6) body = body.Replace("1704067200", "0", StringComparison.Ordinal);
+            if (requests.Count == 7) body = body.Replace("Harbour Works", "Updated Studio", StringComparison.Ordinal);
             return Task.FromResult(new HttpResponseMessage { Content = new StringContent(body, Encoding.UTF8, "application/json") });
         }
     }
@@ -93,11 +94,20 @@ public sealed partial class GameFlowTests
             vm.ShowInfoCommand.Execute(null);
             await vm.ReadStoreCommand.ExecuteAsync(null);
             Assert.Null(vm.Overview!.SteamRelease);
+            await vm.ReadStoreCommand.ExecuteAsync(null);
+            Assert.Contains("Apply", vm.InfoMessage, StringComparison.Ordinal);
+            var staged = vm.Overview;
+            await vm.ReadStoreCommand.ExecuteAsync(null);
+            Assert.Contains("Apply", vm.InfoMessage, StringComparison.Ordinal);
+            Assert.Equal(staged, vm.Overview);
+            Assert.Null(Game().Info);
             vm.ApplyInfoCommand.Execute(null);
             vm.ShowInfoCommand.Execute(null);
             Assert.True(MainWindow.TryHandleCollectionAccessKey(shell, ModifierKeys.Alt, Key.X, Key.None));
             Assert.True(Game().Included);
             Assert.True(vm.CanReadStore);
+            await vm.ReadStoreCommand.ExecuteAsync(null);
+            Assert.Contains("saved information is unchanged", vm.InfoMessage, StringComparison.Ordinal);
             await vm.ReadStoreCommand.ExecuteAsync(null);
             Assert.Equal(new DateOnly(2024, 1, 1), vm.Overview!.SteamRelease);
             Assert.Equal("Harbour Works", vm.Overview.Developers);
@@ -117,12 +127,12 @@ public sealed partial class GameFlowTests
             Assert.IsType<SessionResult.Accepted>(project.Session.Redo());
             vm.ShowInfoCommand.Execute(null);
             await vm.ReadStoreCommand.ExecuteAsync(null);
-            Assert.Equal(4, calls.Count);
+            Assert.Equal(7, calls.Count);
             vm.CloseInfoCommand.Execute(null);
             Assert.True(await shell.CloseProjectAsync());
             await shell.OpenProjectCommand.ExecuteAsync("Library");
             Assert.Equal(expected, shell.Project!.Session.Current.Collection(vm.Id).Entry(expected.Item));
-            Assert.Equal(4, calls.Count);
+            Assert.Equal(7, calls.Count);
         }
         finally
         {
@@ -135,8 +145,12 @@ public sealed partial class GameFlowTests
     });
 
 
-    [Fact]
-    public Task GameInformationSurvivesCoverCompletion() => Ui.RunAsync(async () =>
+    [Theory]
+    [InlineData("all", 904, 530)]
+    [InlineData("cover", 904, 530)]
+    [InlineData("name", 1240, 820)]
+    [InlineData("cancel", 1240, 820)]
+    public Task GameInformationSurvivesCoverCompletion(string filter, int width, int height) => Ui.RunAsync(async () =>
     {
         var root = Directory.CreateTempSubdirectory("gt-lookup-info-");
         var catalog = new Catalog { Hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously) };
@@ -145,32 +159,55 @@ public sealed partial class GameFlowTests
             Dialogs = new FakeDialogs { Answer = true, PromptResult = "Weekend" }
         };
         var shell = new ShellViewModel(app) { NewProjectName = "Library" };
+        var window = new MainWindow { Width = width, Height = height, DataContext = shell };
         try
         {
             await shell.CreateProjectCommand.ExecuteAsync(null);
             var project = Assert.IsType<ProjectViewModel>(shell.Project);
             project.Acquisition.CreateManualCommand.Execute(null);
             var vm = Assert.IsType<CollectionViewModel>(project.Content);
-            vm.NewGameTitle = "North Star";
+            vm.NewGameTitle = filter == "name" ? "" : "North Star";
             vm.NewAppId = "1001";
             vm.AddGameCommand.Execute(null);
+            if (filter is "cover" or "cancel") vm.FilterMode = CollectionFilterMode.NoCover;
+            if (filter == "name") vm.TitleFilter = "?";
+            vm.SelectedEntry = Assert.Single(vm.Entries);
+            Assert.Equal(1, vm.VisibleCount);
             var lookup = vm.FetchDetailsCommand.ExecuteAsync(null);
             Assert.False(lookup.IsCompleted);
             vm.ShowInfoCommand.Execute(null);
             vm.Genres = "Exploration";
+            await RenderAsync(window, $"draft-{filter}", width, height);
             catalog.Hold.SetResult();
             await lookup;
+            await RenderAsync(window, $"after-lookup-{filter}", width, height);
             Assert.True(vm.InfoOpen);
-            vm.ApplyInfoCommand.Execute(null);
+            Assert.Equal("Exploration", vm.Genres);
+            Assert.Equal("North Star", vm.InfoEntry!.Title);
+            Assert.Equal(new GameId(1001), vm.InfoEntry.Item);
+            if (filter != "all") Assert.Null(vm.SelectedEntry);
+            Assert.Equal(filter == "all" ? 1 : 0, vm.VisibleCount);
+            if (filter == "cancel") vm.CloseInfoCommand.Execute(null);
+            else vm.ApplyInfoCommand.Execute(null);
             var saved = Assert.Single(project.Session.Current.Collection(vm.Id).Entries);
             Assert.NotNull(saved.Cover);
-            Assert.Equal("Exploration", saved.Info!.Notes!.Genres);
+            if (filter == "cancel") Assert.Null(saved.Info);
+            else Assert.Equal("Exploration", saved.Info!.Notes!.Genres);
             Assert.True(saved.Included);
+            Assert.False(vm.InfoOpen);
+            Assert.Null(vm.InfoEntry);
+            vm.ClearFiltersCommand.Execute(null);
+            Assert.Equal(saved.Item, vm.SelectedEntry!.Item);
+            Assert.True(await shell.CloseProjectAsync());
+            await shell.OpenProjectCommand.ExecuteAsync("Library");
+            Assert.Equal(saved, shell.Project!.Session.Current.Collection(vm.Id).Entry(saved.Item));
         }
         finally
         {
             catalog.Hold.TrySetResult();
             if (shell.Project != null) await shell.CloseProjectAsync();
+            window.DataContext = null;
+            window.Close();
             app.Dispose();
             root.Delete(true);
         }

@@ -59,7 +59,16 @@ public sealed partial class AcquisitionViewModel(ProjectViewModel project) : Obs
 
     public ObservableCollection<PreviewEntryItem> PreviewEntries { get; } = [];
     [ObservableProperty] private string _reviewSearch = "";
-    [ObservableProperty] private string _reviewKind = "All types";
+    private string _reviewKind = "All types";
+    public string ReviewKind
+    {
+        get => _reviewKind;
+        set
+        {
+            // A selector may clear its binding while the review view detaches.
+            if (value != null && SetProperty(ref _reviewKind, value)) FilterReview();
+        }
+    }
     [ObservableProperty] private bool _undecidedOnly;
     [ObservableProperty] private IReadOnlyList<PreviewEntryItem> _reviewRows = [];
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasUndecided))] private int _undecidedCount;
@@ -67,7 +76,6 @@ public sealed partial class AcquisitionViewModel(ProjectViewModel project) : Obs
     public IReadOnlyList<string> ReviewKinds { get; } = ["All types", "Game", "Demo", "Playtest", "Unclassified"];
 
     partial void OnReviewSearchChanged(string value) => FilterReview();
-    partial void OnReviewKindChanged(string value) => FilterReview();
     partial void OnUndecidedOnlyChanged(bool value)
     {
         if (value)

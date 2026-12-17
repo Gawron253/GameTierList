@@ -97,6 +97,7 @@ public partial class CollectionView : UserControl
                 {
                     if (ViewModel!.InfoOpen) CancelInfo.Focus();
                     else if (InfoLauncher.IsVisible) InfoLauncher.Focus();
+                    else if (SearchBox.IsVisible) SearchBox.Focus();
                 }
             });
         }

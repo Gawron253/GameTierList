@@ -1054,7 +1054,6 @@ public sealed partial class CollectionViewModel : ObservableObject
 
     partial void OnSelectedEntryChanged(EntryViewModel? value)
     {
-        if (InfoOpen) CloseInfo();
         if (GalleryOpen) CloseGallery();
         if (value != null) _hiddenSelection = null;
         var state = _project.Session.Current;

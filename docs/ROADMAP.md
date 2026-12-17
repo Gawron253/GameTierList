@@ -1,8 +1,8 @@
 # GameTierList development plan
 
-**Preview 6 adds Replay review filters and addresses the Preview 5 review. GT-16 offline checks passed.** Desktop and clean-profile checks remain open. Live compatibility still needs separate authorization.
+**Preview 6.1 keeps draft notes open when a lookup filters out the game.** Desktop and clean-profile checks remain open. Live compatibility still needs separate authorization.
 
-The active Windows preview is **0.1.0-preview.6** on `gt-anime-base`. Build [game/GameTierList.slnx](../game/GameTierList.slnx). The [root solution](../GameTierList.slnx) and [GT-05 history](history/ROADMAP.md) are preserved for reference. Its old “next” labels do not schedule work. Keep both data formats separate.
+The active Windows preview is **0.1.0-preview.6.1** on `gt-anime-base`. Build [game/GameTierList.slnx](../game/GameTierList.slnx). The [root solution](../GameTierList.slnx) and [GT-05 history](history/ROADMAP.md) are preserved for reference. Its old “next” labels do not schedule work. Keep both data formats separate.
 
 ## What the preview already does
 
@@ -35,6 +35,12 @@ Follow the order below in [the converted app](REUSE.md#integration-map). The IDs
 | 6 · GT-10 complete | Combined years and personal statistics | Group by verified identity and retain each annual observation. Never add playtime percentages across years. Separate year played from release year. Keep unknowns visible. |
 | 7 · GT-12 implemented | Rich game details and links | Start with explicit Steam Store, SteamDB and PCGamingWiki links. Evaluate descriptions, genres, developer, screenshots, HDR, ultrawide and engine with source and retrieval date. No SteamDB scraping. |
 | 8 · GT-13 and GT-14 offline | Full Steam library, then other stores | Keep ownership separate from annual play and explain access limits. Evaluate GOG, Epic and IGDB individually. Preserve distinct editions and allow rejection of a match. |
+
+## Preview 6 review follow-up
+
+A second static Opus review identified a remaining draft-loss case. The [offscreen tests](../game/tests/GameTierList.Desktop.Tests/GameInfoTests.cs) reproduced it with both **No cover** and the missing-title filter. The editor now follows the game that opened it, even when the visible selection clears. Only Apply commits notes. Cancel leaves completed lookup results intact. Clearing filters restores the selected game. Repeat lookups distinguish staged results from saved details.
+
+A [review test](../game/tests/GameTierList.Desktop.Tests/ReleaseChecks.cs) supplies a temporary null selection and verifies that the Replay type and rows survive. The specific navigation sequence causing a null in a live window remains unconfirmed. The test build retains the existing v4 project format in a separate directory.
 
 ## Preview 5 review follow-up
 

@@ -6,7 +6,10 @@ namespace GameTierList.Desktop.ViewModels;
 
 public sealed partial class CollectionViewModel
 {
+    // A lookup can filter the edited row out of the list. Keep the editor anchored
+    // to that game until Apply, Cancel or navigation away from the collection.
     private CollectionEntry? _infoTarget;
+    public EntryViewModel? InfoEntry { get; private set; }
     [ObservableProperty] private bool _infoOpen;
     [ObservableProperty] private string _genres = "";
     [ObservableProperty] private string _engine = "";
@@ -26,6 +29,8 @@ public sealed partial class CollectionViewModel
     {
         if (SelectedEntry == null || InfoOpen) return;
         _infoTarget = _project.Session.Current.Collection(Id).Entry(SelectedEntry.Item);
+        InfoEntry = SelectedEntry;
+        OnPropertyChanged(nameof(InfoEntry));
         Overview = _infoTarget.Info?.Store;
         var notes = _infoTarget.Info?.Notes;
         Genres = notes?.Genres ?? "";
@@ -67,16 +72,19 @@ public sealed partial class CollectionViewModel
         {
             var result = await _project.App.Details.OverviewAsync(id, linked.Token);
             if (linked.IsCancellationRequested || target != _infoTarget) return;
+            bool staged = Overview != target.Info?.Store;
             if (result == null)
             {
-                InfoMessage = "No verified details returned. Try again later.";
+                InfoMessage = staged ? "No new results. Apply to keep the earlier details." :
+                    "No verified details returned. Try again later.";
                 return;
             }
             var merged = new StoreOverview(Overview?.Description ?? result.Description,
                 Overview?.Developers ?? result.Developers, Overview?.SteamRelease ?? result.SteamRelease, result.Retrieved);
             if (Overview is { } saved && saved == (merged with { Retrieved = saved.Retrieved }))
             {
-                InfoMessage = "No additional details returned. Your saved information is unchanged.";
+                InfoMessage = staged ? "No additional details returned. Apply to keep the earlier details." :
+                    "No additional details returned. Your saved information is unchanged.";
                 return;
             }
             Overview = merged;
@@ -92,6 +100,8 @@ public sealed partial class CollectionViewModel
         ReadStoreCommand.Cancel();
         InfoOpen = false;
         _infoTarget = null;
+        InfoEntry = null;
+        OnPropertyChanged(nameof(InfoEntry));
     }
 
     [RelayCommand]

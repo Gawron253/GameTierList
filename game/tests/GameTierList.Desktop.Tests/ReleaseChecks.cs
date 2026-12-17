@@ -94,6 +94,8 @@ public sealed partial class GameFlowTests
             acq.CollectionName = "Autumn";
             acq.ReviewSearch = "1002";
             acq.ReviewKind = "Demo";
+            acq.ReviewKind = null!; // A detached selector can briefly lose its selection.
+            Assert.Equal("Demo", acq.ReviewKind);
             Assert.Single(acq.ReviewRows).Include = true;
             acq.ReviewSearch = "nothing";
             Assert.Empty(acq.ReviewRows);

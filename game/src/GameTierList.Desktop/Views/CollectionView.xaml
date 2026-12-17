@@ -903,7 +903,7 @@
         <Border Background="{DynamicResource Brush.BgSurface}" BorderBrush="{DynamicResource Brush.BorderControl}" BorderThickness="1" CornerRadius="10"
                 Padding="16" MaxWidth="690" VerticalAlignment="Center" KeyboardNavigation.TabNavigation="Cycle">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="{Binding SelectedEntry.Title}" Style="{StaticResource Text.Title}" TextTrimming="CharacterEllipsis" Margin="0,0,0,8"/>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding InfoEntry.Title}" Style="{StaticResource Text.Title}" TextTrimming="CharacterEllipsis" Margin="0,0,0,8"/>
                 <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
                     <Button DockPanel.Dock="Right" Command="{Binding ApplyInfoCommand}" Content="Apply" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"/>
                     <Button x:Name="CancelInfo" DockPanel.Dock="Right" Command="{Binding CloseInfoCommand}" Content="Cancel"/>

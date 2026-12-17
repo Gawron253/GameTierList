@@ -2,7 +2,7 @@
 
 Turn your Steam Replay into tier boards on Windows. The app uses AnimeTierlist's project picker, collections and ranking controls. Your changes save automatically and you can continue offline.
 
-**Preview 0.1.0-preview.6 for Windows x64.** Extract the whole ZIP to a new writable folder and start a fresh project. Keep older GameTierList and AnimeTierlist projects in their original apps. This version cannot import them.
+**Preview 0.1.0-preview.6.1 for Windows x64.** Extract the whole ZIP to a new writable folder and start a fresh project. Keep older GameTierList and AnimeTierlist projects in their original apps. This version cannot import them.
 
 ## Try it
 
