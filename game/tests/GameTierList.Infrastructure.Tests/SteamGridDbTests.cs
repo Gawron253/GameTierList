@@ -339,4 +339,22 @@ public sealed class SteamGridDbTests
         var provider = new SteamGridDb(http, bytes => { source.Cancel(); return Decode(bytes); });
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => provider.FindAsync(new(7, false, true), Dummy, source.Token));
     }
+    [Fact]
+    public async Task GalleryKeepsThreeDistinctSafePortraitsAndSendsKeyOnlyToApi()
+    {
+        var http = new FakeHttp(Page(Row(8, "eight.png", 1), Row(9, "nine.png", 8),
+            Row(10, "ten.png", 6), Row(11, "eleven.png", 4), Row(12, "adult.png", 11, ",\"nsfw\":true")),
+            Picture(9), Picture(9), Picture(11), Picture(8));
+        var provider = new SteamGridDb(http, Decode);
+        var invalid = await provider.PortraitsAsync(7, "", true, Token);
+        Assert.Equal(LookupIssue.InvalidKey, invalid.Issue);
+        Assert.Empty(http.Calls);
+        var found = await provider.PortraitsAsync(7, Dummy, true, Token);
+        Assert.Equal(LookupIssue.None, found.Issue);
+        Assert.Equal<long?>([9,11,8], found.Options.Select(x => x.SteamGridId));
+        Assert.Equal<string>([Grids, Cdn + "nine.png", Cdn + "ten.png", Cdn + "eleven.png", Cdn + "eight.png"],
+            http.Calls.Select(c => c.Url));
+        Assert.Equal(Dummy, http.Calls[0].Bearer);
+        Assert.All(http.Calls.Skip(1), c => Assert.Null(c.Bearer));
+    }
 }

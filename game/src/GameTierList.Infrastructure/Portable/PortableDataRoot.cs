@@ -1,12 +1,12 @@
 namespace GameTierList.Infrastructure.Portable;
 
 /// <summary>
-/// The portable data root: <c>GameTierListDataV2/</c> beside the executable by default. When that location is not writable the
+/// The portable data root: <c>GameTierListDataV3/</c> beside the executable by default. When that location is not writable the
 /// user chooses another root for the current session only; nothing outside the root records the choice.
 /// </summary>
 public static class PortableDataRoot
 {
-    public const string FolderName = "GameTierListDataV2";
+    public const string FolderName = "GameTierListDataV3";
 
     public static string DefaultFor(string applicationDirectory) => Path.Combine(applicationDirectory, FolderName);
 

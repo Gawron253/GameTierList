@@ -354,6 +354,7 @@ public static class ProjectArchiveImporter
         {
             foreach (var entry in collection.Entries)
             {
+                if (entry.Original != null) referenced.Add(entry.Original.Asset);
                 if (entry.Cover is not { } cover)
                 {
                     continue;

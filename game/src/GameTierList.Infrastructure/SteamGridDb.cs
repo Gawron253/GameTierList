@@ -43,27 +43,36 @@ internal sealed class SteamGridDb(IProviderHttp http, Func<byte[], Cover> decode
         }
         if (!request.NeedCover) return new(title, null, null, issue);
 
-        var (cover, coverIssue) = await FindCoverAsync(app, apiKey, token).ConfigureAwait(false);
+        var (cover, coverIssue) = await FindCoverAsync(request.AppId, apiKey, token).ConfigureAwait(false);
         if (issue == LookupIssue.None || coverIssue is not (LookupIssue.None or LookupIssue.Missing)) issue = coverIssue;
         return new(title, cover, cover?.SteamGridId, issue);
     }
 
-    private async Task<(Cover?, LookupIssue)> FindCoverAsync(string app, string apiKey, CancellationToken token)
+    private async Task<(Cover?, LookupIssue)> FindCoverAsync(uint app, string apiKey, CancellationToken token)
     {
-        var (grids, issue) = await GetJsonAsync($"grids/steam/{app}{Filters}", 1024 * 1024, apiKey, ReadGrids, token)
+        var result = await PortraitsAsync(app, apiKey, false, token).ConfigureAwait(false);
+        return (result.Options.Count == 0 ? null : result.Options[0], result.Issue);
+    }
+
+    internal async Task<PortraitResults> PortraitsAsync(uint app, string apiKey, bool multiple, CancellationToken token)
+    {
+        if (app == 0) return new([], LookupIssue.Missing);
+        if (!ProviderHttp.ValidKey(apiKey)) return new([], LookupIssue.InvalidKey);
+        var options = new List<Cover>();
+        var (grids, issue) = await GetJsonAsync($"grids/steam/{app.ToString(CultureInfo.InvariantCulture)}{Filters}", 1024 * 1024, apiKey, ReadGrids, token)
             .ConfigureAwait(false);
-        if (grids == null) return (null, issue);
+        if (grids == null) return new(options, issue);
 
         issue = LookupIssue.Missing;
         // Equal scores keep the provider's order. One alternative covers a broken or removed file.
-        foreach (var grid in grids.OrderByDescending(g => g.Score).Take(MaxImages))
+        foreach (var grid in grids.OrderByDescending(g => g.Score).Take(multiple ? 4 : MaxImages))
         {
-            if (grid.Url.Contains(apiKey, StringComparison.OrdinalIgnoreCase)) return (null, LookupIssue.InvalidResponse);
+            if (grid.Url.Contains(apiKey, StringComparison.OrdinalIgnoreCase)) return new(options, LookupIssue.InvalidResponse);
             const int limit = 8 * 1024 * 1024;
             var reply = await http.GetAsync(new Uri(grid.Url), grid.MediaType, limit, null, token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
             if (reply.Issue == LookupIssue.Missing) continue;
-            if (reply.Issue is not (LookupIssue.None or LookupIssue.InvalidImage)) return (null, reply.Issue);
+            if (reply.Issue is not (LookupIssue.None or LookupIssue.InvalidImage)) return new(options, reply.Issue);
             issue = LookupIssue.InvalidImage;
             if (reply.Issue != LookupIssue.None || reply.MediaType != grid.MediaType || reply.Body.Length is 0 or > limit)
                 continue;
@@ -71,11 +80,13 @@ internal sealed class SteamGridDb(IProviderHttp http, Func<byte[], Cover> decode
             {
                 var cover = decode(reply.Body);
                 token.ThrowIfCancellationRequested();
-                return (new Cover(cover.Pixels, grid.Id), LookupIssue.None);
+                if (!options.Any(c => c.Checksum.SequenceEqual(cover.Checksum)))
+                    options.Add(new Cover(cover.Pixels, grid.Id));
+                if (!multiple || options.Count == 3) break;
             }
             catch (InvalidDataException) { }
         }
-        return (null, issue);
+        return new(options, options.Count > 0 ? LookupIssue.None : issue);
     }
 
     private async Task<(T?, LookupIssue)> GetJsonAsync<T>(string path, int limit, string apiKey,

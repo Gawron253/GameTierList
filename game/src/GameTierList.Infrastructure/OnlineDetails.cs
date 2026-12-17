@@ -28,6 +28,31 @@ public sealed class OnlineDetails : IOnlineDetails
         this.decodeSteam = decodeSteam;
     }
 
+    public async Task<PortraitResults> PortraitsAsync(uint appId, DetailsProvider provider, string? key, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (appId == 0) return new([], LookupIssue.Missing);
+        if (provider == DetailsProvider.Steam)
+        {
+            var report = await FindAsync([new(appId, false, true)], provider, null, null, token).ConfigureAwait(false);
+            return new(report.Results.Select(x => x.Cover).OfType<Cover>().ToArray(), report.Issue);
+        }
+        if (provider != DetailsProvider.SteamGridDb || !ProviderHttp.ValidKey(key)) return new([], LookupIssue.InvalidKey);
+        if (Interlocked.CompareExchange(ref running, 1, 0) != 0) return new([], LookupIssue.Limit);
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(75));
+            using var http = new ProviderHttp(createHandler(), pacing, TimeSpan.FromSeconds(15));
+            if (createGrids(http) is not SteamGridDb grids) return new([], LookupIssue.InvalidResponse);
+            return await grids.PortraitsAsync(appId,
+                key!, true, timeout.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested) { return new([], LookupIssue.Limit); }
+        catch (Exception ex) when (ex is HttpRequestException or IOException) { return new([], LookupIssue.Network); }
+        finally { Volatile.Write(ref running, 0); }
+    }
+
     public async Task<LookupReport> FindAsync(IReadOnlyList<DetailRequest> requests, DetailsProvider provider,
         string? apiKey, IProgress<LookupProgress>? progress, CancellationToken token)
     {

@@ -124,13 +124,16 @@ internal static class ProjectWriter
             var cover = e.Cover;
             Exec(c, t, """
                 INSERT INTO collection_entries VALUES
-                ($id,$app,$ord,$inc,$missing,$title,$snap,$pos,$hash,$cs,$co,$grid,$lookup,$status,$replay,$perfect)
+                ($id,$app,$ord,$inc,$missing,$title,$snap,$pos,$hash,$cs,$co,$grid,$lookup,$status,$replay,$perfect,$steam,$oh,$os,$oo,$og,$ot)
                 """, ("$id", id), ("$app", e.Item.Key), ("$ord", ordinal), ("$inc", e.Included),
                 ("$missing", e.SourceMissing), ("$title", e.TitleOverride), ("$snap", e.AcceptedOccurrence.Snapshot.ToString()),
                 ("$pos", e.AcceptedOccurrence.Ordinal), ("$hash", cover?.Asset.Value),
                 ("$cs", cover?.Occurrence.Snapshot.ToString()), ("$co", cover?.Occurrence.Ordinal),
                 ("$grid", cover?.GridId), ("$lookup", e.LookupTitle),
-                ("$status", (int)e.Status), ("$replay", e.Replaying), ("$perfect", e.Perfect));
+                ("$status", (int)e.Status), ("$replay", e.Replaying), ("$perfect", e.Perfect),
+                ("$steam", cover?.Steam ?? false), ("$oh", e.Original?.Asset.Value),
+                ("$os", e.Original?.Occurrence.Snapshot.ToString()), ("$oo", e.Original?.Occurrence.Ordinal),
+                ("$og", e.Original?.GridId), ("$ot", e.Original?.Steam ?? false));
         }
     }
 

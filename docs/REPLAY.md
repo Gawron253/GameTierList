@@ -39,9 +39,11 @@ Inside a collection choose **Find names & covers**. Opening this panel makes no 
 | --- | --- |
 | [Steam Store](../game/src/GameTierList.Infrastructure/SteamStore.cs) | Default, experimental and key-free. Requests names and library portraits in batches of up to 20 AppIDs. Validates returned paths, including hashed paths, against the expected AppID and Steam CDN. [Protocol and limitations](REUSE.md#steam-store-browse). |
 | [Wikidata](../game/src/GameTierList.Infrastructure/WikidataNames.cs) | No key. Names only. Ambiguous matches can remain unresolved. |
-| [SteamGridDB](../game/src/GameTierList.Infrastructure/SteamGridDb.cs) | Optional personal key, sent only to that provider's API. The collection clears the key field at lookup start. The image CDN receives no key. The inspector can display the selected grid number. Choosing among several candidate grids is planned. |
+| [SteamGridDB](../game/src/GameTierList.Infrastructure/SteamGridDb.cs) | Optional personal key, sent only to that provider's API. The collection clears the key field at lookup start. The image CDN receives no key. The inspector can display the selected grid number. In **Choose cover**, an explicit lookup can offer up to three distinct validated portraits for an uncovered Steam game. |
 
 [Requests](../game/src/GameTierList.Infrastructure/ProviderHttp.cs) are bounded and paced. No redirects, silent changes of provider, or automatic retries. [Lookup](../game/src/GameTierList.Infrastructure/OnlineDetails.cs) uses the selected provider only. Never send play history, the Replay link, manual titles, cookies or local file paths. Completed results can be applied after a partial response. Cancellation leaves entries unchanged. The [collection](../game/src/GameTierList.Desktop/ViewModels/CollectionViewModel.cs) checks for a changed snapshot or edited row before applying late results.
+
+**Manual and local games.** Only entries with a Steam AppID are eligible. No request is made for a local-only title. The picker never sends a current image, title or progress. **Keep backup and clear** is a separate confirmation before looking up a previously covered game. A cancelled lookup can be followed by **Restore original** offline.
 
 **Offline fallback.** Set a custom title or choose a PNG or JPEG up to 8 MiB in the inspector. The app normalizes cover pixels to 200 × 300 and stores images as project assets. A missing cover does not prevent ranking. [Export rules](../README.md#export-and-back-up) are stricter.
 

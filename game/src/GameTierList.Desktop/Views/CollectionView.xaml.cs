@@ -29,6 +29,7 @@ public partial class CollectionView : UserControl
     {
         Services.ThemeManager.EnsureViewResources(this);
         InitializeComponent();
+        ArtKey.IsVisibleChanged += (_, e) => { if (e.NewValue is false) ArtKey.Clear(); };
         KeyBox.IsVisibleChanged += (_, e) => { if (e.NewValue is false) KeyBox.Clear(); };
         DataContextChanged += OnDataContextChanged;
         Loaded += OnLoaded;
@@ -66,6 +67,7 @@ public partial class CollectionView : UserControl
             _attachedViewModel.FilterOrSearchChanged -= OnFilterOrSearchChanged;
         }
 
+        ArtKey.Clear();
         KeyBox.Clear();
         _attachedViewModel = DataContext as CollectionViewModel;
         if (_attachedViewModel is not null)
@@ -318,6 +320,11 @@ public partial class CollectionView : UserControl
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (ViewModel is { GalleryOpen: true } gallery)
+        {
+            if (e.Key == Key.Escape) { gallery.CloseGalleryCommand.Execute(null); e.Handled = true; }
+            return;
+        }
         if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
         {
             if (_overlayActive && ViewModel is not null)

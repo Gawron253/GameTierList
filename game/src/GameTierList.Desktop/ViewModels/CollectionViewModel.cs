@@ -776,7 +776,7 @@ public sealed partial class CollectionViewModel : ObservableObject
                     if (found.Art != null && e.Cover == null)
                     {
                         current = current.WithAsset(found.Art);
-                        e = e with { Cover = new CoverProvenance(e.AcceptedOccurrence, found.Art.Hash, found.Grid) };
+                        e = e with { Cover = new CoverProvenance(e.AcceptedOccurrence, found.Art.Hash, found.Grid, provider == DetailsProvider.Steam) };
                     }
                     if (e.TitleOverride == null && e.LookupTitle == null && found.Title != null && current.Observation(e.AcceptedOccurrence).EmbeddedTitle == null)
                         e = e with { LookupTitle = found.Title };
@@ -810,40 +810,6 @@ public sealed partial class CollectionViewModel : ObservableObject
         if (ImageValidator.Validate(bytes, ImageLimits.Default) is not ImageValidation.Accepted ok)
             throw new InvalidDataException();
         return await Services.Assets.InstallAsync(bytes, ok.Asset, token);
-    }
-
-    [RelayCommand(CanExecute = nameof(HasSelection))]
-    private async Task ChooseCoverAsync()
-    {
-        if (SelectedEntry is not { } entry) return;
-        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Portrait|*.jpg;*.jpeg;*.png", AddToRecent = false };
-        if (dialog.ShowDialog() != true) return;
-        try
-        {
-            var source = _project.Session.Current.Collection(Id).Entry(entry.Item);
-            var token = _project.Lifetime;
-            var pixels = await Task.Run(() =>
-            {
-                using var file = File.OpenRead(dialog.FileName);
-                if (file.Length > 8 * 1024 * 1024) throw new InvalidDataException();
-                var bytes = new byte[file.Length];
-                file.ReadExactly(bytes);
-                return CoverImages.Decode(bytes);
-            }, token);
-            var art = await SavePixelsAsync(pixels, token);
-            token.ThrowIfCancellationRequested();
-            _project.Execute("Choose cover", state =>
-            {
-                var collection = state.Collection(Id);
-                int i = collection.IndexOf(entry.Item);
-                if (i < 0 || collection.Entries[i] != source) return state;
-                var next = source with { Cover = new CoverProvenance(source.AcceptedOccurrence, art.Hash) };
-                return state.WithAsset(art).WithCollection(collection.WithEntries(collection.Entries.SetItem(i, next)));
-            });
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-        { DetailsStatus = "Choose a valid PNG or JPEG under 8 MiB."; }
     }
 
     [RelayCommand]
@@ -1069,6 +1035,7 @@ public sealed partial class CollectionViewModel : ObservableObject
 
     partial void OnSelectedEntryChanged(EntryViewModel? value)
     {
+        if (GalleryOpen) CloseGallery();
         if (value != null) _hiddenSelection = null;
         var state = _project.Session.Current;
         _loadedOverride = value is not null && state.Collections.TryGetValue(Id, out var c) && c.IndexOf(value.Item) >= 0

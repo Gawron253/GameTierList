@@ -111,6 +111,11 @@ public sealed class ProjectState
                 throw new InvalidOperationException($"Observed item {entry.Item} must use its first occurrence in the applied snapshot.");
             }
 
+            if (entry.Original is { } original)
+            {
+                RequireObservation(original.Occurrence, entry.Item, collection.Context);
+                RequireAsset(original.Asset);
+            }
             if (entry.Cover is { } cover)
             {
                 RequireObservation(cover.Occurrence, entry.Item, collection.Context);

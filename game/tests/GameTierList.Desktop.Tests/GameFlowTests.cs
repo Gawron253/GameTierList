@@ -39,6 +39,14 @@ public sealed partial class GameFlowTests
     {
         public int Calls { get; private set; }
         public TaskCompletionSource? Hold { get; set; }
+        public async Task<PortraitResults> PortraitsAsync(uint appId, DetailsProvider provider, string? key, CancellationToken token)
+        {
+            Calls++;
+            if (Hold != null) await Hold.Task;
+            if (provider == DetailsProvider.SteamGridDb && key == null) return new([], LookupIssue.InvalidKey);
+            return provider == DetailsProvider.Steam ? new([Art(2)], LookupIssue.None) :
+                new([.. Enumerable.Range(0, 3).Select(i => new Cover(Art(i).Pixels, i + 81))], LookupIssue.None);
+        }
         public async Task<LookupReport> FindAsync(IReadOnlyList<DetailRequest> requests, DetailsProvider provider,
             string? apiKey, IProgress<LookupProgress>? progress, CancellationToken token)
         {

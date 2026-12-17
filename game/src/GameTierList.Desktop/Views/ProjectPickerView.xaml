@@ -194,7 +194,7 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource Text.Caption}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                ToolTip="{Binding ProjectsFolder}"
-                               Text="Local projects   ·   GameTierListDataV2 / game-projects" />
+                               Text="Local projects   ·   GameTierListDataV3 / game-projects" />
                     <Button Grid.Column="1" Style="{StaticResource LinkButton}" Command="{Binding OpenProjectsFolderCommand}" Margin="10,0,0,0"
                             ToolTip="Open the portable projects folder in File Explorer">
                         <StackPanel Orientation="Horizontal">

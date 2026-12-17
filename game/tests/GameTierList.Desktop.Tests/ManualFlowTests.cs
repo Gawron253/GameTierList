@@ -135,6 +135,7 @@ public sealed partial class GameFlowTests
 
     [Theory]
     [InlineData(1)]
+    [InlineData(2)]
     [InlineData(99)]
     public async Task ForeignSchemaUntouched(int version)
     {

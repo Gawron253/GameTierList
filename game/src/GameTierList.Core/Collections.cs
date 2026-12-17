@@ -34,7 +34,10 @@ public readonly record struct AssetHash
 /// Where a selected cover came from. The selected asset is this provenance's <see cref="Asset"/>,
 /// so the recorded hash always equals the selected asset hash.
 /// </summary>
-public sealed record CoverProvenance(OccurrenceRef Occurrence, AssetHash Asset, long? GridId = null);
+public sealed record CoverProvenance(OccurrenceRef Occurrence, AssetHash Asset, long? GridId = null, bool Steam = false)
+{
+    public string Credit => GridId is long grid ? $"SteamGridDB · #{grid}" : Steam ? "Steam Store" : "Local image";
+}
 
 /// <summary>
 /// One item in a collection. <see cref="Cover"/> null means no acquired cover is selected
@@ -47,7 +50,7 @@ public sealed record CollectionEntry(
     bool SourceMissing,
     CoverProvenance? Cover,
     string? TitleOverride, string? LookupTitle = null,
-    GameStatus Status = GameStatus.Unset, bool Replaying = false, bool Perfect = false);
+    GameStatus Status = GameStatus.Unset, bool Replaying = false, bool Perfect = false, CoverProvenance? Original = null);
 
 /// <summary>A collection's complete curated state. Entry order is the effective collection order.</summary>
 public sealed record CollectionState
@@ -65,7 +68,7 @@ public sealed record CollectionState
         foreach (var entry in entries)
         {
             if (!Enum.IsDefined(entry.Status) || entry.TitleOverride != null && !CollectionSnapshot.IsValidTitle(entry.TitleOverride) ||
-                entry.LookupTitle != null && !CollectionSnapshot.IsValidTitle(entry.LookupTitle) || entry.Cover?.GridId <= 0)
+                entry.LookupTitle != null && !CollectionSnapshot.IsValidTitle(entry.LookupTitle) || entry.Cover?.GridId <= 0 || entry.Original?.GridId <= 0)
                 throw new ArgumentException("Invalid game details.", nameof(entries));
             if (!seen.Add(entry.Item))
             {

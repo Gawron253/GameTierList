@@ -207,7 +207,7 @@ public sealed partial class EntryViewModel : ObservableObject
     {
         Position = position;
         Facts = facts;
-        GridCredit = entry.Cover?.GridId is long grid ? $"SteamGridDB · Grid #{grid}" : null;
+        GridCredit = entry.Cover?.Credit;
         OnPropertyChanged(nameof(PositionText));
         Title = title.Text;
         MissingName = title.Source == TitleSource.SourceDefault && facts.EmbeddedTitle == null;

@@ -6,6 +6,7 @@
              xmlns:vm="clr-namespace:GameTierList.Desktop.ViewModels"
              xmlns:views="clr-namespace:GameTierList.Desktop.Views"
              xmlns:services="clr-namespace:GameTierList.Desktop.Services"
+             xmlns:desktop="clr-namespace:GameTierList.Desktop"
              xmlns:controls="clr-namespace:GameTierList.Desktop.Controls"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:CollectionViewModel}"
@@ -14,6 +15,7 @@
              SizeChanged="OnSizeChanged"
              PreviewKeyDown="OnPreviewKeyDown">
     <UserControl.Resources>
+        <desktop:CoverConverter x:Key="Portrait" />
         <BooleanToVisibilityConverter x:Key="Visible" />
         <views:InverseBooleanToVisibilityConverter x:Key="Hidden" />
         <views:NotEmptyToVisibilityConverter x:Key="IfAny" />
@@ -147,7 +149,15 @@
         </DataTemplate>
     </UserControl.Resources>
 
+    <Grid>
     <DockPanel Margin="14,10">
+        <DockPanel.Style>
+            <Style TargetType="DockPanel">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding GalleryOpen}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </DockPanel.Style>
         <!-- Row 1 + Row 2: Compact two-row header + filter bar -->
         <ScrollViewer x:Name="HeaderScroll" DockPanel.Dock="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
         <StackPanel>
@@ -849,4 +859,66 @@
             </Border>
         </Grid>
     </DockPanel>
+    <Border Visibility="{Binding GalleryOpen, Converter={StaticResource Visible}}" Background="{DynamicResource Brush.BgOverlay}" Padding="12">
+        <Border Background="{DynamicResource Brush.BgSurface}" BorderBrush="{DynamicResource Brush.BorderControl}" BorderThickness="1" CornerRadius="10"
+                Padding="16" MaxWidth="690" VerticalAlignment="Center" KeyboardNavigation.TabNavigation="Cycle">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top">
+                    <Button DockPanel.Dock="Right" Command="{Binding CloseGalleryCommand}" Content="Cancel"/>
+                    <TextBlock Text="{Binding GalleryTitle}" TextTrimming="CharacterEllipsis" Style="{StaticResource Text.Title}" VerticalAlignment="Center"/>
+                </DockPanel>
+                <WrapPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                    <Button Content="Use cover" Command="{Binding ApplyPortraitCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0">
+
+                    </Button>
+                    <Button Content="Local image…" Command="{Binding LocalPortraitCommand}" Margin="0,0,8,0"/>
+                    <Button Content="{Binding RestoreLabel}" Visibility="{Binding CanRestore, Converter={StaticResource Visible}}" Command="{Binding RestorePortraitCommand}"/>
+                    <Button Content="Keep backup and clear…" Visibility="{Binding CanSetAside, Converter={StaticResource Visible}}" Command="{Binding SetAsideCommand}"/>
+                </WrapPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <TextBlock Text="{Binding GalleryMessage}" TextWrapping="Wrap" Style="{StaticResource Text.Caption}" Margin="0,8,0,8"/>
+                        <WrapPanel Visibility="{Binding CanFindPortraits, Converter={StaticResource Visible}}" Margin="0,0,0,10">
+                            <ComboBox Width="168" SelectedIndex="{Binding GalleryProvider}" AutomationProperties.Name="Portrait source" Margin="0,0,8,0">
+                                <ComboBoxItem Content="Steam Store"/>
+                                <ComboBoxItem Content="SteamGridDB"/>
+                            </ComboBox>
+                            <StackPanel Orientation="Horizontal" Visibility="{Binding UsingGrids, Converter={StaticResource Visible}}">
+                                <Label Target="{Binding ElementName=ArtKey}" Content="API key"/>
+                                <PasswordBox x:Name="ArtKey" Width="140" MaxLength="128" Background="{DynamicResource Brush.BgInput}"
+                                             Foreground="{DynamicResource Brush.TextPrimary}" Margin="0,0,8,0" VerticalContentAlignment="Center"/>
+                            </StackPanel>
+                            <Button Content="Start lookup" Command="{Binding FindPortraitsCommand}" CommandParameter="{Binding ElementName=ArtKey}"/>
+                        </WrapPanel>
+                        <ProgressBar Height="3" Margin="0,0,0,6" IsIndeterminate="True" Visibility="{Binding GalleryBusy, Converter={StaticResource Visible}}"/>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Left" Width="134" Margin="0,0,10,0">
+                                <Border Background="{DynamicResource Brush.BgRaised}" CornerRadius="6" Padding="6">
+                                    <Grid Width="108" Height="162">
+                                        <TextBlock Text="No cover" VerticalAlignment="Center" HorizontalAlignment="Center" Style="{StaticResource Text.Caption}"/>
+                                        <Image Source="{Binding SelectedEntry.Thumbnail}" Stretch="Uniform"/>
+                                    </Grid>
+                                </Border>
+                                <TextBlock Text="Current" Style="{StaticResource Text.BodyStrong}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{Binding SelectedEntry.GridCredit}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" TextAlignment="Center"/>
+                            </StackPanel>
+                            <ListBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Choice}" AutomationProperties.Name="Portrait choices"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled" MinHeight="207">
+                                <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Width="130">
+                                            <Image Source="{Binding Image, Converter={StaticResource Portrait}}" Width="108" Height="162" Stretch="Uniform"/>
+                                            <TextBlock Text="{Binding Credit}" TextAlignment="Center" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Border>
+    </Grid>
 </UserControl>

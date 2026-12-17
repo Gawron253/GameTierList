@@ -36,6 +36,12 @@ public sealed partial class ProjectViewModel : ObservableObject, IAsyncDisposabl
     [NotifyPropertyChangedFor(nameof(Breadcrumb))]
     private object? _content;
 
+    partial void OnContentChanging(object? value)
+    {
+        if (Content is CollectionViewModel { GalleryOpen: true } previous && previous != value)
+            previous.CloseGalleryCommand.Execute(null);
+    }
+
     [ObservableProperty]
     private string _saveText = "Saved";
 

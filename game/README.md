@@ -17,6 +17,6 @@ Extract the entire ZIP into a new writable folder and run **GameTierList.exe**. 
 
 **Privacy**  Import games requests only the Replay and permitted Steam redirects. Lookup sends missing game IDs for the whole collection, including hidden and excluded games, to the selected service. Image requests use its approved CDN. Only SteamGridDB's API receives its key. Local projects retain game details, annual facts and chosen images. Keep them private and only share artwork you have permission to use.
 
-**Storage**  Projects and settings are in `GameTierListDataV2` beside the executable. If the folder is read-only, pick a writable parent for this session. Keep the entire data folder or export a project before changing builds. No compatibility with previous project formats is assumed.
+**Storage**  Projects and settings are in `GameTierListDataV3` beside the executable. If the folder is read-only, pick a writable parent for this session. Keep the entire data folder or export a project before changing builds. No compatibility with previous project formats is assumed.
 
 Based on AnimeTierlist by Gawron253. See LICENSE, THIRD_PARTY_NOTICES.md and the packaged licenses folder.

@@ -26,8 +26,12 @@ public readonly record struct DetailRequest(uint AppId, bool NeedTitle, bool Nee
 public readonly record struct LookupProgress(int Completed, int Total);
 public sealed record LookupReport(IReadOnlyList<GameDetails> Results, LookupIssue Issue, int Unresolved);
 
+public sealed record PortraitResults(IReadOnlyList<Cover> Options, LookupIssue Issue);
+
 public interface IOnlineDetails
 {
+    Task<PortraitResults> PortraitsAsync(uint appId, DetailsProvider provider, string? key, CancellationToken token);
+
     Task<LookupReport> FindAsync(IReadOnlyList<DetailRequest> requests, DetailsProvider provider,
         string? apiKey, IProgress<LookupProgress>? progress, CancellationToken token);
 }

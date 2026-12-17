@@ -68,17 +68,21 @@ internal static class ProjectReader
         var entries = new Dictionary<string, ImmutableArray<CollectionEntry>.Builder>();
         foreach (var r in Rows(c, """
             SELECT collection_id, game_id, included, source_missing, title_override,
-                   accepted_snapshot_id, accepted_ordinal, cover_asset_hash, cover_snapshot_id, cover_ordinal, grid_id, lookup_title, status, replaying, perfect
+                   accepted_snapshot_id, accepted_ordinal, cover_asset_hash, cover_snapshot_id, cover_ordinal, grid_id, lookup_title, status, replaying, perfect,
+                   steam_cover, original_hash, original_snapshot, original_ordinal, original_grid, original_steam
             FROM collection_entries ORDER BY collection_id, ordinal
             """))
         {
             var accepted = new OccurrenceRef(new SnapshotId(Guid.Parse(r.GetString(5))), r.GetInt32(6));
             CoverProvenance? cover = r.IsDBNull(7) ? null : new CoverProvenance(
                 new OccurrenceRef(new SnapshotId(Guid.Parse(r.GetString(8))), r.GetInt32(9)),
-                new AssetHash(r.GetString(7)), r.IsDBNull(10) ? null : r.GetInt64(10));
+                new AssetHash(r.GetString(7)), r.IsDBNull(10) ? null : r.GetInt64(10), r.GetBoolean(15));
+            CoverProvenance? original = r.IsDBNull(16) ? null : new CoverProvenance(
+                new OccurrenceRef(new SnapshotId(Guid.Parse(r.GetString(17))), r.GetInt32(18)),
+                new AssetHash(r.GetString(16)), r.IsDBNull(19) ? null : r.GetInt64(19), r.GetBoolean(20));
             var entry = new CollectionEntry(games[r.GetString(1)], r.GetBoolean(2), accepted,
                 r.GetBoolean(3), cover, NullableString(r, 4), NullableString(r, 11),
-                (GameStatus)r.GetInt32(12), r.GetBoolean(13), r.GetBoolean(14));
+                (GameStatus)r.GetInt32(12), r.GetBoolean(13), r.GetBoolean(14), original);
             var key = r.GetString(0);
             if (!entries.TryGetValue(key, out var builder))
             {

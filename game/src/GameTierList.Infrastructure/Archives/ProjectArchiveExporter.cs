@@ -105,10 +105,12 @@ public static class ProjectArchiveExporter
                 Execute(connection, """
                     DELETE FROM assets WHERE hash NOT IN (
                         SELECT cover_asset_hash FROM collection_entries WHERE cover_asset_hash IS NOT NULL
+                        UNION SELECT original_hash FROM collection_entries WHERE original_hash IS NOT NULL
                         UNION SELECT pinned_asset_hash FROM board_entries WHERE pinned_asset_hash IS NOT NULL);
                     CREATE TEMP TABLE kept_snapshots AS
                         SELECT applied_snapshot_id AS id FROM collections
                         UNION SELECT accepted_snapshot_id FROM collection_entries
+                        UNION SELECT original_snapshot FROM collection_entries WHERE original_snapshot IS NOT NULL
                         UNION SELECT cover_snapshot_id FROM collection_entries WHERE cover_snapshot_id IS NOT NULL;
                     DELETE FROM occurrences WHERE snapshot_id NOT IN (SELECT id FROM kept_snapshots);
                     DELETE FROM snapshots WHERE id NOT IN (SELECT id FROM kept_snapshots);
