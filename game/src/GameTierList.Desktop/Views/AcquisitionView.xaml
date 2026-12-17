@@ -1,0 +1,245 @@
+<UserControl x:Class="GameTierList.Desktop.Views.AcquisitionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:GameTierList.Desktop.ViewModels"
+             xmlns:views="clr-namespace:GameTierList.Desktop.Views"
+             xmlns:controls="clr-namespace:GameTierList.Desktop.Controls"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:AcquisitionViewModel}"
+             Background="{DynamicResource Brush.BgCanvas}">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+        <views:InverseBooleanToVisibilityConverter x:Key="Hidden" />
+        <views:NotEmptyToVisibilityConverter x:Key="IfAny" />
+    </UserControl.Resources>
+
+    <Grid>
+    <DockPanel Margin="16,12">
+        <DockPanel.Style>
+            <Style TargetType="DockPanel">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding ReviewingLibrary}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                    <DataTrigger Binding="{Binding Combining}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </DockPanel.Style>
+        <!-- Top configuration card -->
+        <StackPanel DockPanel.Dock="Top">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Updating}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                <DataTrigger Binding="{Binding HasPreview}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                <DataTrigger Binding="{Binding IsFetching}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <Button Content="Import library…" Command="{Binding PickLibraryCommand}" Margin="0,0,8,0"/>
+                    <Button Content="Combine years…" Command="{Binding PickYearsCommand}" Margin="0,0,8,0"/>
+                    <Button Content="Manual collection…" Command="{Binding CreateManualCommand}" />
+                </StackPanel>
+                <TextBlock Style="{StaticResource Text.Title}" Text="{Binding Heading}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <TextBlock Style="{StaticResource Text.Caption}" Text="Import one public Replay or read a saved page offline. Review your selection before adding it." Margin="0,2,0,10"/>
+
+            <Border Background="{DynamicResource Brush.BgSurface}" BorderBrush="{DynamicResource Brush.BorderSubtle}"
+                    BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
+                <StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="_Import games" Command="{Binding FetchCommand}" Margin="8,0,0,0"/>
+                        <Button DockPanel.Dock="Right" Content="Stop" Command="{Binding StopCommand}" Visibility="{Binding IsFetching, Converter={StaticResource Visible}}"/>
+                        <TextBox IsUndoEnabled="False" Text="{Binding Link, UpdateSourceTrigger=PropertyChanged}" views:TextBoxAssist.Placeholder="Paste a public Steam Replay link" AutomationProperties.Name="Steam Replay link"/>
+                    </DockPanel>
+                    <WrapPanel Margin="0,8,0,0">
+                        <Button Content="Open Steam Replay" Command="{Binding BrowserCommand}"/>
+                        <Button Content="Saved HTML…" Command="{Binding SavedCommand}" Margin="8,0"/>
+                        <Label Content="File year" Target="{Binding ElementName=YearBox}"/>
+                        <TextBox x:Name="YearBox" AutomationProperties.Name="File year" Width="65" MaxLength="4" Text="{Binding YearText, UpdateSourceTrigger=PropertyChanged}"/>
+                        <Label Content="Games Played (optional)" Target="{Binding ElementName=CountBox}" Margin="8,0,0,0"/>
+                        <TextBox x:Name="CountBox" AutomationProperties.Name="Games Played" Width="64" Text="{Binding CountText, UpdateSourceTrigger=PropertyChanged}"/>
+                    </WrapPanel>
+                    <ProgressBar Margin="0,6,0,0" IsIndeterminate="True" Visibility="{Binding IsFetching, Converter={StaticResource Visible}}"/>
+
+                    <TextBlock Style="{StaticResource Text.Caption}" Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding ProgressText}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Error InfoBar -->
+            <controls:InfoBar Severity="Danger" Title="Could not read Replay" Message="{Binding Failure}"
+                              Margin="0,0,0,10" Visibility="{Binding Failure, Converter={StaticResource IfAny}}" />
+
+            <!-- Commit preview header -->
+            <Border Background="{DynamicResource Brush.BgSurface}" BorderBrush="{DynamicResource Brush.AccentFill}"
+                    BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,10"
+                    Visibility="{Binding HasPreview, Converter={StaticResource Visible}}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Text.BodyStrong}" TextWrapping="Wrap" Margin="0,0,0,8" Text="{Binding PreviewSummary}" />
+                    <CheckBox Content="I reviewed the missing, manual or mismatched Games Played count" IsChecked="{Binding Reviewed}"
+                              Visibility="{Binding NeedsReview, Converter={StaticResource Visible}}" Margin="0,0,0,6"/>
+                    <WrapPanel VerticalAlignment="Center">
+                        <Label Content="Collection na_me" Target="{Binding ElementName=NameBox}" Margin="0,0,6,0" />
+                        <TextBox x:Name="NameBox" Width="210" IsReadOnly="{Binding Updating}" Text="{Binding CollectionName, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="Collection name" KeyDown="OnNameKeyDown" Margin="0,0,8,0" />
+                        <CheckBox Content="Skip demos &amp; playtests" Margin="4,0,14,0" VerticalAlignment="Center"
+                                  IsChecked="{Binding GamesOnly}" Visibility="{Binding Updating, Converter={StaticResource Hidden}}"
+                                  ToolTip="Hide and uncheck demos and playtests. Turn off to restore your checks. Decide unclassified games separately."/>
+                        <Button Style="{StaticResource PrimaryButton}" Content="{Binding CreateLabel}" Command="{Binding CreateCommand}" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- Virtualized ordered preview -->
+        <Border Background="{DynamicResource Brush.BgSurface}" BorderBrush="{DynamicResource Brush.BorderSubtle}"
+                BorderThickness="1" CornerRadius="8" Padding="4"
+                Visibility="{Binding HasPreview, Converter={StaticResource Visible}}">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="4,2,4,5">
+                    <Button DockPanel.Dock="Right" Content="Clear" Command="{Binding ClearReviewFiltersCommand}" Margin="6,0,0,0" AutomationProperties.Name="Clear review filters"/>
+                    <ToggleButton DockPanel.Dock="Right" Style="{StaticResource ChipToggleStyle}" IsChecked="{Binding UndecidedOnly}" IsEnabled="{Binding HasUndecided}" Margin="6,0,0,0"
+                                  ToolTip="Show all games awaiting a decision, regardless of search or type (Alt+D)" AutomationProperties.Name="Show all undecided games">
+                        <AccessText Text="{Binding UndecidedCount, StringFormat='Un_decided ({0})'}"/>
+                    </ToggleButton>
+                    <TextBlock DockPanel.Dock="Right" Margin="8,0" VerticalAlignment="Center" Style="{StaticResource Text.Caption}"
+                               Text="{Binding ReviewRows.Count, StringFormat={}{0} shown}"/>
+                    <Grid>
+                        <Grid.Style><Style TargetType="Grid"><Style.Triggers>
+                            <DataTrigger Binding="{Binding UndecidedOnly}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+                        </Style.Triggers></Style></Grid.Style>
+                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBox Text="{Binding ReviewSearch, UpdateSourceTrigger=PropertyChanged}" views:TextBoxAssist.Placeholder="Find title or AppID" AutomationProperties.Name="Find Replay game"/>
+                        <ComboBox Grid.Column="1" Width="136" Margin="6,0,0,0" ItemsSource="{Binding ReviewKinds}" SelectedItem="{Binding ReviewKind}" AutomationProperties.Name="Replay game type"
+                                  Visibility="{Binding GamesOnly, Converter={StaticResource Hidden}}"/>
+                    </Grid>
+                </DockPanel>
+                <ListBox ItemsSource="{Binding ReviewRows}" BorderThickness="0" Background="Transparent"
+                         AutomationProperties.Name="Preview in annual Replay order"
+                         VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:PreviewEntryItem}">
+                            <Grid Margin="2,1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="46" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock FontFamily="{StaticResource Font.Mono}" FontSize="12" Opacity="0.82"
+                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                           Text="{Binding Ordinal, StringFormat=#{0}}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" FontSize="13" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+                            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                <TextBlock Text="{Binding Stats}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="8,0"/>
+                                <CheckBox AutomationProperties.Name="{Binding AccessibleName, StringFormat=Include {0}}" IsEnabled="{Binding CanChoose}" IsChecked="{Binding Include}" Content="Include" VerticalAlignment="Center">
+                                    <CheckBox.Style>
+                                        <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Pending}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </CheckBox.Style>
+                                </CheckBox>
+                                <Button Content="Include" AutomationProperties.Name="{Binding AccessibleName, StringFormat=Include {0}}" Command="{Binding AcceptCommand}" Visibility="{Binding Pending, Converter={StaticResource Visible}}"/>
+                                <Button Content="Skip" AutomationProperties.Name="{Binding AccessibleName, StringFormat=Skip {0}}" Command="{Binding SkipCommand}" Margin="8,0" Visibility="{Binding Pending, Converter={StaticResource Visible}}"/>
+                            </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+    </DockPanel>
+    <DockPanel Margin="18,12" Visibility="{Binding Combining, Converter={StaticResource Visible}}">
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="Combine Replay collections" Style="{StaticResource Text.Title}"/>
+            <TextBlock Text="Select at least two sources. Only identical Steam AppIDs match. Each source keeps its own year and statistics."
+                       TextWrapping="Wrap" Style="{StaticResource Text.Caption}" Margin="0,4,0,10"/>
+            <DockPanel Margin="0,0,0,12">
+                <Label Target="{Binding ElementName=CombinedNameBox}" Content="Collection name" Margin="0,0,6,0"/>
+                <TextBox x:Name="CombinedNameBox" MaxLength="200" Text="{Binding CombinedName, UpdateSourceTrigger=PropertyChanged}"/>
+            </DockPanel>
+        </StackPanel>
+        <Border DockPanel.Dock="Bottom" CornerRadius="6" Background="{DynamicResource Brush.BgSurface}" Padding="12" Margin="0,10,0,0">
+            <StackPanel>
+                <TextBlock Text="{Binding CombinationSummary}" Style="{StaticResource Text.BodyStrong}" TextWrapping="Wrap"/>
+                <TextBlock Text="Keep the first available name and cover in the order above. Include a game if any source includes it. Progress starts unset. The new collection is an independent copy."
+                           TextWrapping="Wrap" Style="{StaticResource Text.Caption}" Margin="0,6,0,8"/>
+                <TextBlock Text="{Binding CombineError}" Foreground="{DynamicResource Brush.WarningText}" Visibility="{Binding CombineError, Converter={StaticResource IfAny}}"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Cancel" Command="{Binding CancelCombineCommand}" Margin="0,0,8,0"/>
+                    <Button Content="Create combined collection" Style="{StaticResource PrimaryButton}" Command="{Binding CombineCommand}"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Sources}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="{DynamicResource Brush.BgRaised}" Padding="12" Margin="0,0,0,5" CornerRadius="6">
+                            <CheckBox Content="{Binding Label}" IsChecked="{Binding Chosen}"/>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+    <DockPanel Margin="18,12" Visibility="{Binding ReviewingLibrary, Converter={StaticResource Visible}}">
+        <StackPanel DockPanel.Dock="Top">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Choose JSON file…" Command="{Binding ReadLibraryCommand}"/>
+                <ToggleButton Style="{StaticResource ChipToggleStyle}" DockPanel.Dock="Right" Content="File examples" IsChecked="{Binding ShowFileHelp}" Margin="0,0,8,0" Padding="10,4"/>
+                <TextBlock Text="Import a library" Style="{StaticResource Text.Title}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <TextBlock Text="Steam GetOwnedGames, GOG or Epic JSON · Only games listed in the file are available. No account connection."
+                       TextWrapping="Wrap" Style="{StaticResource Text.Caption}" Margin="0,5,0,10"/>
+            <TextBox Text="{Binding Examples, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="{StaticResource Font.Mono}"
+                     MaxHeight="110" VerticalScrollBarVisibility="Auto" Margin="0,0,0,6" Visibility="{Binding ShowFileHelp, Converter={StaticResource Visible}}"/>
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Collection name" Margin="0,0,0,4"/>
+                    <TextBox Text="{Binding LibraryName, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" AutomationProperties.Name="Library name"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Find by title or ID" Margin="0,0,0,4"/>
+                    <TextBox Text="{Binding LibrarySearch, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Find a library game"/>
+                </StackPanel>
+            </Grid>
+            <TextBlock Text="Same-title suggestions are unverified. Link only an identical edition to use its Steam AppID for lookups." Style="{StaticResource Text.Caption}"
+                       TextWrapping="Wrap" Visibility="{Binding ReviewingProducts, Converter={StaticResource Visible}}" Margin="0,0,0,4"/>
+            <TextBlock Text="Only checked games will be added, including hidden selections. This creates a separate collection without play history." TextWrapping="Wrap" Margin="0,0,0,8"/>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock Text="{Binding LibraryNotice}" TextWrapping="Wrap" Visibility="{Binding LibraryNotice, Converter={StaticResource IfAny}}" Margin="0,6"/>
+            <DockPanel Margin="0,8,0,0">
+                <Button DockPanel.Dock="Right" Content="Create collection" Style="{StaticResource PrimaryButton}"
+                        IsEnabled="{Binding CanImportLibrary}" Command="{Binding ImportLibraryCommand}"/>
+                <Button DockPanel.Dock="Right" Content="Cancel" Command="{Binding CloseLibraryCommand}" Margin="0,0,8,0"/>
+                <TextBlock Text="{Binding LibrarySummary}" Style="{StaticResource Text.BodyStrong}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
+        </StackPanel>
+        <ListBox ItemsSource="{Binding VisibleLibrary}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
+                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <DockPanel Margin="6,5">
+                        <CheckBox DockPanel.Dock="Left" VerticalAlignment="Center" IsChecked="{Binding Keep}" AutomationProperties.Name="{Binding Name}" Margin="0,0,8,0"/>
+                        <ComboBox DockPanel.Dock="Right" VerticalAlignment="Center" ItemsSource="{Binding Editions}"
+                                  IsSynchronizedWithCurrentItem="False" SelectedIndex="{Binding EditionIndex, Mode=TwoWay}" IsEnabled="{Binding Keep}" Width="220" Margin="8,0,0,0"
+                                  AutomationProperties.Name="{Binding Identity, StringFormat=Steam edition match for {0}}" Visibility="{Binding CanLink, Converter={StaticResource Visible}}"/>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" Style="{StaticResource Text.BodyStrong}"/>
+                            <TextBlock Text="{Binding Identity}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Match}" TextWrapping="Wrap" Style="{StaticResource Text.Caption}" Visibility="{Binding Match, Converter={StaticResource IfAny}}"/>
+                        </StackPanel>
+                    </DockPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+    </Grid>
+</UserControl>

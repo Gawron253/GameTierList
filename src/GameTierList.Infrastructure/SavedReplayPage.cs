@@ -172,8 +172,11 @@ public static class SavedReplayPage
             var parsed = ReplayParser.ParseAnnualObject(stats, playtime, displayed ?? gamesPlayed, year, cancellationToken);
             if (parsed is ReplayFailure { Error: ReplayError.InvalidYear })
                 return new ReplayFailure(ReplayError.UnsupportedPage);
-            if (parsed is not ReplayPreview preview || gamesPlayed == null)
+            if (parsed is not ReplayPreview preview)
                 return parsed;
+            preview = ReplayStoreItems.Join(preview, queries, cancellationToken);
+            if (gamesPlayed == null)
+                return preview;
             if (displayed == null)
                 return preview with { IsManualCountOnly = true };
             if (displayed != gamesPlayed)

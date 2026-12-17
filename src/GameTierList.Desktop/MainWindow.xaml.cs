@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Media;
 using GameTierList.Core;
 using GameTierList.Infrastructure;
+using GameTierList.Infrastructure.Data;
 using Microsoft.Win32;
 
 namespace GameTierList.Desktop;
@@ -14,18 +15,39 @@ public partial class MainWindow : Window
 {
     private readonly ReplayImporter importer;
     private readonly Action<Uri> launchBrowser;
-    private CancellationTokenSource? activeRead;
-    private ReplayPreview? preview;
+    private CancellationTokenSource? activeOperation;
 
     public MainWindow() : this(new ReplayImporter(), uri =>
-        Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose()) { }
+        Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose(),
+        dataRoot: Path.Combine(AppContext.BaseDirectory, "data")) { }
 
-    internal MainWindow(ReplayImporter importer, Action<Uri> launchBrowser)
+    internal MainWindow(ReplayImporter importer, Action<Uri> launchBrowser, CollectionStore? store = null,
+        Func<string?>? savePath = null, Func<string?>? openPath = null, Func<bool>? confirmDiscard = null,
+        Func<string?>? chooseFolder = null, Func<string?>? chooseCover = null, IOnlineDetails? online = null,
+        string? dataRoot = null, Func<string, bool>? confirmDelete = null, Func<string?>? chooseRoot = null)
     {
+        this.online = online ?? new OnlineDetails(CoverImages.DecodeOnline, CoverImages.DecodeSteam);
+        this.chooseFolder = chooseFolder ?? ChooseSteamFolder;
+        this.chooseCover = chooseCover ?? ChooseCoverFile;
         this.importer = importer;
         this.launchBrowser = launchBrowser;
+        this.store = store ?? new CollectionStore();
+        this.savePath = savePath ?? ChooseDestination;
+        this.openPath = openPath ?? ChooseCollection;
+        this.confirmDiscard = confirmDiscard ?? (() => MessageBox.Show(this, "Discard your unsaved changes?",
+            "GameTierList", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes);
+        this.confirmDelete = confirmDelete ?? (name => MessageBox.Show(this, boardId == null
+            ? $"Delete “{name}” and its games from this project?"
+            : $"Permanently delete the board “{name}”? The collection and other boards stay unchanged.",
+            boardId == null ? "Delete collection" : "Delete board", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes);
+        this.chooseRoot = chooseRoot ?? ChooseDataFolder;
         InitializeComponent();
+        CardSize.ItemsSource = new[] { "Compact", "Standard", "Large" };
+        CardSize.SelectedIndex = 1;
+        ConfigureHeaders();
+        Loaded += MonitorTheme;
         FileYear.Text = DateTime.Today.Year.ToString(CultureInfo.InvariantCulture);
+        if (dataRoot != null) PickProject(dataRoot);
     }
 
     private void LinkChanged(object sender, RoutedEventArgs e)
@@ -36,7 +58,7 @@ public partial class MainWindow : Window
 
     private void OpenBrowser(object sender, RoutedEventArgs e)
     {
-        if (activeRead != null)
+        if (activeOperation != null)
             return;
         var input = Link.Text.Trim();
         var uri = ReplayLink.ForBrowser(input.Length == 0 ? "https://store.steampowered.com/replay/" : input);
@@ -77,7 +99,7 @@ public partial class MainWindow : Window
 
     private async void ImportLink(object sender, RoutedEventArgs e)
     {
-        if (activeRead != null)
+        if (activeOperation != null)
             return;
 
         string link = Link.Text.Trim();
@@ -96,7 +118,7 @@ public partial class MainWindow : Window
 
     private async void ChooseFile(object sender, RoutedEventArgs e)
     {
-        if (activeRead != null)
+        if (activeOperation != null)
             return;
         if (!int.TryParse(FileYear.Text, NumberStyles.None, CultureInfo.InvariantCulture, out int year) ||
             year is < 2022 or > 2099)
@@ -129,12 +151,12 @@ public partial class MainWindow : Window
 
     private async Task RunPreviewAsync(Func<CancellationToken, Task<ReplayResult>> read, bool fromLink)
     {
-        if (activeRead != null)
+        if (activeOperation != null)
             return;
 
         using var cancellation = new CancellationTokenSource();
-        activeRead = cancellation;
-        Inputs.IsEnabled = false;
+        activeOperation = cancellation;
+        SetBusy(true);
         ShowMessage(fromLink ? "Importing public Replay…" : "Reading the saved page…", false);
         Cancel.Visibility = Visibility.Visible;
         Cancel.Focus();
@@ -164,71 +186,61 @@ public partial class MainWindow : Window
         }
         finally
         {
-            activeRead = null;
-            Inputs.IsEnabled = true;
-            Cancel.Visibility = Visibility.Collapsed;
+            activeOperation = null;
+            SetBusy(false);
+            UpdateSaveState();
+            ProjectChanged();
         }
     }
 
-    private void ShowPreview(ReplayPreview result)
+    private void ShowPreview(ReplayPreview result, CollectionSnapshot? saved = null)
     {
-        preview = result;
+        portraitNames = result.PortraitNames;
+        durable = saved;
+        OpenCollection.Visibility = Visibility.Collapsed;
         Start.Visibility = Visibility.Collapsed;
         PreviewHeader.Visibility = Back.Visibility = Visibility.Visible;
         Heading.Text = $"Steam Replay {result.Year}";
         Summary.Text = string.Join("   ·   ", Quantity(result.Regular.Length, "game"), Quantity(result.Demos.Length, "demo"),
             Quantity(result.Playtests.Length, "playtest"), $"{result.Unknown.Length} unclassified");
+        string regular = Quantity(result.Regular.Length, "regular game");
         var message = result.Comparison switch
         {
             CountComparison.Match when result.IsManualCountOnly =>
                 $"Your count ({result.GamesPlayed}) matches the list, but the total on Steam is unverified.",
             CountComparison.Mismatch when result.IsManualCountOnly =>
-                $"Count mismatch. You entered {result.GamesPlayed} for {result.Regular.Length} regular games. The headline is unverified.",
+                $"Count mismatch. You entered {result.GamesPlayed} for {regular}. The headline is unverified.",
             CountComparison.Match => $"The game count matches your Steam Replay ({result.GamesPlayed}).",
-            CountComparison.Mismatch => $"Count mismatch. Games Played shows {result.GamesPlayed}, but the annual list has {result.Regular.Length} regular games. Check the original Replay.",
+            CountComparison.Mismatch => $"Count mismatch. Games Played shows {result.GamesPlayed}, but the annual list has {regular}. Check the original Replay.",
             _ => "Games Played is unverified. To compare it yourself, go back to import and enter the count shown on Steam."
         };
         if (result.IsEmpty)
             message += " The annual list is empty.";
         if (!result.Unknown.IsEmpty)
             message += " Steam did not identify every entry as a game, demo or playtest.";
-        SetNotice(message, result.CanAcceptAutomatically ? Brushes.Honeydew : Brushes.PapayaWhip);
+        SetNotice(message, result.CanAcceptAutomatically ? NoticeKind.Success : NoticeKind.Warning);
         Results.Visibility = Visibility.Visible;
-        Demos.IsChecked = Playtests.IsChecked = false;
-        Demos.IsEnabled = !result.Demos.IsEmpty;
-        Playtests.IsEnabled = !result.Playtests.IsEmpty;
-        RefreshRows();
+        BeginReview(saved ?? CollectionSnapshot.FromPreview(result));
+        if (Session != null && activeId == null) PrepareDraft(result.Year, saved != null);
         Back.Focus();
     }
 
-    private static string Quantity(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
-
-    internal sealed record PreviewRow(int Position, uint AppId, string Kind, string Sessions, string Share);
-
-    private void RefreshRows()
-    {
-        if (preview == null)
-            return;
-        var rows = preview.Regular.Select(row => (Row: row, Kind: "Game"))
-            .Concat(preview.Unknown.Select(row => (Row: row, Kind: "Unclassified")));
-        if (Demos.IsChecked == true)
-            rows = rows.Concat(preview.Demos.Select(row => (Row: row, Kind: "Demo")));
-        if (Playtests.IsChecked == true)
-            rows = rows.Concat(preview.Playtests.Select(row => (Row: row, Kind: "Playtest")));
-
-        Games.ItemsSource = rows.OrderBy(item => item.Row.SourceOrdinal).Select(item => new PreviewRow(
-            item.Row.SourceOrdinal + 1,
-            item.Row.AppId,
-            item.Kind,
-            item.Row.TotalSessions?.ToString(CultureInfo.CurrentCulture) ?? "—",
-            item.Row.TotalPlaytimePercentageX100 is int share ? $"{share / 100m:F2}%" : "—"
-        )).ToArray();
-    }
+    private static string Quantity(int count, string noun, string? plural = null) =>
+        count == 1 ? $"1 {noun}" : $"{count} {plural ?? noun + "s"}";
 
     private void ShowImport()
     {
-        preview = null;
-        Games.ItemsSource = null;
+        ResetDetails();
+        durable = baseline = null;
+        editor = null;
+        issue = null;
+        CountReview.Visibility = Visibility.Collapsed;
+        rows = [];
+        ModeLabel.Text = "Preview";
+        OpenCollection.Visibility = Visibility.Visible;
+        Games.ItemsSource = Posters.ItemsSource = null;
+        GameInfo.DataContext = null;
+        Inspector.Visibility = Visibility.Collapsed;
         PreviewHeader.Visibility = Results.Visibility = Back.Visibility = Notice.Visibility = Visibility.Collapsed;
         Start.Visibility = Visibility.Visible;
         Status.Text = string.Empty;
@@ -236,6 +248,13 @@ public partial class MainWindow : Window
 
     private void BackToImport(object sender, RoutedEventArgs e)
     {
+        if (Session != null)
+        {
+            if (LeaveEditor()) Activate(Session.Current.Collections.FirstOrDefault()?.Id);
+            return;
+        }
+        if (activeOperation != null || (HasChanges && !confirmDiscard()))
+            return;
         ShowImport();
         Link.Focus();
         Link.SelectAll();
@@ -244,15 +263,27 @@ public partial class MainWindow : Window
     private void ShowMessage(string text, bool warning = true)
     {
         ShowImport();
-        SetNotice(text, warning ? Brushes.PapayaWhip : Brushes.AliceBlue);
+        if (Session != null) Back.Visibility = Visibility.Visible;
+        SetNotice(text, warning ? NoticeKind.Warning : NoticeKind.Info);
     }
 
-    private void SetNotice(string text, Brush background)
+    private enum NoticeKind { Info, Success, Warning }
+
+    private void SetNotice(string text, NoticeKind kind)
     {
-        Notice.Background = background;
+        var (surface, ink) = NoticeColors(kind);
+        Notice.SetResourceReference(BackgroundProperty, surface);
+        Status.SetResourceReference(ForegroundProperty, ink);
         Notice.Visibility = Visibility.Visible;
         Status.Text = text;
     }
+
+    private static (string Surface, string Ink) NoticeColors(NoticeKind kind) => kind switch
+    {
+        NoticeKind.Success => ("SuccessSurface", "SuccessText"),
+        NoticeKind.Warning => ("WarningSurface", "WarningText"),
+        _ => ("AccentSurface", "Accent")
+    };
 
     private static string Explain(ReplayFailure failure, bool fromLink) => failure.Error switch
     {
@@ -276,14 +307,17 @@ public partial class MainWindow : Window
 
     private void InputsChanged(object sender, RoutedEventArgs e)
     {
-        if (preview != null || Notice.Visibility == Visibility.Visible)
+        if (baseline != null || Notice.Visibility == Visibility.Visible)
             ShowImport();
         CountOptions.Header = Count.Text.Length == 0
             ? "Compare the game count (optional)"
             : $"Compare the game count ({Count.Text})";
     }
 
-    private void FilterChanged(object sender, RoutedEventArgs e) => RefreshRows();
-    private void CancelRead(object sender, RoutedEventArgs e) => activeRead?.Cancel();
-    private void WindowClosed(object? sender, EventArgs e) => activeRead?.Cancel();
+    private void CancelOperation(object sender, RoutedEventArgs e) => activeOperation?.Cancel();
+    private void WindowClosed(object? sender, EventArgs e)
+    {
+        activeOperation?.Cancel();
+        ApiKey.Clear();
+    }
 }

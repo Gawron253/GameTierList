@@ -1,98 +1,176 @@
-# Roadmap
+# GameTierList development plan
 
-The first milestone is a board you can export from a real year of play. A person should be able to finish it even if some games have no store page or artwork. The order below is the proposed default. A request to change priorities takes precedence.
+**Preview 7 saves only checked Replay games and lets the collection view set the order for Unranked.** Desktop and clean-profile checks remain open. Live compatibility still needs separate authorization.
 
-## Current position
+The active Windows preview is **0.1.0-preview.7**. Start from `main` and build [game/GameTierList.slnx](../game/GameTierList.slnx). Preview 7 includes the Preview 6.1 fixes. The [root solution](../GameTierList.slnx) and [GT-05 history](history/ROADMAP.md) are preserved for reference. Its old “next” labels do not schedule work. Keep both data formats separate.
 
-| Work | State | Evidence |
+**Next priority** is [GT-16 desktop verification](#gt-16-release-verification). Try the packaged app in a clean Windows profile. Exercise Replay selection, filtered board creation, ranking, undo, reopening and PNG export with real mouse and keyboard input. The [verification record](#verification-record) distinguishes automated results from the remaining checks.
+
+## What the preview already does
+
+| Area | Available today | Current limits |
 | --- | --- | --- |
-| Repository and design | Prepared | [Workflow](WORKFLOW.md), [source review](REUSE.md) and [Replay contract](REPLAY.md) |
-| GT-01 | Complete | Claude and Neon accepted the offline parser. All 50 tests passed at `91b9086`. |
-| GT-02 | Saved HTML preview implemented | At `78fad8c`, 86 offline tests passed, including the offscreen WPF preview. One static English Replay was checked. |
-| GT-02 follow-up | Implemented | [Annual count and year selection](#before-gt-03) passed 124 offline tests at `7a4ba6d`. Real metadata coverage remains unknown. |
-| GT-02 link import | Implemented | [Import a public Replay](REPLAY.md#import-from-a-shared-link) or use a saved HTML file. The reader verified one English 2026 streamed headline. All 204 offline tests passed at `fdfa91a`. |
-| GT-02 opening screen | Implemented | [Paste a link and choose Import games](../README.md#import-your-games). The app detects the year and checks it against the page. [All 206 offline tests passed](WORKFLOW.md#build-and-test). |
-| GT-03 onward | Planned | After GT-02, add SQLite v1 and explicit collection confirmation. |
+| Projects | Create and reopen named projects, switch collections and boards, change theme and density, undo across the project, autosave, retry or discard failed saves. | Only the current v4 format can be opened or imported. |
+| Steam Replay | Detect the year from a link or set **File year** for HTML. Skip demos and playtests together. Save only checked games after reviewing the annual count and unresolved rows. | Coverage across years, languages and browser save modes is unverified. |
+| Manual collections · GT-08 | Title-only games, confirmed AppIDs, scoped status and independent replaying and 100% flags. | Typed IDs are user-confirmed. Matching never uses titles. |
+| Portraits · GT-09 | Preview local images and explicit online options, restore one original offline. | New online requests require missing art. |
+| Combined years · GT-10 | Independent combined copies, year filter, per-source totals and game statistics. | Source changes require recombining. Steam release dates depend on a separate lookup. |
+| Library files · GT-13 and GT-14 | Review Steam, GOG or Epic JSON, search by title or ID, omit entries and explicitly link matching editions. | File-based only. No account sync or IGDB integration. |
+| Game information · GT-12 | Fixed AppID links, staged Steam overview and dated technical notes. | Browser screenshots only. Technical notes are personal. |
+| Collections | Sort and filter in the grid or list. Use the displayed order for a new board or explicitly reorder Unranked on an existing board. | The board saves its order. Clear sorting and filters to drag collection entries manually. |
+| Details · GT-04C implemented | Request missing names and portraits from experimental key-free Steam Store, names from Wikidata, or grids from SteamGridDB with a key. Local covers work offline. | Live Steam coverage is unverified. Gallery results depend on the selected provider. |
+| Boards and updates · GT-07 corrected | Multiple independent rankings, editable tiers, keyboard and drag controls, numbered copies and pinned titles and covers. Same-year Replay review and board updates are separate. | Order and annual fact changes are reported separately. |
+| PNG export · GT-06 complete | [Export PNG](../README.md#export-and-back-up) writes a board image with or without Unranked. The inherited renderer fits portraits without stretching them. | As in AnimeTierlist, every game included in the image needs a usable cover. |
+| Project and cover exports · GT-11 complete | Export and import portable `.gamerankx` projects. Export numbered covers with a manifest. | Import creates a new project. Cover export requires all included images. |
 
-The preview lists Steam game IDs, sessions and playtime shares. It does not save a collection yet. Real-page compatibility and title and cover availability still need the checks below.
+## Development sequence
 
-## Before GT-03
+Follow the order below in [the converted app](REUSE.md#integration-map). The IDs retain their original meaning. [Optional improvements](#optional-improvements) and [release checks](#gt-16-release-verification) are separate.
 
-The 16 December 2026 review identified three tasks for the GT-02 follow-up. The [follow-up evidence](REPLAY.md#follow-up-compatibility-and-metadata) separates the verified synthetic behavior from the outstanding real-page checks.
-
-1. **Verify the annual count.** A synthetic page with two games in the visible headline, one regular row and a hidden count of one produced an automatic match. Read only the selected year's headline. Ignore hidden, inactive and unrelated labels. When the headline is ambiguous or unreadable, require review. Keep a genuine mismatch visible even if a manual count is supplied. Add regression tests for false matches and false conflicts.
-2. **Select the right Replay.** A hidden password field must not reject a valid page. Select one matching year and verify the year inside its data. Reject duplicate matches. Test sign-in, explicit denial, unsupported formats, wrong years and invalid manual counts separately. Cover cancellation after reading, non-seekable streams and the element limit.
-3. **Check compatibility and game details.** Use synthetic fixtures and authorized local samples where available. Record results for earlier years, localized counts, browser HTML-only and complete saves, omitted flags and playtest counting. Mark unverified cases explicitly. Measure title and portrait coverage separately across annual AppIDs. Document a supported fallback for each gap before designing storage. Keep personal pages, identifiers and share links out of fixtures and reports.
-
-## Basics first
-
-| ID | User outcome | Implementation and acceptance |
+| Order | Work | Acceptance check |
 | --- | --- | --- |
-| GT-01 | Get an accurate year of games | Build the offline parser and tests in [the first task](REPLAY.md). Prove the exact ID sets, classification, source order and invalid-input behavior. |
-| GT-02 | Preview a Replay | Accept a saved page or one explicitly requested public Replay link, including a short link. Show the same year, game count, optional demos and warnings in WPF for both paths. Compare against an authorized reference locally. Closed access, layout changes, cancellation and count mismatches must leave the project untouched. |
-| GT-03 | Save and curate a collection | Require confirmation before saving. Resolve unknown flags and count disagreements explicitly. Include regular games by default. Support search, bulk selection, reordering and title overrides. Apply the [storage checks](#sqlite-v1-checks). |
-| GT-04 | Recognize the games | Join verified title and portrait sources by annual AppID. Keep games with missing metadata using an editable title fallback and a retryable placeholder. Add bounded image checks, a local cover picker and cached 2:3 thumbnails. Test missing games, malformed images, duplicate titles and reverse download order without changing selection or order. |
-| GT-05 | Rank games | Create a board from included games in order. Offer S, A, B, C and D tiers, Unranked, custom tier names, colors and order, drag and keyboard moves. Test moves across wrapped rows, undo/redo, save failure, reopen and collection edits after ranking. |
-| GT-06 | Export and run offline | Render a PNG from the saved board, optionally including Unranked. Verify order, long titles, missing art, high DPI and off-screen rows. Package a self-contained win-x64 build. Exercise the full flow on a clean Windows profile, then reopen, edit and export disconnected. |
+| 1 · GT-07 complete | [Correct the Replay update count](#gt-07-replay-update-count) | A reorder alone reports zero changed statistics. Moving two games and changing one session count reports one. |
+| 2 · GT-15 complete | [Restore column sorting and advanced filters](#gt-15-review-and-sort-games) | Sort sessions and playtime numerically, bulk edit filtered games and restore manual order without changing a board. |
+| 3 · GT-04C offline complete | Validate the existing [Steam names and covers lookup](REPLAY.md#optional-online-details) | Record title and portrait coverage separately, including unresolved games. Use synthetic data and fake HTTP for automated tests. Keep live coverage unverified until separately authorized, non-identifying evidence is available. |
+| 4 · GT-08 complete | Manual collections and game status | Introduce a stable local game identity and optional platform IDs before adding games without Steam. Plan a versioned upgrade for preview projects. Support Backlog, Playing, Completed, Dropped, replaying and 100% indicators. Confirm matches explicitly. |
+| 5 · GT-09 complete | Alternate covers | Offer several 2:3 grids, source credit, replacement and restore. Keep SteamGridDB optional. Cancellation or an invalid key must leave the selected cover intact. |
+| 6 · GT-10 complete | Combined years and personal statistics | Group by verified identity and retain each annual observation. Never add playtime percentages across years. Separate year played from release year. Keep unknowns visible. |
+| 7 · GT-12 implemented | Rich game details and links | Start with explicit Steam Store, SteamDB and PCGamingWiki links. Evaluate descriptions, genres, developer, screenshots, HDR, ultrawide and engine with source and retrieval date. No SteamDB scraping. |
+| 8 · GT-13 and GT-14 offline | Full Steam library, then other stores | Keep ownership separate from annual play and explain access limits. Evaluate GOG, Epic and IGDB individually. Preserve distinct editions and allow rejection of a match. |
 
-**First usable release** — GT-01 through GT-06. Record which import paths were demonstrated. A saved-page build must describe that limitation if URL import is still outstanding. Packaging locally does not publish a release.
+## Preview 6 review follow-up
 
-### SQLite v1 checks
+A second static Opus review identified a remaining draft-loss case. The [offscreen tests](../game/tests/GameTierList.Desktop.Tests/GameInfoTests.cs) reproduced it with both **No cover** and the missing-title filter. The editor now follows the game that opened it, even when the visible selection clears. Only Apply commits notes. Cancel leaves completed lookup results intact. Clearing filters restores the selected game. Repeat lookups distinguish staged results from saved details.
 
-- Assign stable local game IDs. From the first saved year, retain source order, sessions, playtime share and available controller, VR and Steam Deck flags per game and year. Keep missing values distinct from zero or false. Exclude raw pages and share tokens.
-- Reopen offline and compare field values and ordered entries. Equivalent previews can have different backing arrays. Test failed writes, retry, discard, undo and redo. Verify that Git tracks storage source files even if their folder is named `Data`.
+A [review test](../game/tests/GameTierList.Desktop.Tests/ReleaseChecks.cs) supplies a temporary null selection and verifies that the Replay type and rows survive. The specific navigation sequence causing a null in a live window remains unconfirmed. The test build retains the existing v4 project format in a separate directory.
 
-## After the basics, in priority order
+## Preview 5 review follow-up
 
-| Order | Feature | What proves it works |
+Claude Opus 5.5 reviewed the Preview 5 diff statically. The implementation and verification below followed that review. The reviewer did not run the new build.
+
+- [Library review](../game/tests/GameTierList.Desktop.Tests/LibraryFlowTests.cs) linked one game and kept its same-title edition separate through actual scrolling, container recycling, filtering, archive transfer and restart. The suspected reset did not reproduce across 75 products at both widths for GOG and Epic. Temporary negative selection indexes are now ignored. The system file picker excludes chosen library files from Recent.
+- The 20,000-row Steam case timed creation, status editing, saving and reopening. The original focused run spent 2,678 ms setting the final status. Removing per-row position searches and the session's repeated cover scans reduced the same operation to 43 ms in a focused rerun, plus 442 ms to finish saving and rendering. The full suite recorded 55 ms and 587 ms, respectively. Creation and rendering varied from 1.54 s in the focused rerun to 7.24 s in the full suite. SQLite still writes a full changed collection in the background. These are local observations using synthetic data.
+- Incomplete Steam overviews accept an explicit retry and retain populated fields. [Provider cases](../game/tests/GameTierList.Infrastructure.Tests/SteamStoreTests.cs) reject provisional, abridged, custom, future and zero release dates. A completed cover lookup can coexist with pending notes. The details panel gets focus on opening and handles Escape and collection shortcuts. Combined years copy the newest notes and prefer a dated Steam overview, then the newest retrieval. Source rows remain independent.
+- [Damaged-project checks](../game/tests/GameTierList.Desktop.Tests/ManualFlowTests.cs) cover malformed JSON, invalid information and a missing table. All returned to the picker and released the project lock. No attempt is made to repair damaged projects.
+
+## GT-07 Replay update count
+
+The [refresh comparison](../game/src/GameTierList.Core/Collections.cs) matches by AppID and ignores only source position when comparing annual facts. Three of six new regressions failed before the fix. All six now pass, including zero changes for a swap, one for a session change with either order, and unknown versus zero. The order indication remains separate.
+
+All 23 focused core and six desktop flow cases passed. Cancelling preserved the exact project state. Applying preserved both ranked boards, including duplicate copies. No live Replay was used. GT-15 follows.
+
+## GT-15 Review and sort games
+
+**Preview 7.** In [Replay review](REPLAY.md#annual-count-and-review), unchecked games are omitted before project storage. The [Sort menu](../game/src/GameTierList.Desktop/Views/CollectionView.xaml) adds progress status and works on posters too. New boards start with visible included games in displayed order, with an option to add the other included games afterward in manual order. **Use collection order** on an existing board puts matches first after confirmation. The remaining cards keep their relative order. No changes to membership, numbered copies, ranked placements, titles or covers.
+
+The [selection tests](../game/tests/GameTierList.Desktop.Tests/SelectionOrderTests.cs) cover manual collections, Replay updates, SQLite contents, adding filtered games at the end, ranked cards, copies, undo, redo and reopening. The [project flow](../game/tests/GameTierList.Desktop.Tests/GameFlowTests.cs) checks archive transfer and lookup requests. Locked restore and clean rebuild succeeded with zero warnings and errors. All 45 focused desktop cases, 29 transfer and session cases and 563 full offline cases passed. The focused cases are part of the full suite. Inspected synthetic views at 904 × 530 and 1240 × 820.
+
+The [collection list](../game/src/GameTierList.Desktop/Views/CollectionView.xaml) sorts by title, AppID, inclusion, type, sessions or playtime. Click once for ascending, again for descending, then again to clear. Missing play values stay last. Equal values follow the manual order. Filters support inclusive ranges, comparisons, missing statistics and missing names. View state stays outside project history and storage.
+
+All 21 [numeric filter cases](../game/tests/GameTierList.Core.Tests/NumericFilterTests.cs) and two [offscreen column flows](../game/tests/GameTierList.Desktop.Tests/ColumnTests.cs) passed. With 80 synthetic games, 37 matched the combined filters. The checks cover all six headers, 2 versus 10, duplicate names, missing values versus zero, scrolling, selection across views, manual edits, scoped exclusion, undo and redo. Offline reopen preserved the ordered entries, titles, cover and pinned board. Tested at 904 × 530 and 1240 × 820. Native input remains unverified. Next is GT-04C.
+
+## GT-04C Steam lookup validation
+
+All 184 focused provider cases passed. The [desktop integration case](../game/tests/GameTierList.Desktop.Tests/SteamLookupFlowTests.cs) also passed. Synthetic Steam responses filled two of four requested names and three of five requested portraits. Three games remained incomplete. A second explicit lookup requested only those AppIDs. Offline reopen verified image hashes, pixels, manual title, ordered identities and inclusion. [Fixture details](REPLAY.md#offline-steam-validation).
+
+No real Steam requests, keys or personal samples. Live access, title and portrait coverage, and artwork permissions remain unverified. Keep live validation separate. The next planned feature is GT-08.
+
+## GT-08 Manual collections and game progress
+
+Preview 3 introduces schema and archive v2 under GameTierListDataV2. Local games get persistent GUIDs. Steam games have a deterministic GUID in a separate namespace and a confirmed or imported numeric AppID. A typed ID requires confirmation, does not contact Steam and cannot prove that a Steam listing exists. Duplicate AppIDs in a collection are rejected. Equal titles never merge. New manual observations have neither an annual row nor a year. Game status, replaying and 100% are independent collection choices for Replay and manual games.
+
+[Manual flow tests](../game/tests/GameTierList.Desktop.Tests/ManualFlowTests.cs) exercise both window sizes, declined matches, duplicate names, ordering, status filters, undo/redo, separate choices for a shared AppID, board copies, archive transfer and offline reopen. Temporary older and newer SQLite versions were rejected without file changes. Checkpoint `8df72ac` passed 487 offline cases and 20 packaged desktop cases. All 267 files matched the checkpoint ZIP. Physical input and cross-version import are outside this preview. Next is GT-09.
+
+## GT-09 Cover choices
+
+The inspector opens a portrait picker. Missing covers with a Steam AppID can request a Steam Store portrait or up to three distinct SteamGridDB choices with an optional personal key. The picker uses the same validated paths, size and image checks as bulk lookup. File and online previews stay staged until **Use cover**. The first replacement keeps the original for offline restore. To request online art for a game already covered, explicitly confirm **Keep backup and clear**. One original per game is retained, including in archives. Further changes use project history. Boards keep their pins until a separate reviewed update.
+
+[Picker checks](../game/tests/GameTierList.Desktop.Tests/GalleryTests.cs) exercise both sizes, invalid keys, cancellation, stale replies, local replacements, restore, undo, redo, archive and offline reopen. Fake provider checks exercise invalid and duplicate images, score order, a maximum of four file attempts, filtered rows and key isolation. No live art or API access. Next is GT-10.
+
+## GT-10 Combined years
+
+**New collection → Combine years** accepts two or more annual collections. Confirmation shows distinct AppIDs, shared games and inclusion. First appearance in sidebar and manual order wins. Games included by any source start included. The first available title and selected art are copied. The new collection gets independent progress and a frozen copy of every selected annual observation. Original collections and boards do not change.
+
+Year totals cover all entries in each original collection, including excluded rows. Two collections from the same year remain two separate observations. A missing session count makes that source total unknown. The inspector shows each source’s playtime share and device flags separately. A year filter selects games played that year. The inspector shows a Steam release year only when the separate details lookup supplied one. Recombine to incorporate later source edits.
+
+The [combined workflow](../game/tests/GameTierList.Desktop.Tests/YearTests.cs) uses three chosen sources, one omitted source, two overlapping years, repeated games, same-title distinct games and missing versus zero data. It checks cancel, undo, redo, original state, archive and offline reopen at both sizes. No live calls.
+
+## GT-12 Game details and links
+
+The [details panel](../game/src/GameTierList.Desktop/ViewModels/GameInformation.cs) opens fixed Steam Store, SteamDB and PCGamingWiki destinations only on click for a Steam game. A separate experimental lookup can stage the English short description, developer and Steam release date, showing the Steam source and UTC last-update date. Apply commits a single collection edit. Cancel discards it. Genres, engine, HDR and ultrawide use dated personal notes. Steam screenshots stay on the linked store page. No scraping or screenshot downloads.
+
+The two [offscreen cases](../game/tests/GameTierList.Desktop.Tests/GameInfoTests.cs) passed at both sizes with fake HTTP, covering mismatched IDs, inert links, cancellation before applying, history, cached results and offline reopen. Schema and archive v4 are isolated from Preview 4. Browser launches and provider responses remain unverified live.
+
+## GT-13 Steam library files
+
+**New collection → Import library** reads saved [GetOwnedGames](https://partner.steamgames.com/doc/webapi/IPlayerService#GetOwnedGames) JSON offline. Direct account access would require a SteamID and a key. The file can only show what the caller could see, including any selection limits. No account queries, installation checks, lifetime play statistics or ownership assumptions about a year. A checkbox removes a game from the import. Existing AppIDs are shown for comparison. Every accepted library has its own choices, order and history.
+
+[Parser tests](../game/tests/GameTierList.Infrastructure.Tests/LibraryFileTests.cs) passed 11 cases including malformed data, ambiguous IDs, cancellation and the 20,000-game and 16 MiB bounds. [Two desktop cases](../game/tests/GameTierList.Desktop.Tests/LibraryFlowTests.cs) checked 150 entries, search, hidden decisions, unchanged file and Replay, rejection, undo, redo and offline reopen. No real library was used.
+
+## GT-14 Other stores and editions
+
+[Provider evaluation](REUSE.md#library-provider-decisions) covers GOG, Epic and IGDB. The app reads user-prepared GOG product lists and Epic namespace plus catalog item lists. **File examples** shows the JSON format. No launcher access or native export compatibility is assumed. IGDB is metadata only and has no connector. Names suggest possible Steam matches within this project. The default keeps each edition separate. Choosing an AppID explicitly allows later lookups. The app refuses to collapse two editions onto one AppID in the same collection.
+
+[Four offscreen tests](../game/tests/GameTierList.Desktop.Tests/LibraryFlowTests.cs) checked both stores and window sizes. They exercise the actual selectors, filtering away and restoring matches, rejection, duplicate links, original product IDs, board pins, archive import and offline restart. Seven additional malformed or unsupported file cases bring the [library parser group](../game/tests/GameTierList.Infrastructure.Tests/LibraryFileTests.cs) to 18. Real accounts and provider responses remain untested.
+
+## Optional improvements
+
+These ideas are unscheduled. They do not block the next feature or release.
+
+- Allow a title placeholder in a PNG when artwork is missing. Keep strict cover validation as the default.
+- Display the provider-specific AppID count before lookup, including hidden and excluded games. Show missing titles and covers separately and offer a retry for gaps.
+- Show old and new play values per game in the update preview.
+- Preview which play history, excluded games and artwork will travel with a project archive.
+
+## GT-16 Release verification
+
+| Gate | Preview 7 evidence | Outstanding |
 | --- | --- | --- |
-| 1 · GT-07 | Multiple boards and reviewed refresh | Rank the same games differently for enjoyment, story, gameplay, graphics, soundtrack and disappointments. Preview collection changes and opt each board into updates separately. A refresh preserves manual edits, pinned artwork and existing placements. |
-| 2 · GT-08 | Manual collections and game status | Add a game by Steam AppID or as a local entry. Track Backlog, Playing, Completed or Dropped with separate replaying and 100% indicators. Filter without changing the order. Reconcile a local entry with a store match only after review. |
-| 3 · GT-09 | SteamGridDB artwork | Choose among alternative 2:3 grids, keep attribution and restore the original. A missing key, cancellation or late response leaves the chosen cover intact. |
-| 4 · GT-10 | Multiple years and personal statistics | Combine years by AppID and display the observations saved since GT-03 without requiring reimport. Distinguish games played that year from games released that year. Show missing release dates as unknown. Never add percentages across years. |
-| 5 · GT-11 | Project sharing and selected covers | Export a versioned project archive and an ordered cover folder with a manifest. Test a round trip, missing art, invalid paths and interrupted writes. Preview personal data before sharing. Omit credentials and raw source pages. |
-| 6 · GT-12 | Game details and links | Add Steam Store and SteamDB links, descriptions, developers, genres, screenshots and optional PCGamingWiki information such as HDR, ultrawide and engine. Show source and retrieval date. A missing field stays unknown. |
-| 7 · GT-13 | Full Steam library | Import the visible library as a separate collection. Explain visibility limits, support cancellation on large libraries and distinguish ownership from having played during a year. Never substitute this result for Replay. |
-| 8 · GT-14 | Other stores and platforms | Evaluate GOG, Epic and IGDB one at a time. Show candidate matches and allow rejection. Two editions with the same title remain distinct unless deliberately linked. |
+| End-to-end | [Two-window-size tests](../game/tests/GameTierList.Desktop.Tests/ReleaseChecks.cs) use both import paths, separate pending and count decisions, a local title and portrait, two independent boards sharing an AppID and fresh app services after close. | Clean Windows profile without an SDK, native launch and physical interactions. |
+| Desktop | Offscreen WPF checks at 904 × 530 and 1240 × 820, a decision button automation name, stored theme choice, keyboard command routing and library scrolling. | Physical keyboard and mouse focus, assistive technology, mixed scaling, high contrast, native dialogs and drag after scrolling. |
+| Recovery | [Two worker terminations](../game/tests/GameTierList.Infrastructure.Tests/RecoveryTests.cs) at an open transaction and after durable commit. The tests compare the expected revision twice, verify SQLite integrity, foreign keys, recorded assets and concurrent access. Session and desktop tests cover queued writes, close, retry and discard. | Machine power loss and physical disk faults untested. |
+| Transfer | [16 transfer cases](../game/tests/GameTierList.Infrastructure.Tests/TransferTests.cs) and [12 export cases](../game/tests/GameTierList.Infrastructure.Tests/Exports/ExportTests.cs) include invalid paths, damaged and oversized archives, cancellation, collisions, exact assets, both PNG scopes, Unicode and copies. Empty manifest members now fail cleanly. The selected-cover manifest is v3 with source credit and optional grid ID. | Native dialogs and power loss during publication untested. |
+| Compatibility | Synthetic files and fake HTTP only. Project and archive v4 retained. | Account access, real providers, service terms and artwork rights remain outside automated checks. |
+| Packaging | See the [verification record](#verification-record) and [verification script](WORKFLOW.md#verify-a-committed-preview). | No external distribution. |
 
-The order puts more uses for a single Replay first. Library and cross-store work adds authentication and matching decisions, so it comes after the local model has been exercised with multiple boards and years.
+Before wider distribution, run the [release checklist](WORKFLOW.md#release-checks) on the candidate build. Record clean-profile, physical input, scaling, accessibility, save recovery and package checks. Publishing is a separate decision.
 
-## Progress log
+Include regression checks for the completed exports. Verify PNG output with and without Unranked, missing covers, long titles and copies. Compare the numbered covers and manifest, attribution and the full project after archive import. Test damaged and oversized archives, invalid paths, interrupted writes and destination collisions without changing original files.
 
-Append a short entry per finished task with the ID, implementation location, checks run, result, remaining limits and next task. Keep the table above current. Record a blocked source integration separately from the features that work offline.
+**Outside the current plan.** Keep previous projects in their original apps. A read-only importer for GT-05 or standalone `.gamerank` files and the old Steam installation scanner are optional future decisions. Neither is required to use this preview. No anime migration, LiveChart or video integration.
 
-### 2026-12-16 · GT-01
+## Verification record
 
-[ReplayParser](../src/GameTierList.Infrastructure/ReplayParser.cs) reads only the selected annual array. The [Core preview](../src/GameTierList.Core/Replay.cs) preserves order, flags and optional statistics. The [synthetic tests](../tests/GameTierList.Infrastructure.Tests/) verified regular IDs `[902, 17]`, demo `[45]` and playtest `[68]` in the small example, plus 12 regular games despite a misleading top ten and overlapping monthly rows.
+| Step | Evidence |
+| --- | --- |
+| Preview 7 · `f417971` | [Checked games](images/preview7-review-1240.png), [filtered board selection](images/preview7-board-source-904.png) and [Unranked](images/preview7-board-1240.png). All seven updated README screenshots matched across the focused, full and packaged runs. All 563 offline tests passed. |
+| Package · Preview 7 | ZIP SHA-256 `A0E538681C6A5C6919A682C8224E3FE3E4AD3CAE139316DD3E84173A6CC1A8E0`. Verified all 267 files and 52/52 packaged desktop tests. Preview 6.1 ZIP hash remained unchanged. |
+| Preview 6.1 · `84b4eb2` | [Missing cover](images/preview61-after-lookup-cover-904.png) and [missing title](images/preview61-after-lookup-name-1240.png) after a lookup. Both packaged renders matched the full-suite images. All 10 focused checks passed. After two full runs encountered a Windows file lock during thumbnail cleanup, `2f012e4` isolated the worker tests from parallel file decoding. The precise lock owner was unconfirmed. All 467 infrastructure cases passed three consecutive runs, then the locked single-worker rebuild had zero warnings or errors and 559/559 offline cases passed. |
+| Package · Preview 6.1 | ZIP SHA-256 `EEEE1C7B0DF946D07988F1C28263E050E05F8286E68935690B4010FAC7D33DDB`. Verified all 267 files and 48/48 packaged desktop tests. Preview 6 ZIP hash remained unchanged. |
+| Preview 6 · `c35f0c8` | [Replay search](images/preview6-review-1240.png), [undecided games](images/preview6-review-decisions-904.png) and [20,000 games](images/preview6-limit-games-904.png). Added title and AppID search, type filtering and Alt+D for unresolved rows. Hidden choices survive and a count warning requires separate review. |
+| Verification · Preview 6 | GT-16 recovery and transfers `869d5b7`, performance and failed opens `5c6f906`, game information `4bcc1e5`, review and desktop checks `fe894e9`. Locked restore, single-worker rebuild, zero warnings or errors, 556/556 tests passed with no skips. [Remaining gates](#gt-16-release-verification) include hands-on and compatibility checks. |
+| Package · Preview 6 | The verifier originally mistook the SQLite runtime library for a database. `c35f0c8` corrected the extension check. ZIP SHA-256 `8672EC484A15763FCDADEAFE2C0BD6A9B78240F5B219CED58FBCE00C7FC1C3D1`. All 267 files matched, guide and notices checked, 45/45 packaged desktop cases passed, five synthetic screenshots matched the full suite. Packaged 20,000-game creation and rendering took 3,399 ms, the last status change 16 ms, saving and rendering the change another 574 ms and reopening 669 ms. Preview 4 and 5 ZIP hashes unchanged. |
+| Preview 5 · `ee3bfcd` | [New collection](images/preview5-import-904.png), [game details](images/preview5-game-info-904.png), [Steam library](images/preview5-steam-library-904.png), [GOG](images/preview5-GOG-matches-1240.png) and [Epic](images/preview5-Epic-matches-904.png). All five packaged images matched the offscreen suite by SHA-256. |
+| Verification · Preview 5 | GT-12 `dc60661`, GT-13 `a01187a`, GT-14 `ee3bfcd`. The first full run had a temporary settings cleanup race in the year test. `32882e4` disposes app services before deleting fixtures. Desktop 36/36, locked restore, single-worker rebuild with zero warnings or errors, 522/522 offline tests and packaged desktop 36/36 passed with no skips. |
+| Package · Preview 5 | Windows x64 ZIP SHA-256 `3C9F0CD93D927CFE87DBE8F2CCEDFC3A082D3A57FE8ACBBEF64D0FFE3CDC42B7`. All 267 archive files matched the unpacked build. Preview 4 ZIP hash unchanged. The packaged parser read synthetic Steam, GOG and Epic files with 150, 5 and 5 games respectively. No live services, user projects, native dialogs or physical input tested. |
+| GT-10 · `7f92180` | [Year selection](images/preview4-choose-years-904.png) and [personal statistics](images/preview4-year-stats-1240.png). The two focused year flows, 23 core board/refresh checks, 35 storage/asset/export checks and 27 desktop cases passed. The [full locked rebuild](WORKFLOW.md#conversion-checks) had zero warnings and errors. All 495 offline cases passed with no skips. |
+| Preview 4 · `7f92180` | ZIP SHA-256 `FE388D996EDC927A53D04C9CBB4D22B4831114F28E869350A985EF1A554E363F`. All 267 files matched the unpacked build. All 27 packaged desktop tests passed. Four synthetic renders including [manual games](images/preview4-manual-games-1240.png) and [cover choices](images/preview4-cover-choices-904.png) matched full-suite hashes. Earlier checkpoint and release ZIP hashes stayed unchanged. Live services and physical input remain untested. |
+| GT-08 follow-up · `563b3b3` | Verified the SQLite version header before first close, a title-only cover export manifest and backup recovery without a board pin. |
+| GT-08 · `8df72ac` | [Manual games and progress](#gt-08-manual-collections-and-game-progress). Preview 3 checkpoint ZIP SHA-256 `A16BF1919CB22A7792E63A15DD802123FEB518A05481240388A9DA8CC6F3D12D`. |
+| GT-09 · `fb00741` | [Cover choice and restore](#gt-09-cover-choices). 148 provider checks and 23 desktop checks passed with no skips. |
+| GT-04C · `58c5c60` | [Synthetic Steam lookup](#gt-04c-steam-lookup-validation) and Windows x64 preview 0.1.0-preview.2. Locked cached restore and single-worker rebuild succeeded with zero warnings and errors. All 483 offline tests and all 16 desktop cases against packaged DLLs passed with no skips. |
+| Preview 2 package | All 267 ZIP files matched the new folder by SHA-256. ZIP hash `27435960F105AE31D0A21DB8421F4895BFB6C80F8FDDC8F473EB75C701BC092F`. The two earlier ZIP hashes below were unchanged. [Sorting](images/preview2-sorting-1240.png), [filtering](images/preview2-filtering-1240.png) and [narrow view](images/preview2-filtering-904.png) matched the full-suite renders. |
+| GT-15 · `f50edb2` | [Six sortable columns and combined filters](#gt-15-review-and-sort-games) passed both long-list layouts. |
+| GT-07 · `8036e38` | Matched facts by AppID. Three failing reproductions corrected. [Results](#gt-07-replay-update-count). |
+| Source checkpoint | `eccbef2` contains 189 verified tracked inputs from AnimeTierlist main at `4c7bf58`. The unmodified copy built independently. See [reuse](REUSE.md#active-source). |
+| Converted application | `a0233b7` starts with the original project shell, views, sessions and export code. Annual Replay and provider adapters use the GT-05 rules. [Picker](images/conversion-projects.png), [review](images/conversion-review.png), [collection](images/conversion-collection.png) and [board](images/conversion-board.png) are synthetic offscreen renders. |
+| Local build | `fc3e07c` corrects the packaging script. Version 0.1.0-preview.1 is self-contained for Windows x64. All 267 unpacked files matched the ZIP. SHA-256 `E19125949D428C47EB5843C943824C87D9654FB0BE283DC88B40BB836A8E519E`. |
+| Verification | Locked restore from the cache, single-worker rebuild, zero warnings or errors, 453 offline cases passed with no skips. All 13 desktop cases also passed against the packaged DLLs, including six game-flow cases. [Commands](WORKFLOW.md#conversion-checks). |
 
-Both focused groups passed (9 preview, 41 rejection). Locked restore passed, the build had zero warnings and errors, and the full offline suite passed 50 of 50 with no skips. GT-02 still needs saved-page extraction, an access assessment for links, a WPF preview and comparison with an authorized sample.
+**Independent check on 17 December 2026.** At `8a9b271`, all 189 checkpoint files matched AnimeTierlist by path and Git blob. The cached locked restore and clean rebuild succeeded with zero warnings and errors. The six focused game-flow cases and all 453 offline cases passed with no skips. All four guide images matched fresh offscreen renders. All 267 ZIP entries matched their unpacked files and both package hashes matched their records. The packaged desktop test run above is the developer's result.
 
-### 2026-12-16 · GT-02
+**Priority review at `8a1d382`.** The [PNG exporter](../game/src/GameTierList.Infrastructure/Exports/BoardPngExporter.cs) retains AnimeTierlist's rendering and missing-cover rules. All 10 [export tests](../game/tests/GameTierList.Infrastructure.Tests/Exports/ExportTests.cs), six [game-flow tests](../game/tests/GameTierList.Desktop.Tests/GameFlowTests.cs) and the full 453-case offline suite passed. A separate two-game check reproduced the GT-07 count bug.
 
-[Desktop](../src/GameTierList.Desktop/) previews [saved annual data](../src/GameTierList.Infrastructure/SavedReplayPage.cs) with count warnings and optional demos and playtests. One authorized static page matched the independent comparison beyond the top ten. Focused page and link tests passed 35 of 35. The offscreen WPF case passed at normal and compact sizes. Locked restore and the single-worker rebuild passed with zero warnings and errors. The full offline suite passed 86 of 86 with no skips.
+The frozen GT-05 branch remains at `e1f5a40` with package `7e38699` and ZIP SHA-256 `F68FCEF99C182761C4397D4B576AA1EF9F2E373D50EC1788D65B9DAB747AA5B1`. No live services, private Replay, physical input or clean-machine test were used for this check.
 
-Direct downloads remain disabled under the [access decision](REPLAY.md#gt-02-access-decision). Browser save behavior and native dialog interaction still need a manual check. GT-03 adds explicit confirmation, local game identity and durable collection edits.
-
-### 2026-12-16 · GT-02 follow-up
-
-The original reader failed 13 of the first 49 focused cases, including the hidden-count reproduction. [ReplayHeadline](../src/GameTierList.Infrastructure/ReplayHeadline.cs) now scopes comparisons to a unique active title for the chosen year. [SavedReplayPage](../src/GameTierList.Infrastructure/SavedReplayPage.cs) distinguishes cached years, invalid inputs, access denial and unsupported data. Manual comparisons alone require review. Tests cover hidden sign-in fields, duplicate matches, non-seekable streams, size and element limits and cancellation at end of input.
-
-[Focused checks](WORKFLOW.md#build-and-test) passed 9 preview, 41 rejection, 73 page and link cases and one offscreen WPF case. Locked restore and the single-worker rebuild succeeded with zero warnings and errors. The full offline suite passed 124 of 124 with no skips. The synthetic metadata check found titles for 3 of 5 annual IDs and portrait references for 2 of 5. No authorized local capture remained for fresh real-page measurements. Browser handoff is unchanged. GT-03 remains planned.
-
-### 2026-12-16 · GT-02 public link import
-
-The [project decision](REPLAY.md#import-from-a-shared-link) in `548b2f2` supersedes the earlier browser-only choice. [ReplayImporter](../src/GameTierList.Infrastructure/ReplayImporter.cs) requests one public page per explicit import with validated redirects, cancellation and bounded time and size. [Desktop](../src/GameTierList.Desktop/) reuses the saved-page preview and keeps browser launch and file selection explicit.
-
-The 49 importer cases passed using fake HTTP. All four offscreen WPF cases passed, including duplicate clicks, cancellation, denial and equivalent link and file previews. Locked restore and the single-worker rebuild passed with zero warnings and errors. All 176 offline tests passed with no skips. No live import or browser interaction was tested. The applicability of Valve's automation terms remains uncertain. GT-03 has not started.
-
-### 2026-12-16 · GT-02 streamed Games Played count
-
-The public importer retrieved one authorized English Replay but missed its streamed annual headline. Four synthetic reader checks and the offscreen WPF status check reproduced the problem. [The updated reader](REPLAY.md#annual-count-and-review) matched the headline to the regular total on the same in-memory response with no manual count. The year, classifications, row contents and order stayed unchanged. No page was retained.
-
-All 101 page and link checks, 49 fake HTTP cases and four offscreen WPF cases passed. Locked restore, single-worker rebuild and the full offline suite passed with 204 tests and zero skips. Earlier real years, other languages and browser-specific saves remain unverified.
-
-### 2026-12-16 · GT-02 opening screen
-
-The [opening screen](images/import.png) asks for one public link. A read-only label shows the detected year. Only the saved-file option asks for a year. The results view has a way back to edit the inputs. The [README](../README.md) shows both import paths and explains how to check the count.
-
-Six offscreen WPF cases passed, including a link import with a blank file year and rejection of a 2026 response for a 2025 link. The checks used synthetic data at two window sizes. Locked restore, a single-worker rebuild and all 206 offline tests passed with no skips, warnings or errors. Native file selection and browser handoff were not exercised interactively.
+Update the affected row with the commit, test evidence, limits and next task after each change. Keep [historical milestones](history/ROADMAP.md) frozen.

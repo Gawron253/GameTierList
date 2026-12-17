@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <PackageReference Include="AngleSharp" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
     <InternalsVisibleTo Include="GameTierList.Infrastructure.Tests" />
     <InternalsVisibleTo Include="GameTierList.Desktop.Tests" />
     <ProjectReference Include="../GameTierList.Core/GameTierList.Core.csproj" />

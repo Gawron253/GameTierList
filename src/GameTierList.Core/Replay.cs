@@ -42,7 +42,21 @@ public sealed record ReplayGame(
     bool? Demo,
     bool? Playtest,
     int? TotalPlaytimePercentageX100,
-    int? TotalSessions);
+    int? TotalSessions,
+    bool? PlayedController = null,
+    bool? PlayedVr = null,
+    bool? PlayedDeck = null)
+{
+    public GameKind Kind => (Demo, Playtest) switch
+    {
+        (false, false) => GameKind.Game,
+        (true, false) => GameKind.Demo,
+        (not null, true) => GameKind.Playtest,
+        _ => GameKind.Unclassified
+    };
+}
+
+public enum GameKind { Game, Demo, Playtest, Unclassified }
 
 public enum CountComparison
 {
@@ -64,11 +78,11 @@ public sealed record ReplayPreview : ReplayResult
         var unknown = ImmutableArray.CreateBuilder<ReplayGame>();
         foreach (var row in rows)
         {
-            var group = (row.Demo, row.Playtest) switch
+            var group = row.Kind switch
             {
-                (false, false) => regular,
-                (true, false) => demos,
-                (not null, true) => playtests,
+                GameKind.Game => regular,
+                GameKind.Demo => demos,
+                GameKind.Playtest => playtests,
                 _ => unknown
             };
             group.Add(row);
@@ -82,6 +96,8 @@ public sealed record ReplayPreview : ReplayResult
 
     public int Year { get; }
     public int? GamesPlayed { get; }
+    public ImmutableDictionary<uint, string> Titles { get; init; } = ImmutableDictionary<uint, string>.Empty;
+    public ImmutableDictionary<uint, string> PortraitNames { get; init; } = ImmutableDictionary<uint, string>.Empty;
     public bool IsManualCountOnly { get; init; }
     public ImmutableArray<ReplayGame> Regular { get; }
     public ImmutableArray<ReplayGame> Demos { get; }

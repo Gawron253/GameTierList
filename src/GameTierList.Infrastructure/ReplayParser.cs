@@ -59,14 +59,16 @@ public static class ReplayParser
             if (!seen.Add(appId))
                 return new ReplayFailure(ReplayError.DuplicateAppId, ordinal);
 
-            if (!TryReadFlag(row, "demo", out var demo) || !TryReadFlag(row, "playtest", out var playtest))
+            if (!TryReadFlag(row, "demo", out var demo) || !TryReadFlag(row, "playtest", out var playtest) ||
+                !TryReadFlag(row, "played_controller", out var controller) ||
+                !TryReadFlag(row, "played_vr", out var vr) || !TryReadFlag(row, "played_deck", out var deck))
                 return new ReplayFailure(ReplayError.InvalidFlag, ordinal);
             if (!TryReadStat(row, "total_playtime_percentagex100", 10000, out var playtime))
                 return new ReplayFailure(ReplayError.InvalidPlaytime, ordinal);
             if (!TryReadStat(row, "total_sessions", int.MaxValue, out var sessions))
                 return new ReplayFailure(ReplayError.InvalidSessions, ordinal);
 
-            rows.Add(new ReplayGame(ordinal, appId, demo, playtest, playtime, sessions));
+            rows.Add(new ReplayGame(ordinal, appId, demo, playtest, playtime, sessions, controller, vr, deck));
         }
 
         return new ReplayPreview(year, rows, gamesPlayed);

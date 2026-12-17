@@ -1,105 +1,78 @@
-# Steam Replay import
+# Steam Replay and game details
 
-## What the initial check established
+Use [the converted Windows app](../README.md) for this workflow. The [GT-05 reference](history/REPLAY.md) preserves the earlier schema investigation and observations. Its standalone files, setup screens and Steam folder scanner belong to the earlier build.
 
-One shared 2026 Replay exposed a structured annual `game_summary` containing unique Steam AppIDs. Its regular entries matched the displayed Games Played count when demo rows were separated. The first `games` list was only a top ten. Monthly summaries, rankings, achievements, demos attached to store records and unrelated recommendations make a page-wide AppID search unreliable. Some entries lacked full store details.
+## Import from a shared link
 
-This was a one-page observation. The embedded format is subject to change. It does not establish support across years, languages, visibility settings or page variants. No personal link, profile, real game history or page capture is needed in this repository.
+The [acquisition view](../game/src/GameTierList.Desktop/ViewModels/AcquisitionViewModel.cs) reads a year from a [supported shared link](../game/src/GameTierList.Infrastructure/ReplayLink.cs). Paste a public `s.team` Replay link or the public Steam Store Replay URL with its year. **File year** applies only to saved HTML. **Games Played** is optional. Pasting and editing the fields send nothing.
 
-## GT-01 · Parse an annual summary offline
+- Only **Import games** requests a Replay. The [importer](../game/src/GameTierList.Infrastructure/ReplayImporter.cs) allows one anonymous retrieval with at most four validated HTTPS redirects, the same year throughout and a 30-second deadline. There are no cookies, sign-in, retries, crawling, background refreshes or follow-up image requests.
+- **Open Steam Replay** explicitly opens a browser. A private profile, access denial, timeout or unsupported page can prevent link import. If you have access in your browser, save the Replay as HTML and try the offline route. The browser may keep history.
+- The [owner's decision](history/REPLAY.md#import-from-a-shared-link) covers this single action. The scope of permitted service use and artwork retention for distribution remains an open verification item.
 
-**Deliverable** — A buildable .NET solution and deterministic tests. Start at the decoded annual statistics JSON object. The HTML envelope, live requests, UI and database belong to later tasks.
+## Saved HTML and preview checks
 
-1. Follow [the workflow](WORKFLOW.md) to create `GameTierList.slnx`. Add a small Core model, an Infrastructure parser using `System.Text.Json` and the required test project. Keep the public result independent of the JSON library. Avoid empty application and UI projects.
-2. Require an unambiguous year and annual `game_summary` array on the selected object. Retain source ordinal, positive Steam AppID, demo/playtest flags and available stats. Preserve unknown optional values as missing. Store `total_playtime_percentagex100` as an integer in hundredths of a percentage point. A value of 1250 displays as 12.50%. Do not infer hours from it.
-3. Return a preview that separates regular, demo and playtest rows and can explain why an input cannot be accepted. A playtest flag takes precedence if both flags are true. Unknown classification needs review. Reject invalid IDs, conflicting or duplicated identities and malformed required fields without silently dropping records. Report a missing summary separately from a recognized empty one.
-4. Keep source order within each group. Compare the count of regular rows with an independently supplied Games Played value when available. A mismatch blocks automatic acceptance. An unavailable comparison must remain visible. Missing artwork or titles must never remove a row.
-5. Add small synthetic fixtures and run the [checks](WORKFLOW.md). Update the guide, workflow and roadmap to reflect actual commands, test results and outstanding work.
+Set **File year** to the year of the saved page, select **Saved HTML** and choose a UTF-8 `.html` or `.htm` file. The [same reader](../game/src/GameTierList.Infrastructure/SavedReplayPage.cs) processes both inputs offline. Maximum size is 16 MiB. It neither executes scripts nor downloads assets. A screenshot or a browser archive such as MHTML is outside the supported input format.
 
-### Implemented parser boundary
-
-Call [`ReplayParser.Parse(annualJson, gamesPlayed)`](../src/GameTierList.Infrastructure/ReplayParser.cs) with a decoded object and an optional independent nonnegative count. The [result](../src/GameTierList.Core/Replay.cs) is a `ReplayPreview` or a `ReplayFailure` with an error category and, for row validation errors, a zero-based source ordinal. A failure exposes no partial collection.
-
-- Use exact JSON keys and integer numbers. The accepted year range is 1–9999. AppIDs are positive unsigned 32-bit integers. Sessions range from 0 to 2,147,483,647 and playtime share from 0 to 10,000. Duplicate object keys anywhere in the input count as malformed JSON. Repeated annual AppIDs fail even if their flags agree.
-- Missing or null stats and flags stay unknown. If either flag is unknown the row goes in `Unknown`. With both flags known, playtest takes precedence. Titles and artwork are outside this model.
-- A missing array produces `MissingSummary`. An empty array yields an empty preview. Only a nonempty preview with fully classified rows and a matching independent regular count can pass automatically. The comparison remains visible as `Match`, `Mismatch` or `Unavailable`. No project writes occur.
-
-### Example test input
-
-This is an invented, reduced object for the parser boundary. [Saved-page tests](../tests/GameTierList.Infrastructure.Tests/SavedReplayPageTests.cs) cover the separate HTML envelope.
-
-```json
-{
-  "year": 2026,
-  "games": [{"appid": 42}],
-  "months": [{"game_summary": [{"appid": 314}]}],
-  "game_summary": [
-    {"appid": 902, "demo": false, "playtest": false, "total_playtime_percentagex100": 1250, "total_sessions": 3},
-    {"appid": 45, "demo": true, "playtest": false},
-    {"appid": 17, "demo": false, "playtest": false},
-    {"appid": 68, "demo": false, "playtest": true}
-  ]
-}
-```
-
-With an independently provided count of 2, assert regular IDs **[902, 17]**, demos **[45]** and playtests **[68]** in that order. The first regular row has three sessions. Sessions for 17 are unknown. Neither 42 nor 314 belongs in the result. Add a fixture with more than ten regular entries, plus cases for reordered properties, extra fields, no summary, empty summary, invalid and duplicate IDs, missing flags, invalid stats, malformed JSON and count disagreement. Assert exact outputs and error categories independently of the parser.
-
-## GT-02 · Connect the preview to a real page
-
-### Import from a shared link
-
-**Decision, 16 December 2026.** The project owner approved a single user-initiated import of a publicly accessible Steam Replay. The user pastes a link, clicks **Import games**, then reviews the games. This supersedes the earlier browser-only choice. [Valve's Steam Subscriber Agreement, section 4.C](https://store.steampowered.com/subscriber_agreement/) restricts automation. Its application to this specific interaction remains uncertain. Valve has not confirmed an exception.
-
-- **One action, one Replay.** Pasting or editing a link sends nothing. The app displays the year from the link as a read-only label. Clicking **Import games** reads the year again from the current link and starts one retrieval. The saved file year has no effect on a link import. The window blocks overlapping submissions. There are no automatic retries, background refreshes, crawling or requests for related assets.
-- **Validate before connecting.** [ReplayLink](../src/GameTierList.Infrastructure/ReplayLink.cs) accepts HTTPS Store paths on `store.steampowered.com` under `/replay/` or `/yearinreview/` with a profile, year and optional share segment, or a short `s.team/yYY/…` link. Import supports the optional language parameter `l`. Generic or signed-in routes such as `my` are browser-only. The input and each raw redirect must pass validation before a request. Only absolute HTTPS and root-relative redirects are supported. Stay in the selected year. A short code can expand to a Store profile and a vanity name can resolve to a numeric Steam ID. Reject a different short code, a return from Store to short links or a switch between numeric profiles.
-- **Keep it anonymous.** [ReplayImporter](../src/GameTierList.Infrastructure/ReplayImporter.cs) uses a fresh HTTP transport without cookies, credentials, proxy or browser sessions. It reports fixed failure categories. GameTierList does not save or log links, tokens or page contents. The browser may keep history when explicitly opened.
-- **Reuse the saved-page preview.** The whole operation has a 30-second deadline and allows four validated redirects at most. Loops stop before a repeat request. Only a complete HTTP 200 HTML response without content encoding goes to the same inert, bounded 16 MiB reader. The same year, count, classification and review rules apply. Scripts and assets stay inactive.
-- **Keep the fallback explicit.** For private pages, denial, rate limits, timeouts or unsupported content, the preview explains the failure. Select **Open Steam Replay** to open the browser. Under **Use a saved file**, check **File year** to select the right annual record if the page includes several years, then select **Choose saved file**. Cancellation stops the operation. The app never launches the browser automatically or writes a project.
-
-[Fake HTTP tests](../tests/GameTierList.Infrastructure.Tests/ReplayImporterTests.cs) assert the exact request sequence and compare ordered rows and counts with the same saved HTML. [Offscreen WPF tests](../tests/GameTierList.Desktop.Tests/ReplayWindowTests.cs) check the button behavior, the displayed comparison and both fallbacks. The [local evidence](#local-evidence) covers one public English Replay.
-
-Keep the offline checks for rejected redirects, cancellation and failure without retries. A rejected destination must receive zero requests. The same HTML must give equivalent previews through both import paths.
-
-### Saved HTML and preview checks
-
-- Accept a file selected by the user. Bound input size and nesting, parse inert HTML, then decode only the expected embedded data. Never execute scripts or load resources from the file. Verify the selected year and annual object. A sign-in page, inaccessible Replay or incompatible schema gets an actionable message.
-- Compare the preview against a user-authorized sample locally, including IDs beyond the top ten. Record only non-identifying outcomes. Test cancellation, deliberate count drift, nested lookalike lists and unavailable metadata. Make confirmation explicit before any write.
-
-### GT-02 access decision
-
-The [shared-link decision](#import-from-a-shared-link) replaces the initial browser-only policy recorded in the GT-02 progress log. Sign-in remains in the user's own browser. Treat links and saved pages as private.
-
-### Saved-page contract
-
-[SavedReplayPage](../src/GameTierList.Infrastructure/SavedReplayPage.cs) reads up to 16 MiB of UTF-8. AngleSharp runs without scripts or resource loading, with a nesting limit of 128 and a 150,000 element budget. JSON depth is limited to 64 per decoded layer. The supported page has one inline `application/json` script with ID `valve-ssr-data` and route `/replay/:steamid/:year`. Decode its `renderContext.queryData` string and select exactly one `queries` entry with key `["YIR", "Get", …, year]`. Require successful query and service status and verify both the key year and `state.data.stats.year` against the user's choice. Only `state.data.stats.playtime_stats.game_summary` feeds the annual parser. The [field definitions](https://github.com/SteamDatabase/Protobufs/blob/master/webui/service_salefeature.proto) also distinguish the annual array from monthly records.
-
-Cached queries for other years are skipped. Duplicate matches are ambiguous. A well-formed key for another year or a disagreement with the year in the selected statistics yields a year mismatch. Malformed keys, malformed year fields and generic service errors mean unsupported data. A visible password form or explicit access denial yields an access warning. Negative manual counts and out-of-range input years fail before reading.
+1. Match one annual `YIR` / `Get` record for the selected year and check the year inside the returned statistics. The source of membership is `stats.playtime_stats.game_summary`. Top games, months, achievements and store records may repeat games.
+2. The [parser](../game/src/GameTierList.Infrastructure/ReplayParser.cs) requires a unique positive integer AppID per row. Reject ambiguous input or invalid rows as a whole. Preserve original position, flags, sessions, hundredths of a percentage point and nullable controller, VR and Steam Deck observations. Missing values are distinct from zero or false. A percentage does not establish hours.
+3. [Embedded store items](../game/src/GameTierList.Infrastructure/ReplayStoreItems.cs) may supply a title by exact annual AppID. A page asset hint cannot initiate a download. Placeholder titles such as `Steam App 1001` remain usable. Manual titles take precedence, followed by embedded names, provider names and the AppID fallback.
 
 ### Annual count and review
 
-[`ReplayHeadline`](../src/GameTierList.Infrastructure/ReplayHeadline.cs) requires one active English Steam Replay statistics title with the selected year. The title can use literal text, a separate year element or a name span followed by the title and year separated by an HTML comment. The profile banner with a nested avatar is separate. The next sibling must be a statistics block starting with the number and Games Played label. A number may be wrapped in one span.
+The [year-specific headline](../game/src/GameTierList.Infrastructure/ReplayHeadline.cs) is compared with regular games. Demos and playtests start excluded. If both flags are known and playtest is true, the row is a playtest. An unknown flag leaves the row unclassified. Make an explicit **Include** or **Skip** decision for every undecided row.
 
-Steam can send the annual section later in the same response. [ReplayStream](../src/GameTierList.Infrastructure/ReplayStream.cs) recognizes an empty template between the observed boundary comments in an active section. A hidden container at the body level must be immediately followed by a standalone `$RC` marker linking its unique ID to that template. The reader treats the marker as text. Only this container's own hidden attribute is discounted for the headline check. Other hidden content, inactive ancestors, common inline hiding styles, navigation, footers and sidebars remain excluded. No scripts, layout or stylesheets run.
+| What the app sees | What happens |
+| --- | --- |
+| Confirmed headline matches the regular game count | No separate count acknowledgement. Resolve any pending choices. |
+| No verified headline, a manual-only total, or a mismatch with the regular game count | Review the source and acknowledge the count separately. A typed number alone cannot certify the result. |
+| Entered total conflicts with a verified headline | The reader rejects the conflict. Correct or clear the optional count and import again. |
+| Empty result, malformed data or incorrect year | No collection is created. |
 
-- A missing, ambiguous or unreadable headline cannot verify a count. A manual number can still be compared with the list. Even a match stays visibly unverified and blocks automatic acceptance.
-- The headline counts regular entries only. If a manual entry conflicts with it, the warning shows the entered, headline and regular counts. Check the original year, correct the entry or resave the page. A different regular total requires review.
-- Rows with incomplete flags stay visible and unclassified, even when demos and playtests are hidden. Review their classification explicitly before any future import. The preview has no project writer.
+**Skip demos & playtests** hides and unchecks those rows across the whole preview. Turning it off restores their previous checks. Search and type filters alone only change what is visible. Use **Undecided** to resolve unclassified games separately.
 
-### Local evidence
+**Create collection** requires a unique valid name, at least one checked game and completed review. Validate the full year first. Only checked rows go into the saved [snapshot](../game/src/GameTierList.Core/Source.cs), collection, lookup scope and archive. Preserve their original Replay positions and the full count decision. A later **Exclude** in the collection keeps the game available for editing and excludes it from new rankings.
 
-One authorized 2026 English short link resolved through two checked Steam redirects to static HTML during development. A separate local read of the saved response confirmed the displayed regular count, all source positions, AppIDs, flags, sessions and playtime shares, including rows beyond ten. The temporary capture was removed. This verifies one static response. Browser-specific save transformations, other layouts and locales remain unverified.
+Do not retain the share link, account identifiers, raw HTML or credentials in a project, archive, screenshot or test log.
 
-An authorized live import returned the annual rows but left the streamed headline unverified. Reading the same response in memory with the revised reader produced an automatic match without manual input. The year and all ordered rows in every group were unchanged. The response was discarded. This checks one English 2026 layout. The repeatable tests use synthetic data.
+## Optional online details
 
-### Follow-up compatibility and metadata
+Inside a collection choose **Find names & covers**. Opening this panel makes no requests. **Start lookup** sends the selected service the AppIDs missing relevant fields across the entire collection, including hidden and excluded games. IDs can reveal what someone played. The panel describes this scope. Showing the exact count before sending is an [optional improvement](ROADMAP.md#optional-improvements).
 
-| Case | Offline evidence | Remaining gap |
-| --- | --- | --- |
-| Earlier years | One synthetic page with 2025 and 2026 selects the requested annual list and matching count. Duplicate matches fail. | Earlier real page formats are unverified. |
-| Localized counts | A Polish label leaves the English comparison unavailable. Manual values require review. | Automatic localized recognition is unsupported. |
-| Browser saves | Synthetic HTML with and without companion resource references gives identical annual membership. | HTML-only and complete saves by actual browsers are unverified. A save without the embedded data is unsupported. |
-| Flags and playtests | Omitted flags stay unknown. A playtest is separate from the regular count, including when both flags are true. | Real flag omission and Steam's count treatment of playtests across years remain unverified. |
+| Service | Current behavior |
+| --- | --- |
+| [Steam Store](../game/src/GameTierList.Infrastructure/SteamStore.cs) | Default, experimental and key-free. Requests names and library portraits in batches of up to 20 AppIDs. Validates returned paths, including hashed paths, against the expected AppID and Steam CDN. [Protocol and limitations](REUSE.md#steam-store-browse). |
+| [Wikidata](../game/src/GameTierList.Infrastructure/WikidataNames.cs) | No key. Names only. Ambiguous matches can remain unresolved. |
+| [SteamGridDB](../game/src/GameTierList.Infrastructure/SteamGridDb.cs) | Optional personal key, sent only to that provider's API. The collection clears the key field at lookup start. The image CDN receives no key. The inspector can display the selected grid number. In **Choose cover**, an explicit lookup can offer up to three distinct validated portraits for an uncovered Steam game. |
 
-[The synthetic coverage case](../tests/GameTierList.Infrastructure.Tests/SavedReplayPageTests.cs) joins normalized embedded candidates to five distinct annual AppIDs. Three have a nonblank title, two have a portrait reference and one has both. Duplicate records count once. Unrelated IDs and landscape art do not contribute. This checks the measurement method. **Real title and portrait coverage are both unknown.** The fixture does not establish a store record schema or image availability.
+[Requests](../game/src/GameTierList.Infrastructure/ProviderHttp.cs) are bounded and paced. No redirects, silent changes of provider, or automatic retries. [Lookup](../game/src/GameTierList.Infrastructure/OnlineDetails.cs) uses the selected provider only. Never send play history, the Replay link, manual titles, cookies or local file paths. Completed results can be applied after a partial response. Cancellation leaves entries unchanged. The [collection](../game/src/GameTierList.Desktop/ViewModels/CollectionViewModel.cs) checks for a changed snapshot or edited row before applying late results.
 
-For a future authorized local comparison, use every unique annual AppID as the denominator, including demos, playtests and unknowns. Measure unambiguous title and portrait references separately. Record only aggregate counts. Preserve order and every annual row when either field is missing or conflicting. Show the Steam AppID today. Use an editable `Steam App <AppID>` fallback for missing titles and a retryable placeholder with a local cover option for missing or invalid artwork when those features ship. Preserve sessions, playtime share and optional device flags per year without treating absence as zero or false. Never retain the page or share link in project data.
+**Manual and local games.** Only entries with a Steam AppID are eligible. No request is made for a local-only title. The picker never sends a current image, title or progress. **Keep backup and clear** is a separate confirmation before looking up a previously covered game. A cancelled lookup can be followed by **Restore original** offline.
+
+**Offline fallback.** Set a custom title or choose a PNG or JPEG up to 8 MiB in the inspector. The app normalizes cover pixels to 200 × 300 and stores images as project assets. A missing cover does not prevent ranking. [Export rules](../README.md#export-and-back-up) are stricter.
+
+## Reviewed updates
+
+Choose **Update from Replay** in the collection menu. Import the same year, select new entries and choose **Review update**. Existing games stay in the collection, including those marked excluded. Previously skipped games can be added here. Only checked new entries are added. Missing entries remain flagged in the collection. Keep manual order or adopt source order, then choose **Apply update**. The [refresh logic](../game/src/GameTierList.Core/Collections.cs) preserves custom titles and selected art. The review compares play facts by AppID and shows source order separately. A missing value differs from zero or false.
+
+Each board has a separate **Update** action. Review membership and choose whether to keep pins, fill only missing or damaged covers, or refresh all titles and covers. Updating one board leaves the others untouched.
+
+### Offline Steam validation
+
+[SteamLookupFlowTests](../game/tests/GameTierList.Desktop.Tests/SteamLookupFlowTests.cs) sends synthetic responses through the collection command, HTTP adapter, Steam Store parser, WPF image decoder, asset store and SQLite session. The five rows include a manual name, an excluded game and games hidden by search. Two of four requested names and three of five portraits resolved. One game received only a name, one only a portrait and one neither. The manual name was preserved. The next explicit attempt sent only the three incomplete AppIDs. It ignored a contradictory response ID and did not redownload a saved image.
+
+The test checks the saved hashes, exact center pixels of the three normalized 200 × 300 images, names, order and inclusion after reopening with no additional requests. It covers both 600 × 900 and 300 × 450 input. These fixture outcomes do not estimate Steam coverage.
+
+### Combining yearly collections
+
+A new combined snapshot copies separate source rows for each matching Steam AppID. Matching across selected collections is explicit. No network request is involved. Keep the original year, source name, inclusion, last-seen flag and nullable statistics per record. Same-year collections appear separately. Never add playtime shares or use a year played as a release date. No later changes propagate between these collections. Manual collections have no Replay observations and are excluded from this picker.
+
+## Verification limits
+
+[Offline tests](WORKFLOW.md#conversion-checks) use synthetic pages and mock services. They cannot establish real title and portrait coverage, access rules, localized counts, omitted flags, treatment of playtests, older years, browser save modes, or service availability. The [earlier observations](history/REPLAY.md#follow-up-compatibility-and-metadata) are historical. Record any separately authorized compatibility evidence as non-identifying outcomes, never as a personal Replay fixture.
+
+## Separate library and game information actions
+
+Library JSON is offline and yearless. A Steam file supplies numeric AppIDs and optional names. Ignore account data, playtime, links, supplied images and unrelated fields. Unknown or invalid Steam titles use the AppID fallback. Non-Steam products require a title and an explicitly selected Steam edition before any Steam lookup is possible. Import sends nothing. Only Replay collections can be refreshed from Replay or combined as years.
+
+**Look up Steam details** requests missing basic information and release metadata for one selected AppID. The overview is staged until Apply. An explicit retry fills gaps without replacing existing fields. The UTC date indicates the last addition to the overview. The browser buttons use fixed HTTPS destinations and a numeric AppID only. Browser activity follows the user's browser settings. No automatic page reading, screenshot download or structured wiki requests.
