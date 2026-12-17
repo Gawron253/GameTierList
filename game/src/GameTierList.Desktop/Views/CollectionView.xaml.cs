@@ -219,7 +219,7 @@ public partial class CollectionView : UserControl
         }
 
         // The thumbnail and inspector still show cover state on a narrower list.
-        bool local = ViewModel?.IsManual == true;
+        bool local = ViewModel?.IsReplay == false;
         ListStatusColumn.Width = local || EntryList.ActualWidth >= 842 ? 110 : 0;
         foreach (var column in gridView.Columns)
         {

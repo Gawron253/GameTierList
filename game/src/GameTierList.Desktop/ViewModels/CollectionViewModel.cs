@@ -212,8 +212,14 @@ public sealed partial class CollectionViewModel : ObservableObject
     {
         _project = project;
         Id = id;
-        IsReplay = project.Session.Current.Collection(id).Context.IsReplay;
-        IsManual = !IsReplay;
+        var source = project.Session.Current.Collection(id);
+        IsReplay = source.Context.IsReplay;
+        IsManual = source.Context.IsManual;
+        IsCombined = source.Context.IsCombined;
+        YearSummaries = IsCombined ? CombinedYears.Summaries(project.Session.Current.Snapshots[source.AppliedSnapshot]) : [];
+        PlayedYears = [new("*", "All years"), .. YearSummaries.Select(x => x.Year).Distinct()
+            .Select(year => new FilterOption(year.ToString(CultureInfo.InvariantCulture), $"Played in {year}"))];
+        ShowYearTotals = IsCombined;
         _viewMode = project.App.Preferences.Current.CollectionViewMode;
         _density = project.App.Preferences.Current.CollectionDensity;
         _inspectorOpen = project.App.Preferences.Current.CollectionInspectorOpen;
@@ -252,7 +258,7 @@ public sealed partial class CollectionViewModel : ObservableObject
     public string DeckFilter { get => _deckFilter; set => SetDetailFilter(ref _deckFilter, value); }
     public string VrFilter { get => _vrFilter; set => SetDetailFilter(ref _vrFilter, value); }
     public int ActiveDetailFilterCount =>
-        ColumnFilterCount + Selected(_progressFilter) + (PerfectOnly ? 1 : 0) + (ReplayingOnly ? 1 : 0) + Selected(_inclusionFilter) + Selected(_kindFilter) +
+        ColumnFilterCount + Selected(_playedYear) + Selected(_progressFilter) + (PerfectOnly ? 1 : 0) + (ReplayingOnly ? 1 : 0) + Selected(_inclusionFilter) + Selected(_kindFilter) +
         Selected(_controllerFilter) + Selected(_deckFilter) + Selected(_vrFilter);
 
     private static int Selected(string filter) => filter == FilterOption.AnyValue ? 0 : 1;
@@ -551,7 +557,7 @@ public sealed partial class CollectionViewModel : ObservableObject
             return;
         }
 
-        _progressFilter = _kindFilter = _controllerFilter = _deckFilter = _vrFilter = _inclusionFilter = FilterOption.AnyValue;
+        _playedYear = _progressFilter = _kindFilter = _controllerFilter = _deckFilter = _vrFilter = _inclusionFilter = FilterOption.AnyValue;
         ReplayingOnly = PerfectOnly = false;
         TitleFilter = AppIdFilter = SessionsFilter = PlaytimeFilter = "";
         OnDetailFiltersChanged();
@@ -1369,6 +1375,7 @@ public sealed partial class CollectionViewModel : ObservableObject
 
     private void NotifyDetailFilterValues()
     {
+        OnPropertyChanged(nameof(PlayedYear));
         OnPropertyChanged(nameof(ProgressFilter));
         OnPropertyChanged(nameof(KindFilter));
         OnPropertyChanged(nameof(ControllerFilter));

@@ -16,7 +16,8 @@ public sealed partial class BoardEntryDetailsViewModel
         Entry = entry;
         var collection = state.Collection(board.Collection);
         var row = state.Observation(collection.Entry(entry.Item).AcceptedOccurrence);
-        Summary = row.Description;
+        Summary = row.Years.IsDefaultOrEmpty ? row.Description :
+            string.Join(Environment.NewLine, row.Years.Select(y => $"{y.Label}   ·   {y.Detail}"));
         Devices = row.Devices;
         Source = entry.Item.SteamId is { } id ? $"{collection.Name}   ·   Steam AppID {id}" : $"{collection.Name}   ·   Local game";
     }

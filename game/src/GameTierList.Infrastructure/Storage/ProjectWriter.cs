@@ -69,15 +69,16 @@ internal static class ProjectWriter
     private static void InsertSnapshot(SqliteConnection c, SqliteTransaction t, SourceSnapshot snapshot)
     {
         var id = snapshot.Id.ToString();
-        Exec(c, t, "INSERT INTO snapshots VALUES ($id,$year,$played,$manual,$reviewed)",
+        Exec(c, t, "INSERT INTO snapshots VALUES ($id,$year,$played,$manual,$reviewed,$combined)",
             ("$id", id), ("$year", snapshot.Context.Year), ("$played", snapshot.GamesPlayed),
-            ("$manual", snapshot.Manual), ("$reviewed", snapshot.Reviewed));
+            ("$manual", snapshot.Manual), ("$reviewed", snapshot.Reviewed), ("$combined", snapshot.Context.IsCombined));
         foreach (var row in snapshot.Rows)
         {
             Exec(c, t, "INSERT INTO items VALUES ($key,$steam) ON CONFLICT(game_id) DO NOTHING", ("$key", row.Item.Key), ("$steam", row.Item.SteamId));
-            Exec(c, t, "INSERT INTO occurrences VALUES ($id,$pos,$app,$facts,$title,$included)",
+            Exec(c, t, "INSERT INTO occurrences VALUES ($id,$pos,$app,$facts,$title,$included,$years)",
                 ("$id", id), ("$pos", row.Ordinal), ("$app", row.Item.Key),
-                ("$facts", row.Annual == null ? null : JsonSerializer.SerializeToUtf8Bytes(row.Annual)), ("$title", row.EmbeddedTitle), ("$included", row.Included));
+                ("$facts", row.Annual == null ? null : JsonSerializer.SerializeToUtf8Bytes(row.Annual)), ("$title", row.EmbeddedTitle), ("$included", row.Included),
+                ("$years", row.Years.IsDefaultOrEmpty ? null : JsonSerializer.SerializeToUtf8Bytes(row.Years)));
         }
     }
 

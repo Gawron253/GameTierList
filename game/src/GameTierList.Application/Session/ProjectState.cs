@@ -101,12 +101,12 @@ public sealed class ProjectState
         foreach (var entry in collection.Entries)
         {
             RequireObservation(entry.AcceptedOccurrence, entry.Item, collection.Context);
-            if (collection.Context.IsReplay ? entry.SourceMissing == applied.Contains(entry.Item) : entry.SourceMissing)
+            if (!collection.Context.IsManual ? entry.SourceMissing == applied.Contains(entry.Item) : entry.SourceMissing)
             {
                 throw new InvalidOperationException($"Item {entry.Item} must be marked source-missing exactly when the applied snapshot lacks it.");
             }
 
-            if (collection.Context.IsReplay && !entry.SourceMissing && (!applied.TryGetFirstOccurrence(entry.Item, out var first) || first != entry.AcceptedOccurrence))
+            if (!collection.Context.IsManual && !entry.SourceMissing && (!applied.TryGetFirstOccurrence(entry.Item, out var first) || first != entry.AcceptedOccurrence))
             {
                 throw new InvalidOperationException($"Observed item {entry.Item} must use its first occurrence in the applied snapshot.");
             }

@@ -11,7 +11,16 @@ public readonly record struct SnapshotId(Guid Value)
 public sealed record SourceTitles(string Displayed);
 public readonly record struct OccurrenceRef(SnapshotId Snapshot, int Ordinal);
 public readonly record struct SequencedItem(GameId Item, OccurrenceRef FirstOccurrence);
-public sealed record SourceOccurrence(GameId Item, int Ordinal, ReplayGame? Annual, string? EmbeddedTitle, bool Included)
+public sealed record YearRecord(Guid SourceId, string SourceName, int Year, ReplayGame Play, bool Included, bool Unlisted)
+{
+    public string Label => $"{Year} · {SourceName}" + (Unlisted ? " · last seen" : "") + (!Included ? " · excluded" : "");
+    public string Detail => $"{Play.Kind}   ·   {Play.TotalSessions?.ToString(System.Globalization.CultureInfo.CurrentCulture) ?? "—"} sessions   ·   " +
+        (Play.TotalPlaytimePercentageX100 is int n ? $"{n / 100m:0.##}%" : "—") + " playtime";
+    public string Devices => SourceOccurrence.DeviceSummary(Play);
+}
+
+public sealed record SourceOccurrence(GameId Item, int Ordinal, ReplayGame? Annual, string? EmbeddedTitle, bool Included,
+    ImmutableArray<YearRecord> Years = default)
 {
     public SourceOccurrence(ReplayGame facts, string? embeddedTitle, bool included)
         : this(new GameId(facts.AppId), facts.SourceOrdinal, facts, embeddedTitle, included) { }
@@ -22,7 +31,11 @@ public sealed record SourceOccurrence(GameId Item, int Ordinal, ReplayGame? Annu
     public string Sessions => Annual?.TotalSessions?.ToString(System.Globalization.CultureInfo.CurrentCulture) ?? "—";
     public string Share => Annual?.TotalPlaytimePercentageX100 is int n ? $"{n / 100m:0.##}%" : "—";
     public string Description => Annual == null ? "No annual play data" : $"{Annual?.Kind}   ·   {Sessions} sessions   ·   {Share} playtime";
-    public string Devices => Annual == null ? "" : $"Controller   {Flag(Annual?.PlayedController)}     VR   {Flag(Annual?.PlayedVr)}     Deck   {Flag(Annual?.PlayedDeck)}";
+    public static string DeviceSummary(ReplayGame play) =>
+        $"Controller   {Flag(play.PlayedController)}     VR   {Flag(play.PlayedVr)}     Deck   {Flag(play.PlayedDeck)}";
+    public string Devices => Annual == null ? "" : DeviceSummary(Annual);
+    public IReadOnlyList<YearRecord> YearRows => Years.IsDefault ? [] : Years;
+    public string YearsPlayed => Years.IsDefaultOrEmpty ? "" : string.Join(", ", Years.Select(x => x.Year).Distinct().Order());
 }
 
 // One complete, reviewed year. An AppID can occur once per year and on
@@ -37,6 +50,21 @@ public sealed class SourceSnapshot
             rows.Where((row, i) => row.Ordinal != i || row.Item.LocalId == Guid.Empty ||
                 (row.EmbeddedTitle != null && !CollectionSnapshot.IsValidTitle(row.EmbeddedTitle))).Any())
             throw new ArgumentException("Invalid source rows.");
+        if (context.IsCombined)
+        {
+            if (context.IsReplay || rows.IsEmpty || rows.Any(row => row.Years.IsDefaultOrEmpty ||
+                row.Years.Any(y => y is null) || row.Years.DistinctBy(y => y.SourceId).Count() != row.Years.Length ||
+                row.Years.Any(y => y.SourceId == Guid.Empty || !CollectionSnapshot.IsValidTitle(y.SourceName)
+                    || y.Year is < 1900 or > 2200 || y.Play == null || y.Play.AppId != row.Item.SteamId
+                    || y.Play.SourceOrdinal < 0 || y.Play.TotalSessions < 0 ||
+                    y.Play.TotalPlaytimePercentageX100 is < 0 or > 10000)))
+                throw new ArgumentException("Invalid combined play history.");
+            var groups = rows.SelectMany(r => r.Years).GroupBy(y => y.SourceId).ToArray();
+            if (groups.Length < 2 || groups.Any(g => g.Select(y => (y.SourceName, y.Year)).Distinct().Count() != 1))
+                throw new ArgumentException("Inconsistent source collections.");
+        }
+        else if (rows.Any(r => !r.Years.IsDefaultOrEmpty))
+            throw new ArgumentException("Year groups require a combined collection.");
         if (context.Year is int year)
         {
             if (year is < 1900 or > 2200 || rows.IsEmpty || gamesPlayed < 0 ||

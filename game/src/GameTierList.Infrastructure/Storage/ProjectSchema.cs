@@ -19,7 +19,8 @@ internal static class ProjectSchema
         CREATE TABLE snapshots (
             id       TEXT PRIMARY KEY CHECK (length(id) = 36),
             year INTEGER CHECK(year BETWEEN 1900 AND 2200),
-            played INTEGER, manual INTEGER NOT NULL, reviewed INTEGER NOT NULL
+            played INTEGER, manual INTEGER NOT NULL, reviewed INTEGER NOT NULL,
+            combined INTEGER NOT NULL CHECK(combined IN (0,1))
         ) STRICT;
 
         CREATE TABLE occurrences (
@@ -29,6 +30,7 @@ internal static class ProjectSchema
             facts BLOB,
             title TEXT,
             included INTEGER NOT NULL CHECK(included IN (0,1)),
+            annual_records BLOB,
             PRIMARY KEY(snapshot_id,ordinal), UNIQUE(snapshot_id,game_id)
         ) STRICT;
 

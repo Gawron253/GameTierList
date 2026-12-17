@@ -1,17 +1,17 @@
 # GameTierList development plan
 
-**GT-07, GT-15 and the offline portion of GT-04C are complete.** GT-08 is next in the plan. Live compatibility needs separate authorization.
+**GT-08, GT-09 and GT-10 are implemented.** GT-12 is next in the plan. Live compatibility still needs separate authorization.
 
-The active Windows preview is **0.1.0-preview.2** on `gt-anime-base`. Build [game/GameTierList.slnx](../game/GameTierList.slnx). The [root solution](../GameTierList.slnx) and [GT-05 history](history/ROADMAP.md) are preserved for reference. Its old “next” labels do not schedule work. Keep both data formats separate.
+The active Windows preview is **0.1.0-preview.4** on `gt-anime-base`. Build [game/GameTierList.slnx](../game/GameTierList.slnx). The [root solution](../GameTierList.slnx) and [GT-05 history](history/ROADMAP.md) are preserved for reference. Its old “next” labels do not schedule work. Keep both data formats separate.
 
 ## What the preview already does
 
 | Area | Available today | Current limits |
 | --- | --- | --- |
-| Projects | Create and reopen named projects, switch collections and boards, change theme and density, undo across the project, autosave, retry or discard failed saves. | The preview uses its own project format. |
+| Projects | Create and reopen named projects, switch collections and boards, change theme and density, undo across the project, autosave, retry or discard failed saves. | Only the current v3 format can be opened or imported. |
 | Steam Replay | A link supplies its year. Saved HTML uses **File year**. Review annual rows, totals, classifications and individual checkboxes before creating a collection. | Coverage across years, languages and browser save modes is unverified. |
 | Collections | Grid and list, inspector, title edits, manual order, search, inclusion, cover and device filters, bulk actions and **Games only**. | Sorting and filters are temporary. Clear both to move games. |
-| Details · GT-04C implemented | Request missing names and portraits from experimental key-free Steam Store, names from Wikidata, or grids from SteamGridDB with a key. Local covers work offline. | Live Steam coverage is unverified. There is no gallery of alternatives yet. |
+| Details · GT-04C implemented | Request missing names and portraits from experimental key-free Steam Store, names from Wikidata, or grids from SteamGridDB with a key. Local covers work offline. | Live Steam coverage is unverified. Gallery results depend on the selected provider. |
 | Boards and updates · GT-07 corrected | Multiple independent rankings, editable tiers, keyboard and drag controls, numbered copies and pinned titles and covers. Same-year Replay review and board updates are separate. | Order and annual fact changes are reported separately. |
 | PNG export · GT-06 complete | [Export PNG](../README.md#export-and-back-up) writes a board image with or without Unranked. The inherited renderer fits portraits without stretching them. | As in AnimeTierlist, every game included in the image needs a usable cover. |
 | Project and cover exports · GT-11 complete | Export and import portable `.gamerankx` projects. Export numbered covers with a manifest. | Import creates a new project. Cover export requires all included images. |
@@ -27,7 +27,7 @@ Follow the order below in [the converted app](REUSE.md#integration-map). The IDs
 | 3 · GT-04C offline complete | Validate the existing [Steam names and covers lookup](REPLAY.md#optional-online-details) | Record title and portrait coverage separately, including unresolved games. Use synthetic data and fake HTTP for automated tests. Keep live coverage unverified until separately authorized, non-identifying evidence is available. |
 | 4 · GT-08 complete | Manual collections and game status | Introduce a stable local game identity and optional platform IDs before adding games without Steam. Plan a versioned upgrade for preview projects. Support Backlog, Playing, Completed, Dropped, replaying and 100% indicators. Confirm matches explicitly. |
 | 5 · GT-09 complete | Alternate covers | Offer several 2:3 grids, source credit, replacement and restore. Keep SteamGridDB optional. Cancellation or an invalid key must leave the selected cover intact. |
-| 6 · GT-10 | Combined years and personal statistics | Group by verified identity and retain each annual observation. Never add playtime percentages across years. Separate year played from release year. Keep unknowns visible. |
+| 6 · GT-10 complete | Combined years and personal statistics | Group by verified identity and retain each annual observation. Never add playtime percentages across years. Separate year played from release year. Keep unknowns visible. |
 | 7 · GT-12 | Rich game details and links | Start with explicit Steam Store, SteamDB and PCGamingWiki links. Evaluate descriptions, genres, developer, screenshots, HDR, ultrawide and engine with source and retrieval date. No SteamDB scraping. |
 | 8 · GT-13 then GT-14 | Full Steam library, then other stores | Keep ownership separate from annual play and explain access limits. Evaluate GOG, Epic and IGDB individually. Preserve distinct editions and allow rejection of a match. |
 
@@ -61,6 +61,14 @@ The inspector opens a portrait picker. Missing covers with a Steam AppID can req
 
 [Picker checks](../game/tests/GameTierList.Desktop.Tests/GalleryTests.cs) exercise both sizes, invalid keys, cancellation, stale replies, local replacements, restore, undo, redo, archive and offline reopen. Fake provider checks exercise invalid and duplicate images, score order, a maximum of four file attempts, filtered rows and key isolation. No live art or API access. Next is GT-10.
 
+## GT-10 Combined years
+
+**New collection → Combine years** accepts two or more annual collections. Confirmation shows distinct AppIDs, shared games and inclusion. First appearance in sidebar and manual order wins. Games included by any source start included. The first available title and selected art are copied. The new collection gets independent progress and a frozen copy of every selected annual observation. Original collections and boards do not change.
+
+Year totals cover all entries in each original collection, including excluded rows. Two collections from the same year remain two separate observations. A missing session count makes that source total unknown. The inspector shows each source’s playtime share and device flags separately. A year filter selects games played that year. Release year remains unknown. Recombine to incorporate later source edits.
+
+The [combined workflow](../game/tests/GameTierList.Desktop.Tests/YearTests.cs) uses three chosen sources, one omitted source, two overlapping years, repeated games, same-title distinct games and missing versus zero data. It checks cancel, undo, redo, original state, archive and offline reopen at both sizes. No live calls. GT-12 remains separate.
+
 ## Optional improvements
 
 These ideas are unscheduled. They do not block the next feature or release.
@@ -83,6 +91,8 @@ Include regression checks for the completed exports. Verify PNG output with and 
 
 | Step | Evidence |
 | --- | --- |
+| GT-08 · `8df72ac` | [Manual games and progress](#gt-08-manual-collections-and-game-progress). Preview 3 checkpoint ZIP SHA-256 `A16BF1919CB22A7792E63A15DD802123FEB518A05481240388A9DA8CC6F3D12D`. |
+| GT-09 · `fb00741` | [Cover choice and restore](#gt-09-cover-choices). 148 provider checks and 23 desktop checks passed with no skips. |
 | GT-04C · `58c5c60` | [Synthetic Steam lookup](#gt-04c-steam-lookup-validation) and Windows x64 preview 0.1.0-preview.2. Locked cached restore and single-worker rebuild succeeded with zero warnings and errors. All 483 offline tests and all 16 desktop cases against packaged DLLs passed with no skips. |
 | Preview 2 package | All 267 ZIP files matched the new folder by SHA-256. ZIP hash `27435960F105AE31D0A21DB8421F4895BFB6C80F8FDDC8F473EB75C701BC092F`. The two earlier ZIP hashes below were unchanged. [Sorting](images/preview2-sorting-1240.png), [filtering](images/preview2-filtering-1240.png) and [narrow view](images/preview2-filtering-904.png) matched the full-suite renders. |
 | GT-15 · `f50edb2` | [Six sortable columns and combined filters](#gt-15-review-and-sort-games) passed both long-list layouts. |

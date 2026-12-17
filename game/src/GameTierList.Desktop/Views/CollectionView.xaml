@@ -247,6 +247,25 @@
                 </StackPanel>
             </Border>
 
+            <Border Visibility="{Binding ShowYearTotals, Converter={StaticResource Visible}}" Background="{DynamicResource Brush.BgSurface}"
+                    BorderBrush="{DynamicResource Brush.BorderSubtle}" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock Text="YEAR PLAYED   ·   Source totals include excluded games. Overlapping years stay separate." Style="{StaticResource Text.Caption}" TextWrapping="Wrap"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="110">
+                        <ItemsControl ItemsSource="{Binding YearSummaries}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,4">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Totals}" Style="{StaticResource Text.Caption}"/>
+                                        <TextBlock Text="{Binding Label}" Style="{StaticResource Text.BodyStrong}" TextTrimming="CharacterEllipsis" Margin="0,0,10,0"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+
             <!-- Row 2: Search, filter chips, language, view toggle, density -->
             <Border Background="{DynamicResource Brush.BgSurface}" BorderBrush="{DynamicResource Brush.BorderSubtle}"
                     BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,0,8">
@@ -304,6 +323,7 @@
 
                     <!-- Right display controls: Language, Grid/List, Density -->
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="5,0,0,0">
+                        <Button Content="Year totals" Visibility="{Binding IsCombined, Converter={StaticResource Visible}}" Command="{Binding ToggleYearTotalsCommand}" Margin="0,0,6,0"/>
                         <Button Content="Games only" Visibility="{Binding IsReplay, Converter={StaticResource Visible}}" Command="{Binding GamesOnlyCommand}" ToolTip="Exclude demos, playtests and unclassified entries across this collection. Undo restores choices." Margin="0,0,6,0"/>
 
                         <!-- Grid / List toggle (keeps 1px border when checked so High Contrast never relies on color alone) -->
@@ -385,12 +405,12 @@
                         <TextBox Width="117" Text="{Binding AppIdFilter, UpdateSourceTrigger=PropertyChanged}"
                                  views:TextBoxAssist.Placeholder="e.g. 10..500" AutomationProperties.Name="AppID filter" />
                     </StackPanel>
-                    <StackPanel Margin="0,0,8,2">
+                    <StackPanel Margin="0,0,8,2" Visibility="{Binding IsReplay, Converter={StaticResource Visible}}">
                         <TextBlock Text="Sessions" Style="{StaticResource Text.Caption}" Margin="1,0,0,3"/>
                         <TextBox Width="109" Text="{Binding SessionsFilter, UpdateSourceTrigger=PropertyChanged}"
                                  views:TextBoxAssist.Placeholder="e.g. >=2" AutomationProperties.Name="Sessions filter" />
                     </StackPanel>
-                    <StackPanel Margin="0,0,8,2">
+                    <StackPanel Margin="0,0,8,2" Visibility="{Binding IsReplay, Converter={StaticResource Visible}}">
                         <TextBlock Text="Playtime (%)" Style="{StaticResource Text.Caption}" Margin="1,0,0,3"/>
                         <TextBox Width="115" Text="{Binding PlaytimeFilter, UpdateSourceTrigger=PropertyChanged}"
                                  views:TextBoxAssist.Placeholder="e.g. 2..10%" AutomationProperties.Name="Playtime filter" />
@@ -409,10 +429,11 @@
                         </Style>
                     </WrapPanel.Resources>
                     <ComboBox Width="137" ItemsSource="{Binding InclusionOptions}" SelectedValue="{Binding InclusionFilter}" AutomationProperties.Name="Inclusion filter"/>
-                    <ComboBox Width="130" ItemsSource="{Binding KindOptions}" SelectedValue="{Binding KindFilter}" AutomationProperties.Name="Kind filter"/>
-                    <ComboBox Width="145" ItemsSource="{Binding ControllerOptions}" SelectedValue="{Binding ControllerFilter}" AutomationProperties.Name="Controller filter"/>
-                    <ComboBox Width="145" ItemsSource="{Binding DeckOptions}" SelectedValue="{Binding DeckFilter}" AutomationProperties.Name="Deck filter"/>
-                    <ComboBox Width="145" ItemsSource="{Binding VrOptions}" SelectedValue="{Binding VrFilter}" AutomationProperties.Name="Vr filter"/>
+                    <ComboBox Width="150" Visibility="{Binding IsCombined, Converter={StaticResource Visible}}" ItemsSource="{Binding PlayedYears}" SelectedValue="{Binding PlayedYear}" AutomationProperties.Name="Year played filter"/>
+                    <ComboBox Width="130" Visibility="{Binding IsReplay, Converter={StaticResource Visible}}" ItemsSource="{Binding KindOptions}" SelectedValue="{Binding KindFilter}" AutomationProperties.Name="Kind filter"/>
+                    <ComboBox Width="145" Visibility="{Binding IsReplay, Converter={StaticResource Visible}}" ItemsSource="{Binding ControllerOptions}" SelectedValue="{Binding ControllerFilter}" AutomationProperties.Name="Controller filter"/>
+                    <ComboBox Width="145" Visibility="{Binding IsReplay, Converter={StaticResource Visible}}" ItemsSource="{Binding DeckOptions}" SelectedValue="{Binding DeckFilter}" AutomationProperties.Name="Deck filter"/>
+                    <ComboBox Width="145" Visibility="{Binding IsReplay, Converter={StaticResource Visible}}" ItemsSource="{Binding VrOptions}" SelectedValue="{Binding VrFilter}" AutomationProperties.Name="Vr filter"/>
                 </WrapPanel>
                 </StackPanel>
             </Border>
@@ -794,6 +815,23 @@
                                     <CheckBox Content="Replaying" IsChecked="{Binding SelectedEntry.Replaying}" Margin="0,0,18,0"/>
                                     <CheckBox Content="100%" IsChecked="{Binding SelectedEntry.Perfect}"/>
                                 </StackPanel>
+                            </StackPanel>
+                            <StackPanel Visibility="{Binding IsCombined, Converter={StaticResource Visible}}" Margin="0,0,0,8">
+                                <TextBlock Text="YEAR PLAYED" Style="{StaticResource Text.Section}"/>
+                                <TextBlock Text="Release year unknown" Style="{StaticResource Text.Caption}" Margin="0,3"/>
+                                <ItemsControl ItemsSource="{Binding SelectedEntry.Facts.YearRows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource Brush.BgRaised}" CornerRadius="5" Padding="6" Margin="0,2">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Label}" Style="{StaticResource Text.BodyStrong}" TextWrapping="Wrap"/>
+                                                    <TextBlock Text="{Binding Detail}" Margin="0,3" TextWrapping="Wrap"/>
+                                                    <TextBlock Text="{Binding Devices}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </StackPanel>
                             <TextBlock Style="{StaticResource Text.Section}" Text="ANNUAL PLAY" Visibility="{Binding IsReplay, Converter={StaticResource Visible}}" Margin="0,0,0,4"/>
                             <TextBlock Text="{Binding SelectedEntry.DetailsSummary}" Visibility="{Binding IsReplay, Converter={StaticResource Visible}}" TextWrapping="Wrap"/>

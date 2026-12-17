@@ -21,7 +21,7 @@ public static class LibraryCommands
     public static ProjectState AddManual(this ProjectState state, CollectionId id, GameId item, string? title)
     {
         var collection = state.Collection(id);
-        if (collection.Context.IsReplay || collection.IndexOf(item) >= 0)
+        if (!collection.Context.IsManual || collection.IndexOf(item) >= 0)
             throw new InvalidOperationException("This game cannot be added twice or inserted into a Replay.");
         // One immutable source per addition. Later edits and reordering never rewrite its initial title.
         var source = new SourceSnapshot(SnapshotId.New(), collection.Context,

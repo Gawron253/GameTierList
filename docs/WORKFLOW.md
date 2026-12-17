@@ -57,7 +57,11 @@ GT-15 adds `sorting` and `filtering` renders at 904 × 530 and 1240 × 820. Use 
 
 ### Storage and compatibility
 
-Use `GameTierListData/game-projects` and portable settings beside the executable. If writing fails, the user can choose another parent folder for the session. Use the project session for all edits. It owns ordered autosave, project-wide history, recovery, flush and close. Boards pin included games by Steam AppID with explicit copy numbers. Changing a collection never silently refreshes a board. Snapshots retain the original annual sequence and statistics. The project database identifies itself as `GameTierList.ReplayProject` v1. The separate `.gamerankx` archive imports to a new folder. Do not open or upgrade data from other applications or older branches.
+Use `GameTierListDataV3/game-projects` and portable settings beside the executable. If writing fails, the user can choose another parent folder for the session. Use the project session for all edits. It owns ordered autosave, project-wide history, recovery, flush and close. Boards pin included games by persistent game key with explicit copy numbers. Changing a collection never silently refreshes a board. Snapshots retain the original annual sequence and statistics. The project database identifies itself as `GameTierList.ReplayProject` v3. The separate `.gamerankx` archive imports to a new folder. Do not open or upgrade data from other applications or older branches.
+
+Preview 2 used schema v1 and Preview 3 used v2. Both stay isolated. Schema and archive v3 require the current build. A future upgrade would read a separately authorized copy, generate and validate a game key map, remap occurrences, collection entries and numbered board keys, retain hashes and write a new project in a fresh directory. Compare every ordered fact, placement and asset before accepting it. No such migration runs here.
+
+The [manual](../game/tests/GameTierList.Desktop.Tests/ManualFlowTests.cs), [gallery](../game/tests/GameTierList.Desktop.Tests/GalleryTests.cs) and [year](../game/tests/GameTierList.Desktop.Tests/YearTests.cs) cases belong to GameFlowTests. Run the entire desktop test project to include the header and archive checks. Screenshots include manual-games, cover-choices, choose-years and year-stats at both 904 and 1240 DIPs. Rejected-version cases use generated SQLite headers only. Never point them at previous user projects.
 
 ### Local package
 

@@ -75,7 +75,7 @@ public sealed record CollectionState
                 throw new ArgumentException($"Item {entry.Item} appears more than once in the collection.", nameof(entries));
             }
 
-            if (context.IsReplay && !entry.SourceMissing && entry.AcceptedOccurrence.Snapshot != appliedSnapshot)
+            if (!context.IsManual && !entry.SourceMissing && entry.AcceptedOccurrence.Snapshot != appliedSnapshot)
             {
                 throw new ArgumentException($"Observed item {entry.Item} must use an occurrence from the applied snapshot.", nameof(entries));
             }

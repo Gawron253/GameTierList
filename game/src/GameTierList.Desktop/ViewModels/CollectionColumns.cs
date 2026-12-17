@@ -29,7 +29,8 @@ public sealed partial class CollectionViewModel
     public string SortLabel => IsSorted ? $"{SortColumn} {(Descending ? "↓" : "↑")}" : "";
     public string RangeHint => !_ids.Valid || !_sessions.Valid || !_playtime.Valid
         ? "Invalid range. Try 2..10, >=2 or ? for missing."
-        : "Use 2..10 for a range, >=2 for a minimum or ? for missing. Playtime is in percent.";
+        : IsReplay ? "Use 2..10 for a range, >=2 for a minimum or ? for missing. Playtime is in percent."
+        : "Use ? to find missing titles or AppIDs. AppID ranges use 2..10.";
 
     private int ColumnFilterCount =>
         Active(TitleFilter) + Active(AppIdFilter) + Active(SessionsFilter) + Active(PlaytimeFilter);
@@ -58,6 +59,7 @@ public sealed partial class CollectionViewModel
         var facts = row.Facts.Annual;
         string title = TitleFilter.Trim();
         return (title == "?" ? row.MissingName : row.Title.Contains(title, StringComparison.CurrentCultureIgnoreCase))
+            && (_playedYear == "*" || row.Facts.YearRows.Any(y => y.Year.ToString(System.Globalization.CultureInfo.InvariantCulture) == _playedYear))
             && (_progressFilter == "*" || row.Status.ToString() == _progressFilter)
             && (!ReplayingOnly || row.Replaying) && (!PerfectOnly || row.Perfect)
             && (_inclusionFilter == "*" || row.Included == (_inclusionFilter == "yes"))

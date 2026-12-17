@@ -223,6 +223,7 @@ public sealed partial class EntryViewModel : ObservableObject
             TitleSource.UserOverride => "Custom title",
             _ => null,
         };
+        if (!facts.Years.IsDefaultOrEmpty && TitleNote == null) TitleNote = facts.YearsPlayed;
         ObservedDisplayed = observed.Displayed;
         SourceMissing = entry.SourceMissing;
         if (_included != entry.Included)

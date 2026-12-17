@@ -14,7 +14,15 @@
         <views:NotEmptyToVisibilityConverter x:Key="IfAny" />
     </UserControl.Resources>
 
+    <Grid>
     <DockPanel Margin="16,12">
+        <DockPanel.Style>
+            <Style TargetType="DockPanel">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Combining}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </DockPanel.Style>
         <!-- Top configuration card -->
         <StackPanel DockPanel.Dock="Top">
             <DockPanel>
@@ -28,6 +36,7 @@
                             </Style.Triggers>
                         </Style>
                     </StackPanel.Style>
+                    <Button Content="Combine years…" Command="{Binding PickYearsCommand}" Margin="0,0,8,0"/>
                     <Button Content="Manual collection…" Command="{Binding CreateManualCommand}" />
                 </StackPanel>
                 <TextBlock Style="{StaticResource Text.Title}" Text="{Binding Heading}" VerticalAlignment="Center"/>
@@ -118,4 +127,39 @@
             </ListBox>
         </Border>
     </DockPanel>
+    <DockPanel Margin="18,12" Visibility="{Binding Combining, Converter={StaticResource Visible}}">
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="Combine Replay collections" Style="{StaticResource Text.Title}"/>
+            <TextBlock Text="Select at least two sources. Only identical Steam AppIDs match. Each source keeps its own year and statistics."
+                       TextWrapping="Wrap" Style="{StaticResource Text.Caption}" Margin="0,4,0,10"/>
+            <DockPanel Margin="0,0,0,12">
+                <Label Target="{Binding ElementName=CombinedNameBox}" Content="Collection name" Margin="0,0,6,0"/>
+                <TextBox x:Name="CombinedNameBox" MaxLength="200" Text="{Binding CombinedName, UpdateSourceTrigger=PropertyChanged}"/>
+            </DockPanel>
+        </StackPanel>
+        <Border DockPanel.Dock="Bottom" CornerRadius="6" Background="{DynamicResource Brush.BgSurface}" Padding="12" Margin="0,10,0,0">
+            <StackPanel>
+                <TextBlock Text="{Binding CombinationSummary}" Style="{StaticResource Text.BodyStrong}" TextWrapping="Wrap"/>
+                <TextBlock Text="Keep the first available name and cover in the order above. Include a game if any source includes it. Progress starts unset. The new collection is an independent copy."
+                           TextWrapping="Wrap" Style="{StaticResource Text.Caption}" Margin="0,6,0,8"/>
+                <TextBlock Text="{Binding CombineError}" Foreground="{DynamicResource Brush.WarningText}" Visibility="{Binding CombineError, Converter={StaticResource IfAny}}"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Cancel" Command="{Binding CancelCombineCommand}" Margin="0,0,8,0"/>
+                    <Button Content="Create combined collection" Style="{StaticResource PrimaryButton}" Command="{Binding CombineCommand}"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Sources}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="{DynamicResource Brush.BgRaised}" Padding="12" Margin="0,0,0,5" CornerRadius="6">
+                            <CheckBox Content="{Binding Label}" IsChecked="{Binding Chosen}"/>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+    </Grid>
 </UserControl>

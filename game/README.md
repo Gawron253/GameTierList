@@ -9,6 +9,12 @@ Extract the entire ZIP into a new writable folder and run **GameTierList.exe**. 
 5. Choose **Create board**. Drag games or select one and press a tier number. **0** returns a game to Unranked. **F1** shows the shortcuts. Boards remember their own titles and covers until you review **Update**.
 6. Wait for **Saved** before closing. Reopen this copy of the app to continue offline. Use **Update from Replay** for a newer copy of the same year. Update each board separately.
 
+## Covers and years
+
+In the inspector choose **Choose cover**. Add local images or start an explicit lookup for a missing Steam portrait. SteamGridDB can offer up to three options. **Use cover** confirms the selected portrait. To request online art for an already covered game, confirm **Keep backup and clear** first. **Restore original** is available offline. Boards keep their pins.
+
+**New collection → Combine years** groups matching AppIDs from selected annual collections. The new copy keeps per-source facts and separate choices. **Year totals** and the inspector distinguish repeated years and missing statistics. Progress starts unset.
+
 ## Export and back up
 
 - **Export PNG** saves a picture of your board. Every game in the picture needs a usable cover. Add missing art in the collection, then use **Update** on the board to fill missing covers. You can omit Unranked from the picture.

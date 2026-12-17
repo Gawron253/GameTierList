@@ -67,6 +67,7 @@ public sealed partial class AcquisitionViewModel(ProjectViewModel project) : Obs
     {
         FetchCommand.Cancel();
         SavedCommand.Cancel();
+        Combining = false;
         _update = id;
         Link = CountText = "";
         Clear();

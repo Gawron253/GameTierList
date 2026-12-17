@@ -286,15 +286,15 @@ internal sealed class DesktopHarness : IAsyncDisposable
         return AnnualPage(annual, count, mixed);
     }
 
-    public static string AnnualPage(object annual, int count, bool mixed = false)
+    public static string AnnualPage(object annual, int count, bool mixed = false, int year = 2026)
     {
-        var query = new { queryKey = new object[] { "YIR","Get","synthetic",2026 }, state =
-            new { status = "success", data = new { eResult = 1, privacy_state = 3, stats = new { year = 2026, playtime_stats = annual } } } };
+        var query = new { queryKey = new object[] { "YIR","Get","synthetic",year }, state =
+            new { status = "success", data = new { eResult = 1, privacy_state = 3, stats = new { year, playtime_stats = annual } } } };
         var data = JsonSerializer.Serialize(new { queries = new[] { query } });
         if (mixed) data = data.Replace("\"appid\":1003,\"demo\":false,", "\"appid\":1003,", StringComparison.Ordinal);
         var payload = JsonSerializer.Serialize(new { route = "/replay/:steamid/:year", renderContext =
             new { queryData = data } });
-        return $"<div><div>STEAM REPLAY <div>2026</div></div><div><div>{count}</div><div>Games Played</div></div></div>" +
+        return $"<div><div>STEAM REPLAY <div>{year}</div></div><div><div>{count}</div><div>Games Played</div></div></div>" +
             $"<script type='application/json' id='valve-ssr-data'>{payload}</script>";
     }
 }

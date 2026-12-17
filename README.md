@@ -2,13 +2,19 @@
 
 Turn your Steam Replay into tier boards on Windows. The app uses AnimeTierlist's project picker, collections and ranking controls. Your changes save automatically and you can continue offline.
 
-**Preview 0.1.0-preview.2 for Windows x64.** Extract the whole ZIP to a new writable folder and start a fresh project. Keep existing GT-05 and AnimeTierlist projects in their original apps. This version cannot import them.
+**Preview 0.1.0-preview.4 for Windows x64.** Extract the whole ZIP to a new writable folder and start a fresh project. Keep older GameTierList and AnimeTierlist projects in their original apps. This version cannot import them.
 
 ## Try it
 
 Run **GameTierList.exe**. Enter a project name such as **My games** and choose **Create**. You can keep multiple years and boards in one project. You won't need to choose a file for each collection.
 
 ![Project picker](docs/images/conversion-projects.png)
+
+### Start without Steam
+
+Choose **Manual collection**, give it a name and add games by title. An optional Steam AppID lets you request details later. Confirm the ID yourself. Adding a game sends nothing to Steam. Repeated titles stay separate and duplicate AppIDs are blocked in the same collection.
+
+Select a game and open the inspector with **F4**. Set Backlog, Playing, Completed or Dropped, or leave status unset. Replaying and 100% are independent. Use **Filters** to find those games. Progress is specific to the collection.
 
 ### Import your games
 
@@ -23,6 +29,14 @@ Regular games start checked. Demos and playtests start unchecked. Decide whether
 **Find names & covers** opens a separate lookup. Only **Start lookup** sends missing AppIDs, including hidden and excluded rows, to the chosen provider. Steam Store is experimental and needs no Steam installation or key. Wikidata supplies names only. SteamGridDB requires your own key. You can also edit names and choose local cover images. See [privacy and limits](docs/REPLAY.md#optional-online-details).
 
 ![Game collection with inspector](docs/images/conversion-collection.png)
+
+In the inspector, **Choose cover** previews local images before **Use cover** saves your selection. For a missing portrait, choose Steam Store or SteamGridDB, then **Start lookup**. SteamGridDB can return three options. To try online alternatives when a cover already exists, confirm **Keep backup and clear**. **Restore original** works offline. A board keeps its pinned image until you review **Update**.
+
+### Combine years
+
+Choose **New collection → Combine years**, select at least two Replay collections and review the match counts. Steam AppID determines matches. The copy uses the first available name and cover in source order. Inclusion carries over if any source includes the game. Progress starts unset. Changes to a source do not update this copy.
+
+Use **Year totals** to compare the sources and select a game to see each year's sessions, playtime share and devices. An em dash means unknown. Overlapping sources stay separate. Playtime percentages are never added across years.
 
 ### Find and arrange games
 
@@ -52,7 +66,7 @@ Changes save inside the project. Wait for **Saved**, then choose **Close project
 - **Export covers** saves the included games' images in collection order with a manifest. Filters do not change the export. All included covers must be available.
 - **Export project** creates a portable `.gamerankx` backup. Use **Import project** on the start screen to open a separate copy. Keep backups private. They can contain play records, excluded games and artwork.
 
-The app stores projects under `GameTierListData/game-projects` beside the executable by default. Keep the entire data folder or export a project before switching builds.
+The app stores projects under `GameTierListDataV3/game-projects` beside the executable by default. Keep the entire data folder or export a project before switching builds.
 
 ## Development
 
