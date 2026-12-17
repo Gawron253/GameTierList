@@ -90,7 +90,7 @@ public sealed partial class EntryViewModel : ObservableObject
 
     public string SearchText { get; private set; } = string.Empty;
 
-    /// <summary>One line for the list view, such as "Manga · Rating 8.12 · Has OP"; empty while nothing is known.</summary>
+    internal bool MissingName { get; private set; }
     [ObservableProperty] private string? _gridCredit;
     public string DetailsSummary => Facts.Description;
 
@@ -191,6 +191,7 @@ public sealed partial class EntryViewModel : ObservableObject
         GridCredit = entry.Cover?.GridId is long grid ? $"SteamGridDB · Grid #{grid}" : null;
         OnPropertyChanged(nameof(PositionText));
         Title = title.Text;
+        MissingName = title.Source == TitleSource.SourceDefault && facts.EmbeddedTitle == null;
         HasCustomTitle = title.Source == TitleSource.UserOverride;
         TitleNote = title.Source switch
         {

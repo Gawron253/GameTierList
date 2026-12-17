@@ -78,12 +78,12 @@ public sealed partial class CollectionViewModel : ObservableObject
     private string _summary = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsFiltered), nameof(CanReorder), nameof(FilterSummary), nameof(HasSearchText))]
+    [NotifyPropertyChangedFor(nameof(IsFiltered), nameof(HasViewChanges), nameof(ShowInlineBulkActions), nameof(CanReorder), nameof(FilterSummary), nameof(HasSearchText))]
     [NotifyCanExecuteChangedFor(nameof(MoveUpCommand), nameof(MoveDownCommand), nameof(MoveToTopCommand), nameof(MoveToBottomCommand))]
     private string _searchText = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsFiltered), nameof(CanReorder), nameof(FilterSummary))]
+    [NotifyPropertyChangedFor(nameof(IsFiltered), nameof(HasViewChanges), nameof(ShowInlineBulkActions), nameof(CanReorder), nameof(FilterSummary))]
     [NotifyCanExecuteChangedFor(nameof(MoveUpCommand), nameof(MoveDownCommand), nameof(MoveToTopCommand), nameof(MoveToBottomCommand))]
     private CollectionFilterMode _filterMode = CollectionFilterMode.All;
 
@@ -250,7 +250,10 @@ public sealed partial class CollectionViewModel : ObservableObject
     public string DeckFilter { get => _deckFilter; set => SetDetailFilter(ref _deckFilter, value); }
     public string VrFilter { get => _vrFilter; set => SetDetailFilter(ref _vrFilter, value); }
     public int ActiveDetailFilterCount =>
-        new[] { _kindFilter, _controllerFilter, _deckFilter, _vrFilter }.Count(f => f != FilterOption.AnyValue);
+        ColumnFilterCount + Selected(_inclusionFilter) + Selected(_kindFilter) +
+        Selected(_controllerFilter) + Selected(_deckFilter) + Selected(_vrFilter);
+
+    private static int Selected(string filter) => filter == FilterOption.AnyValue ? 0 : 1;
 
     public bool HasDetailFilters => ActiveDetailFilterCount > 0;
 
@@ -270,7 +273,7 @@ public sealed partial class CollectionViewModel : ObservableObject
 
     public bool IsFiltered => FilterMode != CollectionFilterMode.All || !string.IsNullOrWhiteSpace(SearchText) || HasDetailFilters;
 
-    public bool CanReorder => !IsFiltered && !_project.EditsSuspended;
+    public bool CanReorder => !HasViewChanges && !_project.EditsSuspended;
 
     public bool IsGridView => ViewMode == CollectionViewMode.Grid;
 
@@ -284,7 +287,7 @@ public sealed partial class CollectionViewModel : ObservableObject
     public bool IsNotCompactViewport => CompactViewportLevel == 0;
 
     /// <summary>When narrow (&lt;1000 DIP), Include/Exclude all fold cleanly into the overflow menu so the filter bar stays single-row.</summary>
-    public bool ShowInlineBulkActions => !IsNarrowToolbar;
+    public bool ShowInlineBulkActions => !IsNarrowToolbar && !IsFiltered;
 
     /// <summary>The inline Fetch details button folds into the overflow menu on narrow viewports and gives way to Stop while running.</summary>
     public bool ShowInlineFetchDetails => !IsNarrowToolbar && !IsFetchingDetails;
@@ -350,9 +353,8 @@ public sealed partial class CollectionViewModel : ObservableObject
     public int DesiredThumbnailHeight => ThumbnailLoader.BucketHeight(
         (int)Math.Ceiling((ViewMode == CollectionViewMode.List ? 60.0 : PosterHeight) * _dpiScale));
 
-    public string FilterSummary => IsFiltered
-        ? $"Showing {VisibleCount} of {TotalCount} games ({IncludedCount} included). Filters do not change manual order."
-        : string.Empty;
+    public string FilterSummary => $"{VisibleCount} of {TotalCount} games" +
+        (IsSorted ? $"   ·   {SortLabel}" : "") + "   ·   Manual moves paused";
 
     internal ProjectServices Services => _project.Services;
 
@@ -382,10 +384,10 @@ public sealed partial class CollectionViewModel : ObservableObject
             for (var i = 0; i < collection.Entries.Length; i++)
             {
                 var entry = collection.Entries[i];
-                if (!existing.Remove(entry.Item, out var view))
+                bool added = !existing.Remove(entry.Item, out var view);
+                if (view == null)
                 {
                     view = new EntryViewModel(this, entry.Item);
-                    Entries.Insert(i, view);
                 }
                 else
                 {
@@ -401,6 +403,7 @@ public sealed partial class CollectionViewModel : ObservableObject
                 var broken = asset is not null && _brokenAssets.Contains(asset.Hash);
                 var facts = observed;
                 view.Update(i + 1, entry, state.ResolveTitle(collection, entry), observed.Titles, asset, _coverStatuses.GetValueOrDefault(entry.Item), broken, facts);
+                if (added) Entries.Insert(i, view);
                 if (!view.HasCover)
                 {
                     noCover++;
@@ -419,9 +422,9 @@ public sealed partial class CollectionViewModel : ObservableObject
 
             NoCoverCount = noCover;
             NeedsAttentionCount = attention;
-            if (IsFiltered)
+            if (HasViewChanges)
             {
-                View.Refresh();
+                RefreshRows();
             }
 
             UpdateVisibleCount();
@@ -473,7 +476,7 @@ public sealed partial class CollectionViewModel : ObservableObject
         NeedsAttentionCount = Entries.Count(e => e.NeedsAttention);
         if (FilterMode is CollectionFilterMode.NoCover or CollectionFilterMode.NeedsAttention)
         {
-            View.Refresh();
+            RefreshRows();
         }
 
         UpdateVisibleCount();
@@ -502,9 +505,9 @@ public sealed partial class CollectionViewModel : ObservableObject
     public bool MoveEntryTo(EntryViewModel entry, int targetIndex)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        if (IsFiltered)
+        if (!CanReorder)
         {
-            _project.Status = "Clear search and filters before dragging to change collection order.";
+            _project.Status = "Clear sorting and filters before moving games.";
             return false;
         }
 
@@ -546,7 +549,8 @@ public sealed partial class CollectionViewModel : ObservableObject
             return;
         }
 
-        _kindFilter = _controllerFilter = _deckFilter = _vrFilter = FilterOption.AnyValue;
+        _kindFilter = _controllerFilter = _deckFilter = _vrFilter = _inclusionFilter = FilterOption.AnyValue;
+        TitleFilter = AppIdFilter = SessionsFilter = PlaytimeFilter = "";
         OnDetailFiltersChanged();
     }
 
@@ -649,7 +653,7 @@ public sealed partial class CollectionViewModel : ObservableObject
         var countLabel = IncludedCount == 1 ? "1 game" : $"{IncludedCount} games";
         var note = IncludedCount == 0
             ? "0 games are currently included. You can still create an empty board and update it later, or include games first."
-            : $"Includes {countLabel} in effective collection order (search and filter chips never narrow board membership).";
+            : $"Includes {countLabel} in manual order. Sorting and filters only affect the view.";
         var chosen = _project.App.Dialogs?.PromptText(
             "Create board from included games",
             $"Create a new ranking board from '{Name}'.",
@@ -865,7 +869,7 @@ public sealed partial class CollectionViewModel : ObservableObject
 
     private bool HasSelection() => SelectedEntry is not null && !_project.EditsSuspended;
 
-    private bool CanMoveSelected() => SelectedEntry is not null && !IsFiltered && !_project.EditsSuspended;
+    private bool CanMoveSelected() => SelectedEntry is not null && CanReorder;
 
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private void Rename()
@@ -1048,20 +1052,21 @@ public sealed partial class CollectionViewModel : ObservableObject
 
     partial void OnSearchTextChanged(string value)
     {
-        View.Refresh();
+        RefreshRows();
         UpdateVisibleCount();
         FilterOrSearchChanged?.Invoke(this, EventArgs.Empty);
     }
 
     partial void OnFilterModeChanged(CollectionFilterMode value)
     {
-        View.Refresh();
+        RefreshRows();
         UpdateVisibleCount();
         FilterOrSearchChanged?.Invoke(this, EventArgs.Empty);
     }
 
     partial void OnSelectedEntryChanged(EntryViewModel? value)
     {
+        if (value != null) _hiddenSelection = null;
         var state = _project.Session.Current;
         _loadedOverride = value is not null && state.Collections.TryGetValue(Id, out var c) && c.IndexOf(value.Item) >= 0
             ? c.Entry(value.Item).TitleOverride
@@ -1292,7 +1297,7 @@ public sealed partial class CollectionViewModel : ObservableObject
 
     private void MoveSelected(Func<int, int> target)
     {
-        if (SelectedEntry is not { } entry || IsFiltered)
+        if (SelectedEntry is not { } entry || !CanReorder)
         {
             return;
         }
@@ -1323,7 +1328,7 @@ public sealed partial class CollectionViewModel : ObservableObject
             return true;
         }
 
-        if (HasDetailFilters && !MatchesDetailFilters(entry.Facts))
+        if (HasDetailFilters && (!MatchesColumns(entry) || !MatchesDetailFilters(entry.Facts)))
         {
             return false;
         }
@@ -1373,6 +1378,10 @@ public sealed partial class CollectionViewModel : ObservableObject
     private void OnDetailFiltersChanged()
     {
         NotifyDetailFilterValues();
+        OnPropertyChanged(nameof(InclusionFilter));
+        OnPropertyChanged(nameof(HasViewChanges));
+        OnPropertyChanged(nameof(RangeHint));
+        OnPropertyChanged(nameof(ShowInlineBulkActions));
         OnPropertyChanged(nameof(ActiveDetailFilterCount));
         OnPropertyChanged(nameof(HasDetailFilters));
         OnPropertyChanged(nameof(DetailFiltersLabel));
@@ -1383,7 +1392,7 @@ public sealed partial class CollectionViewModel : ObservableObject
         MoveDownCommand.NotifyCanExecuteChanged();
         MoveToTopCommand.NotifyCanExecuteChanged();
         MoveToBottomCommand.NotifyCanExecuteChanged();
-        View.Refresh();
+        RefreshRows();
         UpdateVisibleCount();
         FilterOrSearchChanged?.Invoke(this, EventArgs.Empty);
     }

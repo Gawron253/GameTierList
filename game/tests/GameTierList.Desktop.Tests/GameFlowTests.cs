@@ -17,7 +17,7 @@ using GameTierList.Infrastructure.Storage;
 
 namespace GameTierList.Desktop.Tests;
 
-public sealed class GameFlowTests
+public sealed partial class GameFlowTests
 {
     private sealed class PageHandler : HttpMessageHandler
     {

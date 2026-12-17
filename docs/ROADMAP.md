@@ -1,6 +1,6 @@
 # GameTierList development plan
 
-**Next up is GT-15**, then offline Steam lookup validation.
+**Next up is GT-04C offline Steam lookup validation.**
 
 The active Windows preview is **0.1.0-preview.1** on `gt-anime-base`. Build [game/GameTierList.slnx](../game/GameTierList.slnx). The [root solution](../GameTierList.slnx) and [GT-05 history](history/ROADMAP.md) are preserved for reference. Its old “next” labels do not schedule work. Keep both data formats separate.
 
@@ -10,7 +10,7 @@ The active Windows preview is **0.1.0-preview.1** on `gt-anime-base`. Build [gam
 | --- | --- | --- |
 | Projects | Create and reopen named projects, switch collections and boards, change theme and density, undo across the project, autosave, retry or discard failed saves. | The preview uses its own project format. |
 | Steam Replay | A link supplies its year. Saved HTML uses **File year**. Review annual rows, totals, classifications and individual checkboxes before creating a collection. | Coverage across years, languages and browser save modes is unverified. |
-| Collections | Grid and list, inspector, title edits, manual order, search, inclusion, cover and device filters, bulk actions and **Games only**. | The list lacks sortable columns and numeric filters. |
+| Collections | Grid and list, inspector, title edits, manual order, search, inclusion, cover and device filters, bulk actions and **Games only**. | Sorting and filters are temporary. Clear both to move games. |
 | Details · GT-04C implemented | Request missing names and portraits from experimental key-free Steam Store, names from Wikidata, or grids from SteamGridDB with a key. Local covers work offline. | Live Steam coverage is unverified. There is no gallery of alternatives yet. |
 | Boards and updates · GT-07 corrected | Multiple independent rankings, editable tiers, keyboard and drag controls, numbered copies and pinned titles and covers. Same-year Replay review and board updates are separate. | Order and annual fact changes are reported separately. |
 | PNG export · GT-06 complete | [Export PNG](../README.md#export-and-back-up) writes a board image with or without Unranked. The inherited renderer fits portraits without stretching them. | As in AnimeTierlist, every game included in the image needs a usable cover. |
@@ -23,7 +23,7 @@ Follow the order below in [the converted app](REUSE.md#integration-map). The IDs
 | Order | Work | Acceptance check |
 | --- | --- | --- |
 | 1 · GT-07 complete | [Correct the Replay update count](#gt-07-replay-update-count) | A reorder alone reports zero changed statistics. Moving two games and changing one session count reports one. |
-| 2 · GT-15 | [Restore column sorting and advanced filters](#gt-15-review-and-sort-games) | Sort sessions and playtime numerically, bulk edit filtered games and restore manual order without changing a board. |
+| 2 · GT-15 complete | [Restore column sorting and advanced filters](#gt-15-review-and-sort-games) | Sort sessions and playtime numerically, bulk edit filtered games and restore manual order without changing a board. |
 | 3 · GT-04C | Validate the existing [Steam names and covers lookup](REPLAY.md#optional-online-details) | Record title and portrait coverage separately, including unresolved games. Use synthetic data and fake HTTP for automated tests. Keep live coverage unverified until separately authorized, non-identifying evidence is available. |
 | 4 · GT-08 | Manual collections and game status | Introduce a stable local game identity and optional platform IDs before adding games without Steam. Plan a versioned upgrade for preview projects. Support Backlog, Playing, Completed, Dropped, replaying and 100% indicators. Confirm matches explicitly. |
 | 5 · GT-09 | Alternate covers | Offer several 2:3 grids, source credit, replacement and restore. Keep SteamGridDB optional. Cancellation or an invalid key must leave the selected cover intact. |
@@ -39,13 +39,9 @@ All 23 focused core and six desktop flow cases passed. Cancelling preserved the 
 
 ## GT-15 Review and sort games
 
-The [collection list](../game/src/GameTierList.Desktop/Views/CollectionView.xaml) has fixed headers and combines play data under the title. Search, type and device filters, checkboxes, **Games only**, **Include shown** and **Exclude shown** already work in a collection. Preserve them.
+The [collection list](../game/src/GameTierList.Desktop/Views/CollectionView.xaml) sorts by title, AppID, inclusion, type, sessions or playtime. Click once for ascending, again for descending, then again to clear. Missing play values stay last. Equal values follow the manual order. Filters support inclusive ranges, comparisons, missing statistics and missing names. View state stays outside project history and storage.
 
-1. In list view, expose sortable title, AppID, inclusion, type, sessions and playtime share. Provide column filters including ranges and missing values.
-2. Keep sorting separate from manual order. Prevent ambiguous drag reordering while sorted or filtered. Clearing filters and sorting must restore the exact manual sequence.
-3. Keep the same selection, title overrides and covers across grid and list views. Bulk actions scoped to visible games must leave hidden games untouched.
-
-**Test before handoff.** Use synthetic games with duplicate titles, missing names, zero and unknown statistics, mixed types and more rows than fit on screen. Check numeric order with 2 and 10, undo, redo, restart and unchanged board pins. Compare narrow and wide layouts. Start with the [existing curation code and checks](REUSE.md#gt-05-behavior-to-integrate).
+All 21 [numeric filter cases](../game/tests/GameTierList.Core.Tests/NumericFilterTests.cs) and two [offscreen column flows](../game/tests/GameTierList.Desktop.Tests/ColumnTests.cs) passed. With 80 synthetic games, 37 matched the combined filters. The checks cover all six headers, 2 versus 10, duplicate names, missing values versus zero, scrolling, selection across views, manual edits, scoped exclusion, undo and redo. Offline reopen preserved the ordered entries, titles, cover and pinned board. Tested at 904 × 530 and 1240 × 820. Native input remains unverified. Next is GT-04C.
 
 ## Optional improvements
 
@@ -69,6 +65,7 @@ Include regression checks for the completed exports. Verify PNG output with and 
 
 | Step | Evidence |
 | --- | --- |
+| GT-07 · `8036e38` | Matched facts by AppID. Three failing reproductions corrected. [Results](#gt-07-replay-update-count). |
 | Source checkpoint | `eccbef2` contains 189 verified tracked inputs from AnimeTierlist main at `4c7bf58`. The unmodified copy built independently. See [reuse](REUSE.md#active-source). |
 | Converted application | `a0233b7` starts with the original project shell, views, sessions and export code. Annual Replay and provider adapters use the GT-05 rules. [Picker](images/conversion-projects.png), [review](images/conversion-review.png), [collection](images/conversion-collection.png) and [board](images/conversion-board.png) are synthetic offscreen renders. |
 | Local build | `fc3e07c` corrects the packaging script. Version 0.1.0-preview.1 is self-contained for Windows x64. All 267 unpacked files matched the ZIP. SHA-256 `E19125949D428C47EB5843C943824C87D9654FB0BE283DC88B40BB836A8E519E`. |

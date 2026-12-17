@@ -26,7 +26,11 @@ Regular games start checked. Demos and playtests start unchecked. Decide whether
 
 ### Find and arrange games
 
-Switch between posters and a list. Search by name or AppID, or filter by type, controller, Steam Deck or VR. **Include shown** and **Exclude shown** act on visible games. **Games only** excludes demos, playtests and unclassified entries across the whole collection. Undo restores those choices. Clear search and filters before dragging to change manual order. Sortable column headers and numeric filters are [planned](docs/ROADMAP.md#gt-15-review-and-sort-games).
+Switch between posters and the list. Click **Title**, **AppID**, **Included**, **Type**, **Sessions** or **Playtime** to sort. Click again to reverse, then once more to return to manual order. **#** always shows manual position. Missing play values stay last.
+
+Open **Filters** to combine title, AppID, inclusion, type, sessions, playtime and device filters with search. Try `2..10` for an inclusive range, `>=5` for a minimum or `?` for a missing name or statistic. Playtime uses percentages. **Include shown** and **Exclude shown** apply to every match, including games offscreen. **Games only** excludes demos, playtests and unclassified entries across the whole collection. Undo restores those choices.
+
+Use **Clear filters** and **Clear sort** before dragging to change order. View changes are temporary. Board creation and exports always use the manual sequence.
 
 ### Rank your games
 

@@ -283,6 +283,11 @@ internal sealed class DesktopHarness : IAsyncDisposable
     {
         var annual = new { game_summary = Enumerable.Range(0,count).Select(n => new
             { appid = 1001 + n, demo = mixed && n == 1, playtest = mixed && n == 3, total_sessions = n, total_playtime_percentagex100 = n * 10 }) };
+        return AnnualPage(annual, count, mixed);
+    }
+
+    public static string AnnualPage(object annual, int count, bool mixed = false)
+    {
         var query = new { queryKey = new object[] { "YIR","Get","synthetic",2026 }, state =
             new { status = "success", data = new { eResult = 1, privacy_state = 3, stats = new { year = 2026, playtime_stats = annual } } } };
         var data = JsonSerializer.Serialize(new { queries = new[] { query } });

@@ -44,6 +44,7 @@ public partial class CollectionView : UserControl
             compactVm.InspectorOpen = false;
         }
 
+        UpdateSortHeaders();
         _attachedViewModel?.SetDpiScale(VisualTreeHelper.GetDpi(this).DpiScaleY);
         SyncCompactViewportDensity();
         ApplyInspectorPlacement();
@@ -85,6 +86,18 @@ public partial class CollectionView : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(CollectionViewModel.ViewMode) && ViewModel is { } vm)
+        {
+            // SelectedItem covers the inspector. Preserve additional Ctrl/Shift selections too.
+            ListBox previous = vm.IsListView ? PosterGrid : EntryList;
+            ListBox next = vm.IsListView ? EntryList : PosterGrid;
+            var selected = previous.SelectedItems.Cast<EntryViewModel>().ToArray();
+            foreach (var item in next.SelectedItems.Cast<EntryViewModel>().Except(selected).ToArray())
+                next.SelectedItems.Remove(item);
+            foreach (var item in selected)
+                if (!next.SelectedItems.Contains(item)) next.SelectedItems.Add(item);
+        }
+        if (e.PropertyName == nameof(CollectionViewModel.SortLabel)) UpdateSortHeaders();
         if (e.PropertyName == nameof(CollectionViewModel.InspectorOpen))
         {
             ApplyInspectorPlacement();
@@ -151,6 +164,8 @@ public partial class CollectionView : UserControl
 
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)
     {
+        // Keep the list and its inspector reachable with several notices open.
+        HeaderScroll.MaxHeight = Math.Max(150, e.NewSize.Height - 159);
         var compact = e.NewSize.Width < 960;
         if (compact != _isCompactWidth)
         {
@@ -172,6 +187,25 @@ public partial class CollectionView : UserControl
         SyncListTitleColumnWidth();
     }
 
+    private void OnSortColumn(object sender, RoutedEventArgs e)
+    {
+        if (sender is GridViewColumnHeader { Tag: GameColumn key }) ViewModel?.SortBy(key);
+    }
+
+    private void UpdateSortHeaders()
+    {
+        if (EntryList.View is not GridView grid) return;
+        foreach (var column in grid.Columns)
+        {
+            if (column.Header is not GridViewColumnHeader { Tag: GameColumn key } header) continue;
+            bool active = ViewModel?.SortColumn == key;
+            header.Content = active ? ViewModel!.SortLabel : key.ToString();
+            header.SetResourceReference(ForegroundProperty, active ? "Brush.AccentText" : "Brush.TextSecondary");
+            System.Windows.Automation.AutomationProperties.SetItemStatus(header,
+                active ? ViewModel!.Descending ? "Descending" : "Ascending" : "Unsorted");
+        }
+    }
+
     private void OnEntryListSizeChanged(object sender, SizeChangedEventArgs e) => SyncListTitleColumnWidth();
 
     private void SyncListTitleColumnWidth()
@@ -181,6 +215,8 @@ public partial class CollectionView : UserControl
             return;
         }
 
+        // The thumbnail and inspector still show cover state on a narrower list.
+        ListStatusColumn.Width = EntryList.ActualWidth >= 842 ? 110 : 0;
         var fixedWidth = 0.0;
         foreach (var column in gridView.Columns)
         {
@@ -196,7 +232,7 @@ public partial class CollectionView : UserControl
             : EntryList.ActualWidth - SystemParameters.VerticalScrollBarWidth - 4;
         // Account for ListViewItem horizontal padding, Border, and GridView header/presenter chrome so horizontal scrolling never triggers.
         const double itemAndHeaderChrome = 24;
-        ListTitleColumn.Width = Math.Max(220, Math.Floor(viewportWidth - fixedWidth - itemAndHeaderChrome));
+        ListTitleColumn.Width = Math.Max(120, Math.Floor(viewportWidth - fixedWidth - itemAndHeaderChrome));
     }
 
     private void SyncCompactViewportDensity(bool widthChanged = true)
@@ -406,7 +442,7 @@ public partial class CollectionView : UserControl
 
     private void OnEntryDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (ViewModel is { SelectedEntry: not null } vm && !vm.InspectorOpen)
+        if (e.OriginalSource is DependencyObject origin && ItemAt(origin) != null && ViewModel is { SelectedEntry: not null } vm && !vm.InspectorOpen)
         {
             vm.ToggleInspectorCommand.Execute(null);
             ApplyInspectorPlacement();
@@ -430,6 +466,7 @@ public partial class CollectionView : UserControl
 
     private void OnListPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (Keyboard.FocusedElement is GridViewColumnHeader) return;
         if (e.Key == Key.Space && Keyboard.Modifiers == ModifierKeys.None && sender is ListBox list && ViewModel is not null)
         {
             var selected = list.SelectedItems.OfType<EntryViewModel>().ToList();
