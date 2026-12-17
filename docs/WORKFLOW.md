@@ -42,7 +42,7 @@ Run the relevant classes after building the corresponding test project, then run
 | Area | Start with | What else to verify |
 | --- | --- | --- |
 | Replay | [Parser and page cases](../game/tests/GameTierList.Infrastructure.Tests/), including failure, link and importer tests | Exact membership and count review, invalid input, no accidental second request. |
-| Curation | [GameFlowTests](../game/tests/GameTierList.Desktop.Tests/GameFlowTests.cs) including GT-15 column cases, plus [NumericFilterTests](../game/tests/GameTierList.Core.Tests/NumericFilterTests.cs) | Filters and sorts affect the view. Compare ordered AppIDs, selections and manual edits on reopen. |
+| Curation | [GameFlowTests](../game/tests/GameTierList.Desktop.Tests/GameFlowTests.cs) including [selection and board order](../game/tests/GameTierList.Desktop.Tests/SelectionOrderTests.cs), plus [NumericFilterTests](../game/tests/GameTierList.Core.Tests/NumericFilterTests.cs) | Compare saved AppIDs with checked Replay rows. Verify filtered order on new boards, confirmed Unranked changes, independent placements and manual collection order on reopen. |
 | Details | ProviderHttpTests, OnlineDetailsTests, SteamStoreTests, SteamGridDbTests, WikidataNamesTests and [SteamLookupFlowTests](../game/tests/GameTierList.Desktop.Tests/SteamLookupFlowTests.cs) | Test delayed replies, cancellation, hidden rows, missing fields, wrong AppID, manual edits and offline reopening. |
 | Ranking and refresh | [BoardTests](../game/tests/GameTierList.Core.Tests/BoardTests.cs), BoardViewKeyboardTests and GameFlowTests | Assert pins, copy numbers and placements across distinct boards after refresh, undo and restart. |
 | Storage and export | [Session tests](../game/tests/GameTierList.Infrastructure.Tests/Session/ProjectSessionTests.cs), [exports](../game/tests/GameTierList.Infrastructure.Tests/Exports/ExportTests.cs) and GameFlowTests | Compare saved state, pixels and files. Add negative archive and interruption cases from the [test inventory](REUSE.md#tests-worth-recovering). |
@@ -53,7 +53,7 @@ Set `$env:GTL_PREVIEW_IMAGES = Join-Path $PWD '../artifacts/game-preview'` befor
 
 The game flow exercises a synthetic annual import, manual selection, lookup, filter, ranking, undo, redo, PNG export, archive import into a new folder and offline reopen at 904 × 530, 1044 × 666 and 1240 × 820. It compares pinned entries and tier placements. Other cases check unclassified rows and count review, declining and accepting updates, Games only with undo, cancellation and late results following a title edit.
 
-GT-15 adds `sorting` and `filtering` renders at 904 × 530 and 1240 × 820. Use `--filter-method 'GameTierList.Desktop.Tests.GameFlowTests.Columns*'` for those cases. For the Steam round trip run `dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-class GameTierList.Desktop.Tests.SteamLookupFlowTests`. The latter uses a fake transport and generated image bytes.
+GT-15 includes `sorting`, `filtering`, `review-selected`, `board-source` and `ordered-tray` renders at 904 × 530 and 1240 × 820. Run the full `GameFlowTests` class for both column and selection cases. For the Steam round trip run `dotnet test --project tests/GameTierList.Desktop.Tests --no-build --filter-class GameTierList.Desktop.Tests.SteamLookupFlowTests`. The latter uses a fake transport and generated image bytes.
 
 ### Storage and compatibility
 

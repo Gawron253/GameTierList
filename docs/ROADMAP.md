@@ -122,7 +122,7 @@ These ideas are unscheduled. They do not block the next feature or release.
 
 ## GT-16 Release verification
 
-| Gate | Preview 6 evidence | Outstanding |
+| Gate | Preview 7 evidence | Outstanding |
 | --- | --- | --- |
 | End-to-end | [Two-window-size tests](../game/tests/GameTierList.Desktop.Tests/ReleaseChecks.cs) use both import paths, separate pending and count decisions, a local title and portrait, two independent boards sharing an AppID and fresh app services after close. | Clean Windows profile without an SDK, native launch and physical interactions. |
 | Desktop | Offscreen WPF checks at 904 × 530 and 1240 × 820, a decision button automation name, stored theme choice, keyboard command routing and library scrolling. | Physical keyboard and mouse focus, assistive technology, mixed scaling, high contrast, native dialogs and drag after scrolling. |
@@ -141,6 +141,8 @@ Include regression checks for the completed exports. Verify PNG output with and 
 
 | Step | Evidence |
 | --- | --- |
+| Preview 7 · `f417971` | [Checked games](images/preview7-review-1240.png), [filtered board selection](images/preview7-board-source-904.png) and [Unranked](images/preview7-board-1240.png). All seven updated README screenshots matched across the focused, full and packaged runs. All 563 offline tests passed. |
+| Package · Preview 7 | ZIP SHA-256 `A0E538681C6A5C6919A682C8224E3FE3E4AD3CAE139316DD3E84173A6CC1A8E0`. Verified all 267 files and 52/52 packaged desktop tests. Preview 6.1 ZIP hash remained unchanged. |
 | Preview 6.1 · `84b4eb2` | [Missing cover](images/preview61-after-lookup-cover-904.png) and [missing title](images/preview61-after-lookup-name-1240.png) after a lookup. Both packaged renders matched the full-suite images. All 10 focused checks passed. After two full runs encountered a Windows file lock during thumbnail cleanup, `2f012e4` isolated the worker tests from parallel file decoding. The precise lock owner was unconfirmed. All 467 infrastructure cases passed three consecutive runs, then the locked single-worker rebuild had zero warnings or errors and 559/559 offline cases passed. |
 | Package · Preview 6.1 | ZIP SHA-256 `EEEE1C7B0DF946D07988F1C28263E050E05F8286E68935690B4010FAC7D33DDB`. Verified all 267 files and 48/48 packaged desktop tests. Preview 6 ZIP hash remained unchanged. |
 | Preview 6 · `c35f0c8` | [Replay search](images/preview6-review-1240.png), [undecided games](images/preview6-review-decisions-904.png) and [20,000 games](images/preview6-limit-games-904.png). Added title and AppID search, type filtering and Alt+D for unresolved rows. Hidden choices survive and a count warning requires separate review. |
