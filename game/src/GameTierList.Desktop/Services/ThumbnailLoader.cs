@@ -11,7 +11,7 @@ namespace GameTierList.Desktop.Services;
 /// Loads frozen thumbnail bitmaps off the dispatcher with bounded concurrency, HiDPI resolution buckets,
 /// and a byte-budgeted most-recently-used cache so large collections stay crisp within bounded memory.
 /// </summary>
-public sealed class ThumbnailLoader : IDisposable
+public sealed class ThumbnailLoader : IAsyncDisposable
 {
     public const int PixelHeight = 160;
     public const int MediumPixelHeight = 240;
@@ -20,7 +20,8 @@ public sealed class ThumbnailLoader : IDisposable
     private const long MaxDecodedBytes = 64L * 1024 * 1024;
 
     private readonly ThumbnailCache _cache;
-    private readonly SemaphoreSlim _gate = new(2, 2);
+    private const int Slots = 2;
+    private readonly SemaphoreSlim _gate = new(Slots, Slots);
     private readonly Lock _lock = new();
     private readonly Dictionary<(AssetHash Hash, int Height), LinkedListNode<CacheEntry>> _index = [];
     private readonly LinkedList<CacheEntry> _recent = new();
@@ -117,8 +118,17 @@ public sealed class ThumbnailLoader : IDisposable
         return (bitmap, decodedBytes);
     }
 
-    /// <summary>Releases the loader's concurrency gate.</summary>
-    public void Dispose() => _gate.Dispose();
+    /// <summary>
+    /// Waits for loads already reading or writing project files, so none are open once this returns. Cancel the
+    /// callers' token first. The slots are kept, so a late request cannot start another load.
+    /// </summary>
+    public async ValueTask DisposeAsync()
+    {
+        for (var slot = 0; slot < Slots; slot++)
+        {
+            await _gate.WaitAsync().ConfigureAwait(false);
+        }
+    }
 
     private bool TryGet((AssetHash Hash, int Height) key, out ImageSource? image)
     {
