@@ -88,7 +88,7 @@ Check game-info, steam-library, GOG-matches and Epic-matches at both widths. Ver
 
 Run `./tools/release/Build-Release.ps1` from the active solution in PowerShell 7. It creates a new self-contained x64 folder and ZIP, includes applicable notices, refuses collisions and uploads nothing. For a revision-stamped package run in a clean source archive of the commit and supply `-Revision` with the full SHA, `-OutputDirectory` with a fresh destination and optional `-PackageSource` with the populated cache path. The preview was built from an archive containing only `game/`. The self-contained desktop test runner used copies of the packaged DLLs in an isolated folder. Verify the executable version, unpacked file hashes, ZIP checksum and absence of project data or credentials before handing it over.
 
-### Verify a committed preview
+### Verify a committed release
 
 From the repository root in PowerShell 7.4 or newer, set the session SDK on PATH, use the cached dependencies and choose a fresh destination. [Test-Preview.ps1](../game/tools/release/Test-Preview.ps1) snapshots the committed game tree, calls the existing package builder, checks version, guide, notices, checksum and every ZIP member, then runs the self-contained desktop tests using copies of the packaged DLLs in a separate folder. Its RID-specific restore only touches the source snapshot. Run only on a trusted local revision. The script leaves all earlier packages alone.
 

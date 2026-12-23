@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Globalization;
 using System.IO.Compression;
 using System.Text.Json;
@@ -19,6 +20,12 @@ namespace GameTierList.Infrastructure.Archives;
 public static class ProjectArchiveImporter
 {
     private const string StagingPrefix = ".gamerankx-import-";
+
+    /// <summary>Far above any value the app writes. The largest is the list of Replay positions in one row.</summary>
+    internal const int MaxValueBytes = 4 * 1024 * 1024;
+
+    /// <summary>Rows across the tables that grow with a project.</summary>
+    internal const long MaxRows = 2_000_000;
 
     /// <summary>Imports into a new project folder, which must not exist yet.</summary>
     public static async Task ImportAsync(string archivePath, string destinationDirectory, ArchiveLimits limits, CancellationToken cancellationToken)
@@ -107,6 +114,7 @@ public static class ProjectArchiveImporter
             throw new ProjectArchiveException("The archive is larger than this release accepts.");
         }
 
+        CheckDirectory(file, limits);
         using var zip = new ZipArchive(file, ZipArchiveMode.Read);
         if (zip.Entries.Count > limits.MaxEntries)
         {
@@ -178,6 +186,44 @@ public static class ProjectArchiveImporter
         }
 
         return assets;
+    }
+
+    /// <summary>
+    /// Bounds the ZIP directory before <see cref="ZipArchive"/> loads all of it into memory. The directory's real extent
+    /// is measured, since the declared entry count can lie. ZIP64 is never needed within the accepted limits.
+    /// </summary>
+    private static void CheckDirectory(FileStream file, ArchiveLimits limits)
+    {
+        const int recordSize = 22;
+        const int directoryBytesPerEntry = 256;
+        var tail = new byte[(int)Math.Min(file.Length, recordSize + ushort.MaxValue)];
+        file.Position = file.Length - tail.Length;
+        file.ReadExactly(tail);
+        file.Position = 0;
+        var at = tail.Length < recordSize ? -1 : tail.AsSpan(0, tail.Length - recordSize + 4).LastIndexOf("PK\x05\x06"u8);
+        if (at < 0)
+        {
+            throw new ProjectArchiveException("The file is not a complete ZIP archive.");
+        }
+
+        var record = tail.AsSpan(at, recordSize);
+        var entries = BinaryPrimitives.ReadUInt16LittleEndian(record[10..]);
+        var start = BinaryPrimitives.ReadUInt32LittleEndian(record[16..]);
+        var end = file.Length - tail.Length + at;
+        if (entries == ushort.MaxValue || start == uint.MaxValue || start > end)
+        {
+            throw new ProjectArchiveException("The archive directory is not supported.");
+        }
+
+        if (entries > limits.MaxEntries)
+        {
+            throw new ProjectArchiveException($"The archive has {entries} entries; at most {limits.MaxEntries} are allowed.");
+        }
+
+        if (end - start > ((long)directoryBytesPerEntry * limits.MaxEntries) + 65_536)
+        {
+            throw new ProjectArchiveException("The archive directory is larger than allowed.");
+        }
     }
 
     private static long CopyBounded(ZipArchiveEntry entry, string target, long limit, ref long total, long totalLimit, CancellationToken cancellationToken)
@@ -303,6 +349,8 @@ public static class ProjectArchiveImporter
             Pooling = false,
         }.ToString());
         connection.Open();
+        // SQLite refuses to load any larger string, blob or row from the untrusted file.
+        SQLitePCL.raw.sqlite3_limit(connection.Handle, SQLitePCL.raw.SQLITE_LIMIT_LENGTH, MaxValueBytes);
         VerifySchemaAndIntegrity(connection, ProjectSchema.Version, ProjectSchema.Create);
         return ProjectReader.Read(connection);
     }
@@ -326,10 +374,16 @@ public static class ProjectArchiveImporter
             throw new ProjectArchiveException($"The archive database schema version {version} is not supported.");
         }
 
-        var meta = Rows(connection, "SELECT key, value FROM project_meta ORDER BY key").ToList();
+        var meta = Rows(connection, "SELECT key, value FROM project_meta ORDER BY key LIMIT 2").ToList();
         if (meta.Count != 1 || meta[0] != ("application", ProjectSchema.ApplicationId))
         {
             throw new ProjectArchiveException("The archive database is not a GameTierList project.");
+        }
+
+        var rows = Convert.ToInt64(Scalar(connection, "SELECT (SELECT count(*) FROM items)+(SELECT count(*) FROM occurrences)+(SELECT count(*) FROM collection_entries)+(SELECT count(*) FROM board_entries)+(SELECT count(*) FROM tiers)"), CultureInfo.InvariantCulture);
+        if (rows > MaxRows)
+        {
+            throw new ProjectArchiveException("The archive database has more rows than this release accepts.");
         }
 
         if (Scalar(connection, "PRAGMA integrity_check") as string != "ok")

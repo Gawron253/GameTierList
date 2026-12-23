@@ -1,7 +1,7 @@
 #requires -Version 7.4
 <#
 .SYNOPSIS
-Build and verify a local Windows preview from a committed game/ tree. No publication.
+Build and verify the Windows release package from a committed game/ tree. No publication.
 .DESCRIPTION
 Requires the session SDK on PATH and a populated package cache. Leaves the source snapshot,
 test runner and synthetic renders in a separate verification folder. Never reuses output.
@@ -19,7 +19,9 @@ $out = [IO.Path]::GetFullPath($OutputDirectory)
 $cache = (Resolve-Path -LiteralPath $PackageSource).Path
 $short = $Revision.Substring(0,7)
 $stage = Join-Path $out "verify-$short"
-$name = "GameTierList-Conversion-$short-win-x64"
+# Name the package after the version recorded in the committed project file.
+$project = [xml](git -C $repo show "${Revision}:game/src/GameTierList.Desktop/GameTierList.Desktop.csproj" | Out-String)
+$name = "GameTierList-$($project.SelectSingleNode('//Version').InnerText)-win-x64"
 $build = Join-Path $out $name
 $archive = "$build.zip"
 $runner = Join-Path $stage 'runtime-tests'

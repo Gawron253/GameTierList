@@ -1009,6 +1009,15 @@ public sealed partial class CollectionViewModel : ObservableObject
             return;
         }
 
+        var uncovered = collection.IncludedEntries.Count(e => e.Cover is null);
+        var covered = collection.IncludedEntries.Count() - uncovered;
+        if (uncovered > 0 && covered > 0 && _project.App.Dialogs?.Confirm("Export the covers you have?",
+            $"{uncovered} of {uncovered + covered} included games {(uncovered == 1 ? "has" : "have")} no cover. Export the other {covered}? The manifest will list what was left out.") != true)
+        {
+            _project.Status = "Covers not exported.";
+            return;
+        }
+
         var baseName = (ProjectFolderName.From(collection.Name) ?? "Covers") + " covers";
         var destination = Path.Combine(parent, baseName);
         for (var n = 2; Directory.Exists(destination) || File.Exists(destination); n++)
@@ -1018,8 +1027,10 @@ public sealed partial class CollectionViewModel : ObservableObject
 
         try
         {
-            var manifest = await SelectedCoverExporter.ExportAsync(collection, e => saved.ResolveTitle(collection, e).Text, saved.Assets, Services.Assets, destination, _project.Lifetime);
-            _project.Status = $"Exported {manifest.Entries.Length} covers to {destination}.";
+            var manifest = await SelectedCoverExporter.ExportAsync(collection, e => saved.ResolveTitle(collection, e).Text, saved.Assets, Services.Assets, destination,
+                skipMissing: uncovered > 0, _project.Lifetime);
+            _project.Status = $"Exported {manifest.Entries.Length} covers to {destination}." +
+                (manifest.Skipped.IsEmpty ? "" : $" {manifest.Skipped.Length} without a cover left out.");
         }
         catch (ExportException ex)
         {

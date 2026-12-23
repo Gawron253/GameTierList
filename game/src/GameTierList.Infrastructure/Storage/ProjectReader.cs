@@ -36,7 +36,7 @@ internal static class ProjectReader
             if (rows.Count == 0 && data != null && ReplayStorage.Read(data) is { } selection)
                 selections.Add(id, selection);
             rows.Add(new SourceOccurrence(games[r.GetString(2)], r.GetInt32(1), facts, NullableString(r, 4), r.GetBoolean(5),
-                r.IsDBNull(6) ? default : JsonSerializer.Deserialize<ImmutableArray<YearRecord>>((byte[])r.GetValue(6)), NullableString(r, 7)));
+                r.IsDBNull(6) ? default : ReadYears((byte[])r.GetValue(6)), NullableString(r, 7)));
         }
 
         foreach (var r in Rows(c, "SELECT id,year,played,manual,reviewed,combined,library FROM snapshots"))
@@ -50,6 +50,18 @@ internal static class ProjectReader
         }
 
         return snapshots.ToImmutable();
+    }
+
+    // Reject empty records row by row. They decode to far more memory than they occupy in the file.
+    private static ImmutableArray<YearRecord> ReadYears(byte[] data)
+    {
+        var years = JsonSerializer.Deserialize<ImmutableArray<YearRecord>>(data);
+        if (!years.IsDefault && years.Any(y => y?.Play is null || y.SourceName is null))
+        {
+            throw new InvalidDataException("Invalid annual record.");
+        }
+
+        return years;
     }
 
     private static ImmutableDictionary<AssetHash, AssetRecord> ReadAssets(SqliteConnection c)

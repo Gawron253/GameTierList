@@ -1,103 +1,103 @@
+<div align="center">
+
+<img src="docs/images/icon.png" alt="" width="96" height="96">
+
 # GameTierList
 
-Turn your Steam Replay into tier boards on Windows. The app uses AnimeTierlist's project picker, collections and ranking controls. Your changes save automatically and you can continue offline.
+**Turn your Steam Replay into a tier list, on Windows.**
 
-**Preview 7 for Windows x64** saves only the games you check and starts a board in your chosen collection order. Extract the whole app ZIP to a new writable folder. Create a project or import a copy of a v4 `.gamerankx` project. Leave older formats and AnimeTierlist projects in their original apps.
+Import the games you played this year, find their covers and rank them on as many boards as you like. Your projects stay on your computer.
 
-If you downloaded the repository source, follow the [Windows build instructions](docs/WORKFLOW.md#local-setup) and [create a portable app ZIP](docs/WORKFLOW.md#verify-a-committed-preview).
+[![Latest release](https://img.shields.io/github/v/release/Gawron253/GameTierList)](https://github.com/Gawron253/GameTierList/releases/latest)
+[![CI](https://github.com/Gawron253/GameTierList/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Gawron253/GameTierList/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Platform: Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078D4)
 
-## Try it
+[Install](#install) · [Quick start](#quick-start) · [User guide](docs/GUIDE.md) · [Privacy](#privacy) · [Build](#build-from-source)
 
-Run **GameTierList.exe**. Enter a project name such as **My games** and choose **Create**. You can keep multiple years and boards in one project. You won't need to choose a file for each collection.
+<img src="docs/images/preview7-board-1240.png" alt="A tier board with games ranked in S, A and B tiers and more games waiting in Unranked">
 
-![Project picker](docs/images/conversion-projects.png)
+</div>
 
-### Start without Steam
+> [!NOTE]
+> The screenshots use invented games and generated covers. In the app you see your own games.
 
-Choose **Manual collection**, give it a name and add games by title. An optional Steam AppID lets you request details later. Confirm the ID yourself. Adding a game sends nothing to Steam. Repeated titles stay separate and duplicate AppIDs are blocked in the same collection.
+## Features
 
-Select a game and open the inspector with **F4**. Set Backlog, Playing, Completed or Dropped, or leave status unset. Replaying and 100% are independent. Use **Filters** to find those games. Progress is specific to the collection.
+- **Import from Steam Replay** with a public link or a saved HTML page. The game count is checked against the one Steam shows.
+- **Start without Steam** by adding games by hand, or import a Steam, GOG or Epic library from a JSON file.
+- **Find names and covers** from Steam without a key, or use Wikidata, SteamGridDB or your own images.
+- **Sort and filter** by playtime, sessions, status, device and more, then start a board in that order.
+- **Rank** by dragging or with the keyboard. Tiers are editable and every change can be undone.
+- **Combine years** and compare how much you played each game.
+- **Export** a board as PNG, a folder of covers, or the whole project as a backup.
 
-[Manual collection and progress](docs/images/preview4-manual-games-1240.png)
+## Install
 
-### Review a Replay
+You need 64-bit Windows 10 or 11. There is no installer and you do not need .NET.
 
-Search by title or AppID, or select a type. **Undecided** (Alt+D) clears those filters and shows every game waiting for a choice. After the last decision the full list returns. Only your choices affect inclusion. Count review remains separate.
+1. Download the `win-x64.zip` file from the [latest release](https://github.com/Gawron253/GameTierList/releases/latest).
+2. Extract the whole ZIP to a folder you can write to, such as `Documents\GameTierList`.
+3. Run **GameTierList.exe**.
 
-### Import a library and inspect game details
+The app is not code-signed, so Windows SmartScreen may warn you the first time. To check the download, compare its hash with the `.sha256` file in the release:
 
-**New collection → Import library** reads one UTF-8 JSON file offline. Use **File examples** to copy a sample. Steam accepts a saved GetOwnedGames response. GOG and Epic use GameTierList's own interchange format. The app does not connect to your accounts or read launcher caches. A file can only show the games listed in it. Maximum 20,000 games and 16 MiB.
+```powershell
+Get-FileHash .\GameTierList-0.1.0-win-x64.zip
+```
 
-Search by name or ID. Clear a checkbox to leave a game out. Hidden checked games still count. **Create collection** imports the selected games in file order with no play history. GOG and Epic games default to **Keep separate**. For an identical title already in your project, choose a Steam AppID only after checking the edition. This enables Steam lookups. The original collection stays unchanged.
+**Updating:** projects are stored in `GameTierListDataV4` next to the app. Close the app and copy that folder into the new version's folder.
 
-In the inspector choose **Game details & links**. **Look up Steam details** sends one AppID to Steam for a missing overview. Choose **Apply** to keep it offline. Steam release and year played are different. Retry incomplete Steam details to fill gaps. Add genres, engine, HDR and ultrawide yourself. Combined collections copy the newest notes and prefer a dated Steam release when available. The three website buttons open in your browser and send the AppID to that site. Steam screenshots stay on the store page.
+## Quick start
 
-[Game details](docs/images/preview5-game-info-904.png) · [Steam library](docs/images/preview5-steam-library-904.png) · [GOG editions](docs/images/preview5-GOG-matches-1240.png) · [Epic editions](docs/images/preview5-Epic-matches-904.png)
+1. Open your [Steam Replay](https://store.steampowered.com/replay/), choose **Share** and copy the public link.
+2. In GameTierList, create a project, paste the link and choose **Import games**.
+3. Check the list and choose **Create collection**. Demos and playtests start unchecked.
+4. Choose **Find names & covers**, then **Start lookup**.
+5. Choose **Create board** and drag games into tiers, or select a game and press a tier number.
+6. Choose **Export PNG** to share the result.
 
-### Import your games
+If the link does not work, save the Replay page as HTML in your browser and import the file. The [user guide](docs/GUIDE.md) covers everything else.
 
-Paste a public Steam Replay link and choose **Import games**. The link supplies the year. Leave **Games Played** blank unless you want to compare a number from the original page. To use a saved page offline, set **File year** and choose **Saved HTML**.
+## Privacy
 
-Regular games start checked. Demos and playtests start unchecked. Toggle **Skip demos & playtests** to hide both types and uncheck them together. Turning it off restores their previous checks. Decide each unclassified row separately.
+There is no account, telemetry or background traffic. The app goes online only when you ask it to:
 
-**Create collection** saves only checked games, including checked rows hidden by search or the type filter. Unchecked games stay out of the project and lookup requests. You can add them later through **Update from Replay**. The count warning still checks the full year. If you typed a number that conflicts with the headline, check or clear it and import again.
+| You choose | What is sent |
+| --- | --- |
+| **Import games** | A request for the Replay link you pasted. The link is not saved. |
+| **Start lookup** | The Steam AppIDs of games with missing details, to the service you picked. Steam also receives your Windows region if a game is limited to certain countries. |
+| **Look up Steam details** | One AppID, to Steam. |
+| A website button | Your browser opens the game's page on Steam, SteamDB or PCGamingWiki. |
 
-![Replay review with one game unchecked](docs/images/preview7-review-1240.png)
+A SteamGridDB key is sent only to SteamGridDB and is never saved. Exported projects contain your play history, so share them with care. See [how Replay import and lookups work](docs/REPLAY.md).
 
-[See how to resolve undecided games](docs/images/preview7-review-decisions-904.png)
+## Known limits
 
-### Find names and covers
+- Steam can change the Replay page or its store service at any time, which would break import or lookup until the app is updated.
+- Import has been checked with a real 2026 Replay in English. Other years and languages are less tested.
+- GOG and Epic libraries need a JSON file in the app's own format. The app cannot sign in to a store.
 
-**Find names & covers** opens a separate lookup. Only **Start lookup** sends missing AppIDs, including hidden and excluded rows, to the chosen provider. Steam Store is experimental and needs no Steam installation or key. Wikidata supplies names only. SteamGridDB requires your own key. You can also edit names and choose local cover images. See [privacy and limits](docs/REPLAY.md#optional-online-details).
+## Build from source
 
-![Game collection with inspector](docs/images/preview7-collection-1240.png)
+You need Windows x64 and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
-In the inspector, **Choose cover** previews local images before **Use cover** saves your selection. For a missing portrait, choose Steam Store or SteamGridDB, then **Start lookup**. SteamGridDB can return three options. To try online alternatives when a cover already exists, confirm **Keep backup and clear**. **Restore original** works offline. A board keeps its pinned image until you review **Update**.
+```powershell
+git clone https://github.com/Gawron253/GameTierList.git
+cd GameTierList/game
+dotnet build GameTierList.slnx
+dotnet test --solution GameTierList.slnx
+dotnet run --project src/GameTierList.Desktop
+```
 
-[Portrait choices](docs/images/preview4-cover-choices-904.png)
+The current app is in [`game/`](game/). The `src/`, `tests/` and `GameTierList.slnx` at the top level are an [earlier version](docs/history/README.md) kept for reference.
 
-### Combine years
+## Contributing
 
-Choose **New collection → Combine years**, select at least two Replay collections and review the match counts. Steam AppID determines matches. The copy uses the first available name and cover in source order. Inclusion carries over if any source includes the game. Progress starts unset. Changes to a source do not update this copy.
+Bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [roadmap](docs/ROADMAP.md). Please report security problems [privately](SECURITY.md).
 
-Use **Year totals** to compare the sources and select a game to see each year's sessions, playtime share and devices. An em dash means unknown. Overlapping sources stay separate. Playtime percentages are never added across years.
+## License
 
-[Select years](docs/images/preview4-choose-years-904.png) · [Inspect annual statistics](docs/images/preview4-year-stats-1240.png)
+GameTierList is released under the [MIT License](LICENSE). The download also contains the .NET runtime and other components under their own terms, including Microsoft licenses for six Windows libraries. See the [third-party notices](game/THIRD_PARTY_NOTICES.md).
 
-### Find and arrange games
-
-Use **Sort** in either view for title, AppID, status or inclusion. Replay collections also offer type, sessions and playtime. Choose the same key again to reverse the order, then once more to clear it. List headers still work. **#** always shows manual position. Missing play values stay last.
-
-Open **Filters** to combine title, AppID, inclusion, type, sessions, playtime and device filters with search. Try `2..10` for an inclusive range, `>=5` for a minimum or `?` for a missing name or statistic. Playtime uses percentages. **Include shown** and **Exclude shown** apply to every match, including games offscreen. **Games only** excludes demos, playtests and unclassified entries across the whole collection. Undo restores those choices.
-
-Clear filters and sorting before dragging to change manual order. Unchecking a game **after** creation keeps it in the collection but leaves it off new boards. Collection cover exports still use manual order.
-
-[Sorted list](docs/images/preview7-sorting-1240.png) · [Combined filters](docs/images/preview7-filtering-904.png) · [See which games will go on the board](docs/images/preview7-board-source-904.png)
-
-### Rank your games
-
-**Create board** puts the visible, included games into Unranked in the order shown. For example, filter to Completed and choose **Playtime** twice to rank your most-played finished games first. To keep the other included games too, check the option to append them in manual order.
-
-On an existing board, choose **Use collection order** in Unranked and confirm. Matching games come first. The rest keep their relative order. No game is added or removed, and ranked cards stay in place. Undo reverses this change. Each board remembers its order after you clear the filters or restart the app.
-
-Drag a game into a tier or select it and press a tier number. **0** returns it to Unranked. **F1** shows the shortcuts.
-
-Each board keeps its own titles, covers and placements. Use **Update from Replay** on the collection to review a newer copy of the same year. Use **Update** on a board to bring in collection changes, including missing covers. A change to one board leaves the others alone.
-
-![Tier board with Use collection order in Unranked](docs/images/preview7-board-1240.png)
-
-### Save and reopen a collection
-
-Changes save inside the project. Wait for **Saved**, then choose **Close project**. Select the same project in this copy of GameTierList and choose **Open** to resume offline.
-
-## Export and back up
-
-- **Export PNG** saves a picture of your board. Include Unranked if you want it in the picture. Every game in the picture needs a usable cover. If export is blocked, add the missing art in the collection, then choose **Update** on the board and fill missing covers.
-- **Export covers** saves the included games' images in collection order with a manifest recording source credit and the SteamGridDB grid ID when available. Filters do not change the export. All included covers must be available.
-- **Export project** creates a portable `.gamerankx` backup. Use **Import project** on the start screen to open a separate copy. Keep backups private. They can contain play records, excluded games and artwork.
-
-The app stores projects under `GameTierListDataV4/game-projects` beside the executable by default. Keep the entire data folder or export a project before switching builds.
-
-## Development
-
-Start from `main` and build [game/GameTierList.slnx](game/GameTierList.slnx) using the [development workflow](docs/WORKFLOW.md#conversion-checks). The solution at the repository root belongs to [the archived GT-05 app](docs/history/README.md). See the [active roadmap](docs/ROADMAP.md), [integration map](docs/REUSE.md) and [portable guide](game/README.md). Guide images use synthetic games and artwork. The automated checks use simulated services. Live coverage is still unverified.
+GameTierList is an independent project based on [AnimeTierlist](https://github.com/Gawron253/AnimeTierlist). It is not affiliated with or endorsed by Valve, SteamGridDB, GOG, Epic Games or Wikimedia. Game names and artwork belong to their owners.

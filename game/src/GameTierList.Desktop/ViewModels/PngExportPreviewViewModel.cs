@@ -20,6 +20,10 @@ public sealed partial class PngExportPreviewViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ExcludeUnranked), nameof(ScopeSummary), nameof(DimensionsText), nameof(HasBlockers), nameof(CanContinue), nameof(BlockerSummary))]
     private bool _includeUnranked;
 
+    /// <summary>Draws the title in place of the art for games that have no cover. Off until the user picks it.</summary>
+    [ObservableProperty]
+    private bool _useTitleTiles;
+
     /// <summary>Creates a PNG export preview for <paramref name="board"/> with live dimension and cover checks.</summary>
     public PngExportPreviewViewModel(
         BoardState board,
@@ -72,7 +76,16 @@ public sealed partial class PngExportPreviewViewModel : ObservableObject
 
     public bool HasBlockers => MissingOrBrokenInScope.Count > 0 || ExceedsPixelLimit;
 
-    public bool CanOpenUpdateBoard => MissingOrBrokenInScope.Count > 0;
+    /// <summary>Games in scope that never had a cover. Damaged files are not counted.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUncovered), nameof(TitleTilesLabel))]
+    private int _uncoveredCount;
+
+    public bool HasUncovered => UncoveredCount > 0;
+
+    public string TitleTilesLabel => $"Show a title tile for {UncoveredCount} {(UncoveredCount == 1 ? "game" : "games")} without a cover";
+
+    public bool CanOpenUpdateBoard => HasUncovered || MissingOrBrokenInScope.Count > 0;
 
     /// <summary>Set when the user chooses the recovery shortcut to open the Board Update dialog from the preview.</summary>
     public bool OpenUpdateBoardRequested { get; private set; }
@@ -85,10 +98,12 @@ public sealed partial class PngExportPreviewViewModel : ObservableObject
     public string BlockerSummary => ExceedsPixelLimit
         ? "This scope exceeds the 40,000,000-pixel PNG safety limit. Export tiers without unranked games, or split the board."
         : MissingOrBrokenInScope.Count > 0
-            ? $"{MissingOrBrokenInScope.Count} {(MissingOrBrokenInScope.Count == 1 ? "game in this scope has" : "games in this scope have")} a missing or damaged cover. Repair covers, move affected games to Unranked and choose Tiers only, or update the board before exporting."
-            : "All covers in this scope are intact and ready to export.";
+            ? $"{MissingOrBrokenInScope.Count} {(MissingOrBrokenInScope.Count == 1 ? "game in this scope has" : "games in this scope have")} a missing or damaged cover. Use title tiles for games without a cover, repair damaged covers, move affected games to Unranked and choose Tiers only, or update the board before exporting."
+            : HasUncovered ? "Ready to export with title tiles." : "All covers in this scope are intact and ready to export.";
 
     partial void OnIncludeUnrankedChanged(bool value) => Recompute();
+
+    partial void OnUseTitleTilesChanged(bool value) => Recompute();
 
     private void Recompute()
     {
@@ -98,8 +113,14 @@ public sealed partial class PngExportPreviewViewModel : ObservableObject
         DimensionsText = $"{layout.Width.ToString("N0", CultureInfo.InvariantCulture)} × {layout.Height.ToString("N0", CultureInfo.InvariantCulture)} px";
 
         MissingOrBrokenInScope.Clear();
+        UncoveredCount = layout.Cells.Count(c => c.Cover is null);
         foreach (var cell in layout.Cells)
         {
+            if (UseTitleTiles && cell.Cover is null)
+            {
+                continue;
+            }
+
             var label = cell.CopyNumber > 1 ? $"{cell.Title} #{cell.CopyNumber} [{cell.Item}]" : $"{cell.Title} [{cell.Item}]";
             if (cell.Cover is not { } hash || !_assets.ContainsKey(hash))
             {

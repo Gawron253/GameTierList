@@ -29,10 +29,10 @@ public sealed class SteamStoreTests
         }
     }
 
-    private static OnlineDetails Client(Func<Uri, CancellationToken, Task<HttpResponseMessage>> send) =>
+    private static OnlineDetails Client(Func<Uri, CancellationToken, Task<HttpResponseMessage>> send, string? region = null) =>
         new(_ => throw new InvalidOperationException(), _ => throw new InvalidOperationException(),
             () => new Handler(send), new(TimeProvider.System, TimeSpan.Zero),
-            b => b is [42] ? new Cover(new byte[Cover.ByteCount]) : throw new InvalidDataException());
+            b => b is [42] ? new Cover(new byte[Cover.ByteCount]) : throw new InvalidDataException(), region);
 
     private static Task<HttpResponseMessage> Json(params object[] items) => Task.FromResult(new HttpResponseMessage
     {
@@ -78,6 +78,57 @@ public sealed class SteamStoreTests
         Assert.Null(result.Results[0].Cover);
         Assert.Null(result.Results[1].Title);
         Assert.NotNull(result.Results[1].Cover);
+    }
+
+    private static readonly object RegionLocked = new { appid = 7, id = 7, item_type = 0, success = 15, visible = false,
+        unvailable_for_country_restriction = true, name = "Seven" };
+
+    [Fact]
+    public async Task RegionalEditionIsRequestedOnceMoreFromTheHomeCountryWithOnlyItsOwnId()
+    {
+        var queries = new List<string>();
+        var service = Client((uri, _) =>
+        {
+            if (!uri.AbsoluteUri.StartsWith(Api, StringComparison.Ordinal)) return Image(42);
+            queries.Add(Uri.UnescapeDataString(uri.AbsoluteUri[Api.Length..]));
+            return queries.Count == 1 ? Json(RegionLocked, new { appid = 9, success = 15, visible = false }, new { appid = 3, name = "Three", success = 1 })
+                : Json(Item());
+        }, region: "PL");
+        var result = await service.FindAsync([new(3, true, false), new(7, true, true), new(9, true, false)], Mode, null, null, Token);
+        Assert.Equal(2, queries.Count);
+        Assert.Contains("\"country_code\":\"US\"", queries[0], StringComparison.Ordinal);
+        Assert.Equal("""{"ids":[{"appid":7}],"context":{"language":"english","country_code":"PL","steam_realm":1},"data_request":{"include_assets":true}}""", queries[1]);
+        Assert.Equal<uint>([3, 7], result.Results.Select(r => r.AppId));
+        Assert.Equal("Seven", result.Results[1].Title);
+        Assert.NotNull(result.Results[1].Cover);
+        Assert.Equal(1, result.Unresolved);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("US")]
+    public async Task RegionalEditionStaysUnresolvedWithoutAnotherCountry(string? region)
+    {
+        int calls = 0;
+        var service = Client((_, _) => { calls++; return Json(RegionLocked); }, region);
+        var result = await service.FindAsync([new(7, true, true)], Mode, null, null, Token);
+        Assert.Equal(1, calls);
+        Assert.Empty(result.Results);
+        Assert.Equal(LookupIssue.Missing, result.Issue);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task FailedRegionalRequestKeepsTheFirstResults(HttpStatusCode status)
+    {
+        int calls = 0;
+        var service = Client((_, _) => ++calls == 1 ? Json(RegionLocked, new { appid = 3, name = "Three", success = 1 })
+            : Task.FromResult(new HttpResponseMessage(status)), region: "PL");
+        var result = await service.FindAsync([new(3, true, false), new(7, true, true)], Mode, null, null, Token);
+        Assert.Equal(2, calls);
+        Assert.Equal("Three", Assert.Single(result.Results).Title);
+        Assert.Equal(1, result.Unresolved);
     }
 
     [Theory]

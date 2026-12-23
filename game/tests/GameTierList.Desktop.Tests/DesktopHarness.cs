@@ -119,6 +119,15 @@ internal sealed class FakeDialogs : IDialogService
     /// <summary>Optional test hook executed when <see cref="ShowBoardEntryDetails"/> is called.</summary>
     public Action<BoardEntryDetailsViewModel>? InspectEntryDetails { get; set; }
 
+    /// <summary>Adjusts the PNG export options as the dialog would. The default accepts them unchanged.</summary>
+    public Action<PngExportPreviewViewModel>? ReviewPng { get; set; }
+
+    public bool ShowPngExportOptions(PngExportPreviewViewModel preview)
+    {
+        ReviewPng?.Invoke(preview);
+        return true;
+    }
+
     public bool OpenGameLink(Uri destination) { OpenedUrls.Add(destination); return true; }
     public List<Uri> OpenedUrls { get; } = [];
 

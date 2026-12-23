@@ -47,6 +47,7 @@ public static class BoardPngExporter
     private const float TitleLineHeight = 18;
     private const float LabelSize = 22;
     private const float LabelLineHeight = 28;
+    internal static readonly SKColor TileColor = new(0x36, 0x41, 0x57);
 
     /// <summary>Computes the deterministic layout. Missing covers still get a box; validation happens on export.</summary>
     public static BoardPngLayout Layout(BoardState board, bool includeUnranked, int width = DefaultWidth)
@@ -107,7 +108,14 @@ public static class BoardPngExporter
     /// Validates every in-scope cover, checks the output size, renders, and installs the PNG atomically. On any
     /// failure no final file is written and an existing destination is untouched.
     /// </summary>
-    public static async Task ExportAsync(BoardState board, IReadOnlyDictionary<AssetHash, AssetRecord> assets, AssetStore store, string destinationFile, bool includeUnranked, bool replaceExisting, CancellationToken cancellationToken)
+    public static Task ExportAsync(BoardState board, IReadOnlyDictionary<AssetHash, AssetRecord> assets, AssetStore store, string destinationFile, bool includeUnranked, bool replaceExisting, CancellationToken cancellationToken) =>
+        ExportAsync(board, assets, store, destinationFile, includeUnranked, replaceExisting, titleTiles: false, cancellationToken);
+
+    /// <summary>
+    /// As above. With <paramref name="titleTiles"/>, a game that never had a cover is drawn as a tile with its title.
+    /// A pinned cover whose file is missing or damaged still stops the export.
+    /// </summary>
+    public static async Task ExportAsync(BoardState board, IReadOnlyDictionary<AssetHash, AssetRecord> assets, AssetStore store, string destinationFile, bool includeUnranked, bool replaceExisting, bool titleTiles, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(board);
         ArgumentNullException.ThrowIfNull(assets);
@@ -129,6 +137,11 @@ public static class BoardPngExporter
         var affected = ImmutableArray.CreateBuilder<string>();
         foreach (var cell in layout.Cells)
         {
+            if (titleTiles && cell.Cover is null)
+            {
+                continue;
+            }
+
             var tag = cell.CopyNumber > 1 ? $"{cell.Title} #{cell.CopyNumber} [{cell.Item}]" : $"{cell.Title} [{cell.Item}]";
             if (cell.Cover is not { } hash || !assets.TryGetValue(hash, out var record))
             {
@@ -154,7 +167,7 @@ public static class BoardPngExporter
         if (affected.Count > 0)
         {
             throw new ExportException(
-                "These games in the export have no usable cover, so no PNG was written. Fetch covers to restore exact originals, update the board to fill missing covers, " +
+                "These games in the export have no usable cover, so no PNG was written. Use title tiles for games without a cover, fetch covers to restore exact originals, update the board to fill missing covers, " +
                 "move the games to Unranked and export without it, or exclude them and remove them through a reviewed board update.",
                 affected.ToImmutable());
         }
@@ -220,14 +233,21 @@ public static class BoardPngExporter
                 foreach (var cell in row.Cells)
                 {
                     canvas.DrawRect(Rect(cell.CoverBox), placeholder);
-                    var hash = cell.Cover!.Value;
-                    if (!images.TryGetValue(hash, out var image))
+                    if (cell.Cover is { } hash)
                     {
-                        image = SKImage.FromEncodedData(covers[hash]) ?? throw new ExportException($"The cover of '{cell.Title}' could not be decoded.");
-                        images[hash] = image;
+                        if (!images.TryGetValue(hash, out var image))
+                        {
+                            image = SKImage.FromEncodedData(covers[hash]) ?? throw new ExportException($"The cover of '{cell.Title}' could not be decoded.");
+                            images[hash] = image;
+                        }
+
+                        canvas.DrawImage(image, Rect(Letterbox(image.Width, image.Height, cell.CoverBox)), new SKSamplingOptions(SKCubicResampler.Mitchell));
+                    }
+                    else
+                    {
+                        DrawTitleTile(canvas, text, cell);
                     }
 
-                    canvas.DrawImage(image, Rect(Letterbox(image.Width, image.Height, cell.CoverBox)), new SKSamplingOptions(SKCubicResampler.Mitchell));
                     if (cell.CopyNumber > 1)
                     {
                         DrawCopyBadge(canvas, text, cell.CoverBox, cell.CopyNumber);
@@ -251,6 +271,32 @@ public static class BoardPngExporter
         using var snapshot = surface.Snapshot();
         using var data = snapshot.Encode(SKEncodedImageFormat.Png, 100) ?? throw new ExportException("The PNG could not be encoded.");
         return data.ToArray();
+    }
+
+    /// <summary>Fills the cover box with a plain tile carrying the title, shortened to fit.</summary>
+    private static void DrawTitleTile(SKCanvas canvas, TextSet text, LayoutCell cell)
+    {
+        const float size = 15;
+        const float lineHeight = 20;
+        const float inset = 8;
+        var box = cell.CoverBox;
+        using var fill = new SKPaint { Color = TileColor };
+        using var paint = new SKPaint { Color = SKColors.White, IsAntialias = true };
+        canvas.DrawRect(Rect(box), fill);
+
+        var lines = text.Wrap(cell.Title, box.Width - (2 * inset), size, bold: true);
+        var room = (int)((box.Height - (2 * inset)) / lineHeight);
+        if (lines.Count > room)
+        {
+            lines = [.. lines.Take(room - 1), "…"];
+        }
+
+        var top = box.Y + ((box.Height - (lines.Count * lineHeight)) / 2);
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var x = box.X + ((box.Width - text.Measure(lines[i], size, bold: true)) / 2);
+            text.Draw(canvas, lines[i], x, top + size + (i * lineHeight), size, paint, bold: true);
+        }
     }
 
     /// <summary>Draws a big bold red copy number centered in front of a duplicated cover with a crisp dark outline.</summary>

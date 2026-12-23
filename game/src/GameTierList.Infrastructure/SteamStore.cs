@@ -7,8 +7,9 @@ namespace GameTierList.Infrastructure;
 
 // Experimental, user-initiated Store Browse. The service is not listed in
 // Valve's public reference. See docs/REUSE.md for protocol sources and limits.
-internal sealed partial class SteamStore(IProviderHttp http, Func<byte[], Cover> decode)
+internal sealed partial class SteamStore(IProviderHttp http, Func<byte[], Cover> decode, string? region = null)
 {
+    private const string DefaultCountry = "US";
     internal const int BatchSize = 20;
     private const string Api = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=";
     private const string Cdn = "https://shared.akamai.steamstatic.com/store_item_assets/";
@@ -36,13 +37,37 @@ internal sealed partial class SteamStore(IProviderHttp http, Func<byte[], Cover>
         return Destination().IsMatch(url) ? new Uri(url) : null;
     }
 
+    // Two-letter country from Windows, or null for a world or numeric region.
+    internal static string? HomeCountry()
+    {
+        try
+        {
+            string code = RegionInfo.CurrentRegion.TwoLetterISORegionName;
+            return code.Length == 2 && code.All(char.IsAsciiLetterUpper) ? code : null;
+        }
+        catch (ArgumentException) { return null; }
+    }
+
     public async Task<Reply> BrowseAsync(DetailRequest[] batch, CancellationToken token, bool overview = false)
     {
         if (batch.Length is 0 or > BatchSize || batch.Any(r => r.AppId == 0)) throw new ArgumentException("Invalid batch.");
+        var blocked = new HashSet<uint>();
+        var reply = await BrowseAsync(batch, DefaultCountry, blocked, overview, token).ConfigureAwait(false);
+        if (blocked.Count == 0 || region is null or DefaultCountry) return reply;
+
+        // Some editions are listed only in their own countries. Ask once for just those IDs.
+        // If that fails, keep the first results and leave the restricted games unresolved.
+        var local = await BrowseAsync([.. batch.Where(r => blocked.Contains(r.AppId))], region, [], overview, token).ConfigureAwait(false);
+        foreach (var (id, item) in local.Items) reply.Items.TryAdd(id, item);
+        return reply;
+    }
+
+    private async Task<Reply> BrowseAsync(DetailRequest[] batch, string country, HashSet<uint> blocked, bool overview, CancellationToken token)
+    {
         var payload = JsonSerializer.Serialize(new
         {
             ids = batch.Select(r => new { appid = r.AppId }),
-            context = new { language = "english", country_code = "US", steam_realm = 1 },
+            context = new { language = "english", country_code = country, steam_realm = 1 },
             data_request = overview ? (object)new { include_basic_info = true, include_release = true } : new { include_assets = batch.Any(r => r.NeedCover) }
         });
         var reply = await http.GetAsync(new Uri(Api + Uri.EscapeDataString(payload)), "application/json",
@@ -70,12 +95,19 @@ internal sealed partial class SteamStore(IProviderHttp http, Func<byte[], Cover>
                 if (!seen.Add(id) || !Matches(row, "id", id) || !Matches(row, "item_type", 0))
                 {
                     items.Remove(id);
+                    blocked.Remove(id);
                     issue = LookupIssue.InvalidResponse;
                     continue;
                 }
                 if (!row.TryGetProperty("success", out var success) || success.ValueKind != JsonValueKind.Number ||
                     !success.TryGetInt32(out int code) || code != 1 ||
-                    (row.TryGetProperty("visible", out var visible) && visible.ValueKind != JsonValueKind.True)) continue;
+                    (row.TryGetProperty("visible", out var visible) && visible.ValueKind != JsonValueKind.True))
+                {
+                    // Steam's own spelling.
+                    if (row.TryGetProperty("unvailable_for_country_restriction", out var restricted) &&
+                        restricted.ValueKind == JsonValueKind.True) blocked.Add(id);
+                    continue;
+                }
 
                 var name = request.NeedTitle ? Text(row, "name")?.Trim() : null;
                 if (name != null && !CollectionSnapshot.IsValidTitle(name)) name = null;

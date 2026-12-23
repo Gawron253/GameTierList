@@ -11,21 +11,23 @@ public sealed class OnlineDetails : IOnlineDetails
     private readonly Func<HttpMessageHandler> createHandler;
     private readonly ProviderPacing pacing;
     private readonly Func<byte[], Cover>? decodeSteam;
+    private readonly string? region;
     private int running;
     private readonly Dictionary<DetailsProvider, uint> resumeAt = [];
 
     public OnlineDetails(Func<byte[], Cover> decode, Func<byte[], Cover> decodeSteam) : this(
         http => new WikidataNames(http), http => new SteamGridDb(http, decode),
-        ReplayImporter.CreateHandler, new ProviderPacing(TimeProvider.System, TimeSpan.FromMilliseconds(500)), decodeSteam) { }
+        ReplayImporter.CreateHandler, new ProviderPacing(TimeProvider.System, TimeSpan.FromMilliseconds(500)), decodeSteam, SteamStore.HomeCountry()) { }
 
     internal OnlineDetails(Func<IProviderHttp, INameSource> names, Func<IProviderHttp, IGridSource> grids,
-        Func<HttpMessageHandler> handler, ProviderPacing pacing, Func<byte[], Cover>? decodeSteam = null)
+        Func<HttpMessageHandler> handler, ProviderPacing pacing, Func<byte[], Cover>? decodeSteam = null, string? region = null)
     {
         createNames = names;
         createGrids = grids;
         createHandler = handler;
         this.pacing = pacing;
         this.decodeSteam = decodeSteam;
+        this.region = region;
     }
 
     public async Task<StoreOverview?> OverviewAsync(uint appId, CancellationToken token)
@@ -35,7 +37,7 @@ public sealed class OnlineDetails : IOnlineDetails
         try
         {
             using var http = new ProviderHttp(createHandler(), pacing, TimeSpan.FromSeconds(15));
-            var store = new SteamStore(http, _ => throw new InvalidOperationException());
+            var store = new SteamStore(http, _ => throw new InvalidOperationException(), region);
             var reply = await store.BrowseAsync([new(appId, false, false)], token, overview: true).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
             return reply.Issue == LookupIssue.None ? reply.Items.GetValueOrDefault(appId)?.Overview : null;
@@ -103,7 +105,7 @@ public sealed class OnlineDetails : IOnlineDetails
             {
                 if (provider == DetailsProvider.Steam)
                 {
-                    var store = new SteamStore(http, decodeSteam ?? throw new InvalidOperationException());
+                    var store = new SteamStore(http, decodeSteam ?? throw new InvalidOperationException(), region);
                     foreach (var chunk in pending.Chunk(SteamStore.BatchSize))
                     {
                         current = chunk[0].AppId;

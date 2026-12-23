@@ -713,7 +713,8 @@ public sealed partial class BoardViewModel : ObservableObject
 
         try
         {
-            await BoardPngExporter.ExportAsync(preflightBoard, preflightSaved.Assets, Services.Assets, choice.Path, IncludeUnrankedInPng, choice.ReplaceExisting, _project.Lifetime);
+            await BoardPngExporter.ExportAsync(preflightBoard, preflightSaved.Assets, Services.Assets, choice.Path, IncludeUnrankedInPng, choice.ReplaceExisting,
+                preview.UseTitleTiles, _project.Lifetime);
             _project.Status = $"Exported '{preflightBoard.Name}' ({scope}) to {choice.Path}.";
         }
         catch (ExportException ex)

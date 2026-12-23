@@ -1,6 +1,6 @@
 # Steam Replay and game details
 
-Use [the converted Windows app](../README.md) for this workflow. The [GT-05 reference](history/REPLAY.md) preserves the earlier schema investigation and observations. Its standalone files, setup screens and Steam folder scanner belong to the earlier build.
+Use [the converted Windows app](GUIDE.md) for this workflow. The [GT-05 reference](history/REPLAY.md) preserves the earlier schema investigation and observations. Its standalone files, setup screens and Steam folder scanner belong to the earlier build.
 
 ## Import from a shared link
 
@@ -41,7 +41,7 @@ Inside a collection choose **Find names & covers**. Opening this panel makes no 
 
 | Service | Current behavior |
 | --- | --- |
-| [Steam Store](../game/src/GameTierList.Infrastructure/SteamStore.cs) | Default, experimental and key-free. Requests names and library portraits in batches of up to 20 AppIDs. Validates returned paths, including hashed paths, against the expected AppID and Steam CDN. [Protocol and limitations](REUSE.md#steam-store-browse). |
+| [Steam Store](../game/src/GameTierList.Infrastructure/SteamStore.cs) | Default, experimental and key-free. Requests names and library portraits in batches of up to 20 AppIDs. Validates returned paths, including hashed paths, against the expected AppID and Steam CDN. Asks as a US customer first. For AppIDs that Steam marks as country-restricted, sends one more request per batch with only those IDs and the two-letter Windows region. [Protocol and limitations](REUSE.md#steam-store-browse). |
 | [Wikidata](../game/src/GameTierList.Infrastructure/WikidataNames.cs) | No key. Names only. Ambiguous matches can remain unresolved. |
 | [SteamGridDB](../game/src/GameTierList.Infrastructure/SteamGridDb.cs) | Optional personal key, sent only to that provider's API. The collection clears the key field at lookup start. The image CDN receives no key. The inspector can display the selected grid number. In **Choose cover**, an explicit lookup can offer up to three distinct validated portraits for an uncovered Steam game. |
 
@@ -49,7 +49,7 @@ Inside a collection choose **Find names & covers**. Opening this panel makes no 
 
 **Manual and local games.** Only entries with a Steam AppID are eligible. No request is made for a local-only title. The picker never sends a current image, title or progress. **Keep backup and clear** is a separate confirmation before looking up a previously covered game. A cancelled lookup can be followed by **Restore original** offline.
 
-**Offline fallback.** Set a custom title or choose a PNG or JPEG up to 8 MiB in the inspector. The app normalizes cover pixels to 200 × 300 and stores images as project assets. A missing cover does not prevent ranking. [Export rules](../README.md#export-and-back-up) are stricter.
+**Offline fallback.** Set a custom title or choose a PNG or JPEG up to 8 MiB in the inspector. The app normalizes cover pixels to 200 × 300 and stores images as project assets. A missing cover does not prevent ranking. [Export rules](GUIDE.md#export-and-back-up) are stricter.
 
 ## Reviewed updates
 
@@ -69,7 +69,7 @@ A new combined snapshot copies separate source rows for each matching Steam AppI
 
 ## Verification limits
 
-[Offline tests](WORKFLOW.md#conversion-checks) use synthetic pages and mock services. They cannot establish real title and portrait coverage, access rules, localized counts, omitted flags, treatment of playtests, older years, browser save modes, or service availability. The [earlier observations](history/REPLAY.md#follow-up-compatibility-and-metadata) are historical. Record any separately authorized compatibility evidence as non-identifying outcomes, never as a personal Replay fixture.
+[Offline tests](WORKFLOW.md#conversion-checks) use synthetic pages and mock services. They cannot establish real title and portrait coverage, access rules, localized counts, omitted flags, treatment of playtests, older years, browser save modes, or service availability. An authorized check on 23 December 2026 used one real English 2026 Replay. The regular game count matched the headline, demos were flagged and no row was undecided. Steam resolved every name and portrait once the regional lookup was added. Wikidata named 55 of 57. This is one account and one region. The [earlier observations](history/REPLAY.md#follow-up-compatibility-and-metadata) are historical. Record any separately authorized compatibility evidence as non-identifying outcomes, never as a personal Replay fixture.
 
 ## Separate library and game information actions
 
