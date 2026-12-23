@@ -1,27 +1,27 @@
 # GameTierList development plan
 
-**Preview 7 saves only checked Replay games and lets the collection view set the order for Unranked.** Desktop and clean-profile checks remain open. Live compatibility still needs separate authorization.
+**Version 0.1.0 is the first public release.** It adds regional Steam covers, title tiles in PNG exports, partial cover exports and tighter limits on imported project archives.
 
-The active Windows preview is **0.1.0-preview.7**. Start from `main` and build [game/GameTierList.slnx](../game/GameTierList.slnx). Preview 7 includes the Preview 6.1 fixes. The [root solution](../GameTierList.slnx) and [GT-05 history](history/ROADMAP.md) are preserved for reference. Its old “next” labels do not schedule work. Keep both data formats separate.
+Start from `main` and build [game/GameTierList.slnx](../game/GameTierList.slnx). The [root solution](../GameTierList.slnx) and [GT-05 history](history/ROADMAP.md) are preserved for reference. Its old “next” labels do not schedule work. Keep both data formats separate.
 
-**Next priority** is [GT-16 desktop verification](#gt-16-release-verification). Try the packaged app in a clean Windows profile. Exercise Replay selection, filtered board creation, ranking, undo, reopening and PNG export with real mouse and keyboard input. The [verification record](#verification-record) distinguishes automated results from the remaining checks.
+**Next priority** is the rest of [GT-16](#gt-16-release-verification): physical mouse and keyboard input, assistive technology, mixed scaling and a clean Windows profile. The [verification record](#verification-record) separates checked results from what remains.
 
-## What the preview already does
+## What the app does
 
 | Area | Available today | Current limits |
 | --- | --- | --- |
 | Projects | Create and reopen named projects, switch collections and boards, change theme and density, undo across the project, autosave, retry or discard failed saves. | Only the current v4 format can be opened or imported. |
-| Steam Replay | Detect the year from a link or set **File year** for HTML. Skip demos and playtests together. Save only checked games after reviewing the annual count and unresolved rows. | Coverage across years, languages and browser save modes is unverified. |
+| Steam Replay | Detect the year from a link or set **File year** for HTML. Skip demos and playtests together. Save only checked games after reviewing the annual count and unresolved rows. | Checked with one real English 2026 Replay. Other years, languages and browser save modes are unverified. |
 | Manual collections · GT-08 | Title-only games, confirmed AppIDs, scoped status and independent replaying and 100% flags. | Typed IDs are user-confirmed. Matching never uses titles. |
 | Portraits · GT-09 | Preview local images and explicit online options, restore one original offline. | New online requests require missing art. |
 | Combined years · GT-10 | Independent combined copies, year filter, per-source totals and game statistics. | Source changes require recombining. Steam release dates depend on a separate lookup. |
 | Library files · GT-13 and GT-14 | Review Steam, GOG or Epic JSON, search by title or ID, omit entries and explicitly link matching editions. | File-based only. No account sync or IGDB integration. |
 | Game information · GT-12 | Fixed AppID links, staged Steam overview and dated technical notes. | Browser screenshots only. Technical notes are personal. |
 | Collections | Sort and filter in the grid or list. Use the displayed order for a new board or explicitly reorder Unranked on an existing board. | The board saves its order. Clear sorting and filters to drag collection entries manually. |
-| Details · GT-04C implemented | Request missing names and portraits from experimental key-free Steam Store, names from Wikidata, or grids from SteamGridDB with a key. Local covers work offline. | Live Steam coverage is unverified. Gallery results depend on the selected provider. |
+| Details · GT-04C implemented | Request missing names and portraits from experimental key-free Steam Store, names from Wikidata, or grids from SteamGridDB with a key. Local covers work offline. | Steam covered all 57 games in one live check. Gallery results depend on the selected provider. |
 | Boards and updates · GT-07 corrected | Multiple independent rankings, editable tiers, keyboard and drag controls, numbered copies and pinned titles and covers. Same-year Replay review and board updates are separate. | Order and annual fact changes are reported separately. |
-| PNG export · GT-06 complete | [Export PNG](../README.md#export-and-back-up) writes a board image with or without Unranked. The inherited renderer fits portraits without stretching them. | As in AnimeTierlist, every game included in the image needs a usable cover. |
-| Project and cover exports · GT-11 complete | Export and import portable `.gamerankx` projects. Export numbered covers with a manifest. | Import creates a new project. Cover export requires all included images. |
+| PNG export · GT-06 complete | [Export PNG](GUIDE.md#export-and-back-up) writes a board image with or without Unranked. The inherited renderer fits portraits without stretching them. | Games without a cover need the title tile option. A damaged cover file blocks the export. |
+| Project and cover exports · GT-11 complete | Export and import portable `.gamerankx` projects. Export numbered covers with a manifest. | Import creates a new project. Cover export asks before leaving out games without a cover and lists them in the manifest. |
 
 ## Development sequence
 
@@ -117,21 +117,20 @@ The two [offscreen cases](../game/tests/GameTierList.Desktop.Tests/GameInfoTests
 
 These ideas are unscheduled. They do not block the next feature or release.
 
-- Allow a title placeholder in a PNG when artwork is missing. Keep strict cover validation as the default.
 - Display the provider-specific AppID count before lookup, including hidden and excluded games. Show missing titles and covers separately and offer a retry for gaps.
 - Show old and new play values per game in the update preview.
 - Preview which play history, excluded games and artwork will travel with a project archive.
 
 ## GT-16 Release verification
 
-| Gate | Preview 7 evidence | Outstanding |
+| Gate | Evidence | Outstanding |
 | --- | --- | --- |
 | End-to-end | [Two-window-size tests](../game/tests/GameTierList.Desktop.Tests/ReleaseChecks.cs) use both import paths, separate pending and count decisions, a local title and portrait, two independent boards sharing an AppID and fresh app services after close. | Clean Windows profile without an SDK, native launch and physical interactions. |
 | Desktop | Offscreen WPF checks at 904 × 530 and 1240 × 820, a decision button automation name, stored theme choice, keyboard command routing and library scrolling. | Physical keyboard and mouse focus, assistive technology, mixed scaling, high contrast, native dialogs and drag after scrolling. |
 | Recovery | [Two worker terminations](../game/tests/GameTierList.Infrastructure.Tests/RecoveryTests.cs) at an open transaction and after durable commit. The tests compare the expected revision twice, verify SQLite integrity, foreign keys, recorded assets and concurrent access. Session and desktop tests cover queued writes, close, retry and discard. | Machine power loss and physical disk faults untested. |
 | Transfer | [16 transfer cases](../game/tests/GameTierList.Infrastructure.Tests/TransferTests.cs) and [12 export cases](../game/tests/GameTierList.Infrastructure.Tests/Exports/ExportTests.cs) include invalid paths, damaged and oversized archives, cancellation, collisions, exact assets, both PNG scopes, Unicode and copies. Empty manifest members now fail cleanly. The selected-cover manifest is v3 with source credit and optional grid ID. | Native dialogs and power loss during publication untested. |
 | Compatibility | Synthetic files and fake HTTP only. Project and archive v4 retained. | Account access, real providers, service terms and artwork rights remain outside automated checks. |
-| Packaging | See the [verification record](#verification-record) and [verification script](WORKFLOW.md#verify-a-committed-preview). | No external distribution. |
+| Packaging | See the [verification record](#verification-record) and [verification script](WORKFLOW.md#verify-a-committed-release). | The app is not code-signed. |
 
 Before wider distribution, run the [release checklist](WORKFLOW.md#release-checks) on the candidate build. Record clean-profile, physical input, scaling, accessibility, save recovery and package checks. Publishing is a separate decision.
 
@@ -143,6 +142,8 @@ Include regression checks for the completed exports. Verify PNG output with and 
 
 | Step | Evidence |
 | --- | --- |
+| Live check · 0.1.0 | Owner-authorized, non-identifying results from one real 2026 Replay on 23 December 2026. Import took 3 HTTP requests. The 57 regular games matched the headline, and 7 demos started unchecked. The first lookup found 56 of 57 portraits. The gap was an edition Steam lists only in some countries, now covered by the regional lookup. A second run found 57 of 57 names and portraits. Board order, undo, both PNG scopes, cover export, archive round trip and reopening matched. Wikidata named 55 of 57. SteamGridDB was not tested. |
+| Astra review · 0.1.0 | GPT-6.3 Astra read the source before release. It found no exploitable path traversal, redirect escape, process launch or key disclosure. It asked for memory limits on imported archives. The importer now bounds the ZIP directory before loading it, caps every SQLite value at 4 MiB and total rows at 2 million, and rejects empty annual records. |
 | Preview 7 · `f417971` | [Checked games](images/preview7-review-1240.png), [filtered board selection](images/preview7-board-source-904.png) and [Unranked](images/preview7-board-1240.png). All seven updated README screenshots matched across the focused, full and packaged runs. All 563 offline tests passed. |
 | Package · Preview 7 | ZIP SHA-256 `A0E538681C6A5C6919A682C8224E3FE3E4AD3CAE139316DD3E84173A6CC1A8E0`. Verified all 267 files and 52/52 packaged desktop tests. Preview 6.1 ZIP hash remained unchanged. |
 | Preview 6.1 · `84b4eb2` | [Missing cover](images/preview61-after-lookup-cover-904.png) and [missing title](images/preview61-after-lookup-name-1240.png) after a lookup. Both packaged renders matched the full-suite images. All 10 focused checks passed. After two full runs encountered a Windows file lock during thumbnail cleanup, `2f012e4` isolated the worker tests from parallel file decoding. The precise lock owner was unconfirmed. All 467 infrastructure cases passed three consecutive runs, then the locked single-worker rebuild had zero warnings or errors and 559/559 offline cases passed. |

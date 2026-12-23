@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using GameTierList.Infrastructure.Archives;
 using GameTierList.Infrastructure.Storage;
+using Microsoft.Data.Sqlite;
 
 namespace GameTierList.Infrastructure.Tests;
 
@@ -101,6 +102,8 @@ public sealed class TransferTests(TransferFixture fixture) : IClassFixture<Trans
     [InlineData("manifest size")]
     [InlineData("database size")]
     [InlineData("expanded size")]
+    [InlineData("oversized value")]
+    [InlineData("empty year records")]
     public async Task RejectsDamagedOrOversizedTransferWithoutInstallation(string variant)
     {
         var limits = ArchiveLimits.Default;
@@ -140,6 +143,12 @@ public sealed class TransferTests(TransferFixture fixture) : IClassFixture<Trans
                 case "manifest size": limits = limits with { MaxManifestBytes = manifest.Length - 1 }; break;
                 case "database size": limits = limits with { MaxDatabaseBytes = db.Length - 1 }; break;
                 case "expanded size": limits = limits with { MaxTotalBytes = zip.Entries.Sum(x => x.Length) - 1 }; break;
+                case "oversized value":
+                    EditDatabase(db, $"UPDATE occurrences SET annual_records=zeroblob({ProjectArchiveImporter.MaxValueBytes + 1}) WHERE ordinal=0");
+                    break;
+                case "empty year records":
+                    EditDatabase(db, "UPDATE occurrences SET annual_records=CAST('[{},{}]' AS BLOB) WHERE ordinal=0");
+                    break;
                 case "truncated": break;
                 default: throw new ArgumentOutOfRangeException(nameof(variant));
             }
@@ -150,8 +159,49 @@ public sealed class TransferTests(TransferFixture fixture) : IClassFixture<Trans
             stream.SetLength(stream.Length / 2);
         }
         string before = Hash(FileName);
-        await Assert.ThrowsAsync<ProjectArchiveException>(() => ProjectArchiveImporter.ImportAsync(FileName, Target, limits, Ct));
+        var error = await Assert.ThrowsAsync<ProjectArchiveException>(() => ProjectArchiveImporter.ImportAsync(FileName, Target, limits, Ct));
+        if (variant == "oversized value") Assert.Contains("too big", error.Message, StringComparison.Ordinal);
+        if (variant == "empty year records") Assert.Contains("annual record", error.Message, StringComparison.Ordinal);
         Assert.Equal(FileName, Assert.Single(_root.GetFileSystemInfos()).FullName);
         Assert.Equal(before, Hash(FileName));
+    }
+
+    [Theory]
+    [InlineData(false, "entries")]
+    [InlineData(true, "directory")]
+    public async Task ZipDirectoryIsBoundedBeforeItIsLoadedEvenWhenItsCountLies(bool lie, string reason)
+    {
+        using (var zip = ZipFile.Open(FileName, ZipArchiveMode.Create))
+            for (int i = 0; i < 2000; i++) zip.CreateEntry($"assets/{i:D64}.png");
+        if (lie)
+        {
+            using var stream = File.OpenWrite(FileName);
+            stream.Position = stream.Length - 14;
+            stream.Write([2, 0, 2, 0]);
+        }
+        var error = await Assert.ThrowsAsync<ProjectArchiveException>(() =>
+            ProjectArchiveImporter.ImportAsync(FileName, Target, ArchiveLimits.Default with { MaxEntries = 100 }, Ct));
+        Assert.Contains(reason, error.Message, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(Target));
+    }
+
+    private void EditDatabase(ZipArchiveEntry entry, string sql)
+    {
+        var path = Path.Combine(_root.FullName, "edit.sqlite");
+        using (var file = File.Create(path)) using (var source = entry.Open()) source.CopyTo(file);
+        using (var connection = new SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            Assert.Equal(1, command.ExecuteNonQuery());
+        }
+        using (var target = entry.Open())
+        {
+            target.SetLength(0);
+            using var file = File.OpenRead(path);
+            file.CopyTo(target);
+        }
+        File.Delete(path);
     }
 }

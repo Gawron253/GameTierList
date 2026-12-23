@@ -84,6 +84,72 @@ public sealed class ExportTests : IDisposable
     }
 
     [Fact]
+    public async Task Png_title_tiles_replace_only_covers_that_never_existed()
+    {
+        var board = await BoardAsync(3, ranked: [(0, [1, 2, 3])], missingCover: [2]);
+        await BoardPngExporter.ExportAsync(board, _assets, _store, Out("tiles.png"), includeUnranked: false, replaceExisting: false, titleTiles: true, Ct);
+
+        using (var bitmap = SKBitmap.Decode(Out("tiles.png")))
+        {
+            var cells = BoardPngExporter.Layout(board, includeUnranked: false).Rows[0].Cells;
+            SKColor Corner(LayoutCell cell) => bitmap.GetPixel((int)cell.CoverBox.X + 3, (int)(cell.CoverBox.Y + (cell.CoverBox.Height / 2)));
+            Assert.Equal(BoardPngExporter.TileColor, Corner(cells[1]));
+            Assert.True(Near(_colors[cells[0].Item], Corner(cells[0])));
+            var box = cells[1].CoverBox;
+            var white = 0;
+            for (var y = (int)box.Y; y < box.Bottom; y++)
+            for (var x = (int)box.X; x < box.Right; x++)
+            {
+                if (bitmap.GetPixel(x, y) == SKColors.White) white++;
+            }
+
+            Assert.InRange(white, 20, 5000);
+        }
+
+        File.WriteAllBytes(_store.PathOf(_assets[board.Entries.Single(e => e.Item.SteamId!.Value == 3).PinnedCover!.Value]), [1, 2, 3]);
+        var error = await Assert.ThrowsAsync<ExportException>(() => BoardPngExporter.ExportAsync(board, _assets, _store, Out("damaged.png"), includeUnranked: false, replaceExisting: false, titleTiles: true, Ct));
+        Assert.Equal(["Title 3 [3] (cover file missing or damaged)"], error.Affected);
+        Assert.False(File.Exists(Out("damaged.png")));
+    }
+
+    [Fact]
+    public async Task Png_title_tiles_keep_very_long_titles_inside_the_cover_box()
+    {
+        var title = string.Join(' ', Enumerable.Repeat("Interminable 完結編", 30));
+        var entries = ImmutableArray.Create(new BoardEntry(new GameId(1), title, null));
+        var board = new BoardState(BoardId.New(), CollectionId.New(), "Long", BoardOperations.DefaultTiers(), entries, ImmutableDictionary<TierId, ImmutableArray<BoardEntryKey>>.Empty);
+        await BoardPngExporter.ExportAsync(board, _assets, _store, Out("long.png"), includeUnranked: true, replaceExisting: false, titleTiles: true, Ct);
+        using var bitmap = SKBitmap.Decode(Out("long.png"));
+        var box = Assert.Single(BoardPngExporter.Layout(board, includeUnranked: true).Cells).CoverBox;
+        for (var x = (int)box.X + 1; x < box.Right - 1; x++)
+        {
+            Assert.Equal(BoardPngExporter.TileColor, bitmap.GetPixel(x, (int)box.Y + 3));
+            Assert.Equal(BoardPngExporter.TileColor, bitmap.GetPixel(x, (int)box.Bottom - 3));
+        }
+    }
+
+    [Fact]
+    public async Task Selected_covers_can_leave_out_games_without_a_cover_and_say_so()
+    {
+        var collection = await CollectionAsync(4, include: [1, 2, 3, 4], missingCover: [2]);
+        var manifest = await SelectedCoverExporter.ExportAsync(collection, e => $"Title {e.Item.SteamId!.Value}", _assets, _store, Out("partial"), skipMissing: true, Ct);
+        Assert.Equal([1, 3, 4], manifest.Entries.Select(e => e.Order));
+        Assert.Equal(["0001 Title 1 [1].jpg", "0003 Title 3 [3].jpg", "0004 Title 4 [4].jpg", "manifest.json"],
+            Directory.EnumerateFiles(Out("partial")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        using (var json = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(Out("partial"), SelectedCoverExporter.ManifestFile))))
+        {
+            var skipped = Assert.Single(json.RootElement.GetProperty("skipped").EnumerateArray());
+            Assert.Equal((2, 2, "Title 2"), (skipped.GetProperty("order").GetInt32(), skipped.GetProperty("steamAppId").GetInt32(), skipped.GetProperty("title").GetString()));
+        }
+
+        File.WriteAllBytes(_store.PathOf(_assets[collection.Entries[3].Cover!.Asset]), [1, 2, 3]);
+        await Assert.ThrowsAsync<ExportException>(() => SelectedCoverExporter.ExportAsync(collection, e => "t", _assets, _store, Out("damaged"), skipMissing: true, Ct));
+        var none = await CollectionAsync(2, include: [1, 2], missingCover: [1, 2]);
+        await Assert.ThrowsAsync<ExportException>(() => SelectedCoverExporter.ExportAsync(none, e => "t", _assets, _store, Out("none"), skipMissing: true, Ct));
+        Assert.False(Directory.Exists(Out("damaged")) || Directory.Exists(Out("none")));
+    }
+
+    [Fact]
     public async Task Png_refuses_an_existing_file_unless_replacement_was_chosen()
     {
         var board = await BoardAsync(1, ranked: [(0, [1])]);

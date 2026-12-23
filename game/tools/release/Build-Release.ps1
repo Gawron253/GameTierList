@@ -54,7 +54,6 @@ $version = (Select-Xml -Path $project -XPath '//Version').Node.InnerText
 if (-not $version) { throw 'The desktop project has no <Version>.' }
 
 $name = "GameTierList-$version-win-x64"
-if ($Revision) { $name = "GameTierList-Conversion-$($Revision.Substring(0,7))-win-x64" }
 $out = if ($OutputDirectory) { [IO.Path]::GetFullPath($OutputDirectory) } else { Join-Path $root 'out' }
 $stage = Join-Path $out $name
 $zip = Join-Path $out "$name.zip"

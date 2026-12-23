@@ -11,7 +11,11 @@ namespace GameTierList.Infrastructure.Exports;
 public sealed record SelectedCoverManifestEntry(int Order, Guid LocalId, uint? SteamAppId, string Title, string AssetHash, string File,
     string Credit, long? SteamGridId);
 
-public sealed record SelectedCoverManifest(string Format, int Version, string Collection, ImmutableArray<SelectedCoverManifestEntry> Entries);
+/// <summary>An included game left out of the export because it has no cover. <see cref="Order"/> is its collection position.</summary>
+public sealed record SkippedCover(int Order, uint? SteamAppId, string Title);
+
+public sealed record SelectedCoverManifest(string Format, int Version, string Collection, ImmutableArray<SelectedCoverManifestEntry> Entries,
+    ImmutableArray<SkippedCover> Skipped);
 
 /// <summary>
 /// Exports the covers of a collection's included games, in effective collection order, into a new folder with a
@@ -30,12 +34,26 @@ public static class SelectedCoverExporter
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
+    public static Task<SelectedCoverManifest> ExportAsync(
+        CollectionState collection,
+        Func<CollectionEntry, string> resolveTitle,
+        IReadOnlyDictionary<AssetHash, AssetRecord> assets,
+        AssetStore store,
+        string destinationDirectory,
+        CancellationToken cancellationToken) =>
+        ExportAsync(collection, resolveTitle, assets, store, destinationDirectory, skipMissing: false, cancellationToken);
+
+    /// <summary>
+    /// With <paramref name="skipMissing"/>, games that never had a cover are listed in the manifest instead of stopping
+    /// the export. The remaining files keep their collection positions. A damaged cover file still stops it.
+    /// </summary>
     public static async Task<SelectedCoverManifest> ExportAsync(
         CollectionState collection,
         Func<CollectionEntry, string> resolveTitle,
         IReadOnlyDictionary<AssetHash, AssetRecord> assets,
         AssetStore store,
         string destinationDirectory,
+        bool skipMissing,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(collection);
@@ -56,6 +74,11 @@ public static class SelectedCoverExporter
             throw new ExportException("No games are included in this collection, so there is nothing to export.");
         }
 
+        if (skipMissing && included.All(e => e.Cover is null))
+        {
+            throw new ExportException("None of the included games has a cover, so there is nothing to export.");
+        }
+
         var staging = Path.Combine(parent, $".{Path.GetFileName(destination)}.staging-{Guid.NewGuid().ToString("N")[..8]}");
         var titles = included.Select(resolveTitle).ToList();
         var records = included.Select(e => e.Cover is { } c && assets.TryGetValue(c.Asset, out var r) ? r : null).ToList();
@@ -68,6 +91,11 @@ public static class SelectedCoverExporter
             Directory.CreateDirectory(staging);
             for (var i = 0; i < included.Count; i++)
             {
+                if (skipMissing && included[i].Cover is null)
+                {
+                    continue;
+                }
+
                 if (records[i] is not { } record)
                 {
                     affected.Add($"{titles[i]} [{included[i].Item}] (no cover)");
@@ -93,8 +121,11 @@ public static class SelectedCoverExporter
             }
 
             var manifest = new SelectedCoverManifest("gametierlist.selected-covers", 3, collection.Name,
-                included.Select((e, i) => new SelectedCoverManifestEntry(i + 1, e.Item.LocalId, e.Item.SteamId, titles[i], records[i]!.Hash.Value, names[i],
-                    e.Cover!.Credit, e.Cover.GridId)).ToImmutableArray());
+                included.Select((e, i) => (Entry: e, Index: i)).Where(x => x.Entry.Cover is not null)
+                    .Select(x => new SelectedCoverManifestEntry(x.Index + 1, x.Entry.Item.LocalId, x.Entry.Item.SteamId, titles[x.Index],
+                        records[x.Index]!.Hash.Value, names[x.Index], x.Entry.Cover!.Credit, x.Entry.Cover.GridId)).ToImmutableArray(),
+                included.Select((e, i) => (Entry: e, Index: i)).Where(x => x.Entry.Cover is null)
+                    .Select(x => new SkippedCover(x.Index + 1, x.Entry.Item.SteamId, titles[x.Index])).ToImmutableArray());
             await WriteAsync(Path.Combine(staging, ManifestFile), JsonSerializer.SerializeToUtf8Bytes(manifest, Json), cancellationToken).ConfigureAwait(false);
             if (Directory.Exists(destination) || File.Exists(destination))
             {

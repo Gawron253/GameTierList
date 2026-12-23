@@ -44,6 +44,8 @@
                                  Content="Tiers only (omit Unranked section)" />
                     <TextBlock Style="{StaticResource Text.BodyStrong}" Text="{Binding ScopeSummary}" />
                     <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding DimensionsText}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                    <CheckBox IsChecked="{Binding UseTitleTiles}" Content="{Binding TitleTilesLabel}" Margin="0,10,0,0"
+                              Visibility="{Binding HasUncovered, Converter={StaticResource Visible}}" />
                 </StackPanel>
             </Border>
 

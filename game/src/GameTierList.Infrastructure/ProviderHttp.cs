@@ -11,6 +11,7 @@ internal sealed class ProviderHttp : IProviderHttp, IDisposable
     private readonly HttpMessageInvoker transport;
     private readonly ProviderPacing pacing;
     private readonly TimeSpan timeout;
+    private const string UserAgent = "GameTierList (Windows desktop; interactive Steam AppID lookup)";
     private const int JsonLimit = 1024 * 1024;
     private const int ImageLimit = 8 * 1024 * 1024;
     private long remaining = 128L * 1024 * 1024;
@@ -49,7 +50,7 @@ internal sealed class ProviderHttp : IProviderHttp, IDisposable
 
         using var request = new HttpRequestMessage(HttpMethod.Get, uri) { VersionPolicy = HttpVersionPolicy.RequestVersionExact };
         request.Headers.ConnectionClose = true;
-        request.Headers.UserAgent.ParseAdd("GameTierList/1.0 (Windows desktop; interactive Steam AppID lookup)");
+        request.Headers.UserAgent.ParseAdd(UserAgent);
         if (!request.Headers.Accept.TryParseAdd(accept)) return Fail(LookupIssue.InvalidResponse);
         if (api) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
 

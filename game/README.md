@@ -1,6 +1,6 @@
-# GameTierList · Windows preview
+# GameTierList for Windows
 
-Extract the entire ZIP into a new writable folder and run **GameTierList.exe**. The Windows x64 runtime is included. This is a separate preview with its own local format. Start fresh. Leave existing GameTierList and AnimeTierlist folders in place.
+Extract the entire ZIP into a new writable folder and run **GameTierList.exe**. The Windows x64 runtime is included. To keep projects from an earlier build, close it and copy its `GameTierListDataV4` folder here. The source and latest version are at https://github.com/Gawron253/GameTierList.
 
 1. Name a project and choose **Create**. Choose **Manual collection** to add titles without Steam, or confirm a Steam AppID. For a yearly collection use Replay. Paste a public Steam Replay link, then click **Import games**. The link supplies the year. For a saved page, set **File year** and choose **Saved HTML** to work offline.
 2. Leave **Games Played** blank unless you want to compare a number from the original page. **Skip demos & playtests** hides and unchecks both types. Turning it off restores those checks. Resolve undecided games and review count warnings. Name the collection and choose **Create collection**. Only checked games are saved, including checked rows hidden by search or type.
@@ -27,11 +27,11 @@ In the inspector choose **Choose cover**. Add local images or start an explicit 
 
 ## Export and back up
 
-- **Export PNG** saves a picture of your board. Every game in the picture needs a usable cover. Add missing art in the collection, then use **Update** on the board to fill missing covers. You can omit Unranked from the picture.
-- **Export covers** saves all included games' covers in order with a manifest recording source credit and the SteamGridDB grid ID when available. Filtering the list leaves this scope unchanged.
+- **Export PNG** saves a picture of your board. Tick **Show a title tile** if some games have no cover, or add the art in the collection and use **Update** on the board. You can omit Unranked from the picture.
+- **Export covers** saves all included games' covers in order with a manifest recording source credit and the SteamGridDB grid ID when available. Filtering the list leaves this scope unchanged. Games without a cover can be left out after you confirm.
 - **Export project** writes a portable `.gamerankx` backup with play records and artwork. **Import project** on the start screen creates a new project from it. Keep archives private. GT-05 and AnimeTierlist files are incompatible.
 
-**Privacy**  Import games requests only the Replay and permitted Steam redirects. Lookup sends missing game IDs for the whole collection, including hidden and excluded games, to the selected service. Image requests use its approved CDN. Only SteamGridDB's API receives its key. Local projects retain game details, annual facts and chosen images. Keep them private and only share artwork you have permission to use.
+**Privacy**  Import games requests only the Replay and permitted Steam redirects. Lookup sends missing game IDs for the whole collection, including hidden and excluded games, to the selected service. Steam also receives your Windows region if a game is limited to certain countries. Image requests use its approved CDN. Only SteamGridDB's API receives its key. Local projects retain game details, annual facts and chosen images. Keep them private and only share artwork you have permission to use.
 
 **Storage**  Projects and settings are in `GameTierListDataV4` beside the executable. If the folder is read-only, pick a writable parent for this session. Keep the entire data folder or export a project before changing builds. No compatibility with previous project formats is assumed.
 
