@@ -277,6 +277,8 @@ public sealed partial class AcquisitionViewModel(ProjectViewModel project) : Obs
                     ReplayError.RateLimited => "Steam limited access. Try later or open saved HTML.",
                     ReplayError.YearMismatch => "The page year differs from the requested year.",
                     ReplayError.CountConflict => "The displayed and entered totals differ. Check the original page.",
+                    ReplayError.ImportTimedOut => "Steam did not answer in time. The first import in a new copy of the app can be slow. Try again or use saved HTML.",
+                    ReplayError.NetworkFailure => "Cannot get this Replay from Steam. Check the link and your connection, or use saved HTML.",
                     _ => $"Cannot read this Replay ({error.Error}). Check the link or use saved HTML."
                 } : "No annual games found.";
                 return;
