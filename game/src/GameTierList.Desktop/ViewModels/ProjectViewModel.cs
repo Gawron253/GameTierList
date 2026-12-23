@@ -752,11 +752,12 @@ public sealed partial class ProjectViewModel : ObservableObject, IAsyncDisposabl
         try
         {
             await _lifetime.CancelAsync();
+            // Close cover files before the session releases the project lock.
+            await Services.Thumbnails.DisposeAsync();
             await Session.DisposeAsync();
         }
         finally
         {
-            Services.Thumbnails.Dispose();
             _lifetime.Dispose();
         }
     }

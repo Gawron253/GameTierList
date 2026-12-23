@@ -9,7 +9,9 @@ public sealed class ReplayImporter
     private readonly Func<HttpMessageHandler> createHandler;
     private readonly TimeSpan timeout;
 
-    public ReplayImporter() : this(CreateHandler, TimeSpan.FromSeconds(30)) { }
+    // Windows can hold the first connection of a newly extracted copy for several
+    // seconds, so the deadline leaves room for that as well as the page.
+    public ReplayImporter() : this(CreateHandler, TimeSpan.FromSeconds(60)) { }
 
     internal ReplayImporter(Func<HttpMessageHandler> createHandler, TimeSpan timeout)
     {

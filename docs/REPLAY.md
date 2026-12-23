@@ -6,7 +6,7 @@ Use [the converted Windows app](GUIDE.md) for this workflow. The [GT-05 referenc
 
 The [acquisition view](../game/src/GameTierList.Desktop/ViewModels/AcquisitionViewModel.cs) reads a year from a [supported shared link](../game/src/GameTierList.Infrastructure/ReplayLink.cs). Paste a public `s.team` Replay link or the public Steam Store Replay URL with its year. **File year** applies only to saved HTML. **Games Played** is optional. Pasting and editing the fields send nothing.
 
-- Only **Import games** requests a Replay. The [importer](../game/src/GameTierList.Infrastructure/ReplayImporter.cs) allows one anonymous retrieval with at most four validated HTTPS redirects, the same year throughout and a 30-second deadline. There are no cookies, sign-in, retries, crawling, background refreshes or follow-up image requests.
+- Only **Import games** requests a Replay. The [importer](../game/src/GameTierList.Infrastructure/ReplayImporter.cs) allows one anonymous retrieval with at most four validated HTTPS redirects, the same year throughout and a 60-second deadline. Windows can hold the first connection of a newly extracted copy for several seconds, so a shorter limit could fail on the first import. There are no cookies, sign-in, retries, crawling, background refreshes or follow-up image requests.
 - **Open Steam Replay** explicitly opens a browser. A private profile, access denial, timeout or unsupported page can prevent link import. If you have access in your browser, save the Replay as HTML and try the offline route. The browser may keep history.
 - The [owner's decision](history/REPLAY.md#import-from-a-shared-link) covers this single action. The scope of permitted service use and artwork retention for distribution remains an open verification item.
 
